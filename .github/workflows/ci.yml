@@ -76,6 +76,7 @@ jobs:
           clang --version
           llvm-ar --version
       - run: rustup target add wasm32-unknown-unknown
+      - run: npm run build
       - run: npm run lab:build
       - run: npm run lab:codecs -- --quick chromium
 

@@ -139,14 +139,11 @@ for (const file of [
   for (const [browser, result] of Object.entries(tested)) {
     const vue = file.startsWith('vue-')
     if (editor || vue) assert.equal(result.rollback, true)
-    const n = /-(snapshot|repeat)$/.test(file)
-      ? 100
-      : editor
-        ? 12
-        : browser === 'webkit' && !vue
-          ? 10
-          : 20
-    assert.equal(result.rounds ?? result.options.rounds, n)
+    // apps.mjs runs a compact WebKit workload only on Windows.
+    const compact = browser === 'webkit' && data.platform === 'win32'
+    if (!editor && !vue) assert.equal(result.options.compact, compact, file + ' / ' + browser)
+    const n = /-(snapshot|repeat)$/.test(file) ? 100 : editor ? 12 : compact && !vue ? 10 : 20
+    assert.equal(result.rounds ?? result.options.rounds, n, file + ' / ' + browser)
     for (const record of Object.values(result.results)) {
       const pairs = record.samples ?? record.pairs
       assert.equal(pairs.length, n)

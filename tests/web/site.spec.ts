@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+
 test('the performance lab shows all three engines and switches between JSON and binary', async ({
   page,
 }) => {
@@ -180,12 +182,9 @@ test('package guide distinguishes the five local archives and their defaults', a
       .locator('.vp-code-group .tabs label')
       .filter({ hasText: new RegExp('^' + label + '$') })
       .click()
+    const { version } = JSON.parse(readFileSync('packages/' + id + '/package.json', 'utf8'))
     await expect(page.locator('.vp-code-group .blocks .active')).toContainText(
-      'npm install ./quarkstore-' +
-        id +
-        '-1.0.0-alpha.' +
-        (id === 'dexie' ? '5' : id === 'idb-keyval' ? '4' : id === 'idb' ? '3' : '2') +
-        '.tgz',
+      `npm install ./quarkstore-${id}-${version}.tgz`,
     )
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

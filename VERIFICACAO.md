@@ -1,73 +1,57 @@
-# QuarkStore 1.0.0-rc.2
+# QuarkStore 1.0.0-rc.3
 
-Verificação local de 13/12/2026 em Windows x64. [Abrir o laboratório local](http://127.0.0.1:4173/pt/lab.html) · [Metodologia e reprodução](lab/README.md) · [Histórico da RC1](VERIFICACAO-RC1.md)
+Verificação de 14/12/2026 em Windows x64. [Laboratório local](http://127.0.0.1:4173/pt/lab.html) · [Reprodução](lab/README.md) · [RC2 e Rust/Wasm](VERIFICACAO-RC2.md) · [RC1](VERIFICACAO-RC1.md)
 
-## Decisão
+## O que mudou
 
-Mantivemos a API e o formato nativo dos dados. A RC2 lê conjuntos densos de chaves em bloco e inicia a confirmação de gravações síncronas assim que possível. Cada gravação independente conserva sua transação. O agrupamento atômico continua opcional. Os módulos Wasm são experimentais e ficam em `lab`, fora do pacote npm.
+- A API, o formato dos dados e a durabilidade padrão do navegador continuam iguais. Cada `set` independente abre sua própria transação. A promessa aguarda a confirmação.
+- A partir de 32 chaves, a leitura pode evitar a consulta adicional de chaves quando as extremidades sugerem IDs numéricos espaçados de largura fixa. Nas demais faixas, se a consulta encontrar uma chave alheia ao pedido, a instância pode guardar uma dessas chaves de até 128 caracteres. Até 31 consultas que ainda a excluam podem ir direto às leituras individuais. Para ler valores em bloco, a biblioteca sempre valida a faixa na transação atual. Uma mudança em outra aba pode afetar o custo da estratégia. Todos os valores são lidos do banco.
+- Em `setMany` e sequências atômicas formadas apenas por `set`, gravações posteriores na mesma chave podem substituir gravações de números, booleanos, null, undefined e textos de até 65.536 unidades UTF-16. Essa otimização exige chaves externas e ausência de índices secundários. Objetos e valores potencialmente inválidos ainda passam pela clonagem do IndexedDB. Os observadores continuam recebendo as chaves originais após a confirmação.
+- `deleteMany` elimina chaves repetidas. `update` e a gravação de Blob pela compatibilidade podem iniciar a confirmação assim que enviam a última operação.
+- Nos testes, 1.000 atualizações de 100 chaves com valores simples exigiram 100 chamadas a `put` no lote. A contagem se refere à API do IndexedDB. O navegador administra as escritas em disco.
 
-### Testes e custo do pacote
+## Banco novo por rodada
 
-- 22 testes locais com Vitest e fake-indexeddb e 30 testes em navegadores com Playwright passaram. Cobertura de linhas de 98,92% e de ramificações de 96,51%.
-- Instalação do pacote em consumidor isolado e verificação ESM, CommonJS e TypeScript. O site foi compilado em português e inglês e conferido nas 30 combinações de dados, tamanho e motor.
-- Núcleo minificado com gzip de 2.240 bytes, aumento de 373 bytes sobre a RC1. Núcleo mais compatibilidade com 3.498 bytes. Zero dependências de execução.
-- Módulos Rust/Wasm verificados com buffers reutilizados, entradas truncadas, comprimentos incorretos, texto Unicode e cargas grandes. Dados do experimento não são um formato persistente suportado.
+Medianas de 15 rodadas em milissegundos, após dois aquecimentos. Cada célula mostra RC2 → RC3. Cada versão abre um contexto independente a cada rodada. A ordem alterna. São 1.000 operações por medição, com textos de 512 caracteres. As leituras selecionam metade dos 2.000 registros. Os cenários com repetição atualizam 100 chaves dez vezes cada.
 
-## Desempenho do núcleo
-
-Medianas em ms por rodada. Cada célula mostra RC1 → RC2. O teste alternou as implementações no mesmo banco e conferiu os valores recuperados. A RC1 foi compilada a partir do commit `a7ce3f3`. A máquina era compartilhada, então tempos absolutos de execuções diferentes não devem ser combinados.
-
-| Operação | Chromium · 1.000 | Firefox · 1.000 | WebKit Windows · 100 |
-| --- | ---: | ---: | ---: |
-| getMany, faixa densa | 26,1 → 10,6 | 101 → 14 | 1.520 → 15 |
-| get com agrupamento | 24,2 → 9,5 | 105 → 29 | 1.519 → 16 |
-| getMany, chaves intercaladas | 23,4 → 26,8 | 76 → 77 | 1.518 → 1.521 |
-| setMany | 207 → 213,2 | 82 → 84 | 1.522 → 1.520 |
-| set com agrupamento | 462,4 → 429,5 | 94 → 94 | 1.501 → 1.502 |
-| set independente | 1.289,2 → 1.195,6 | 328 → 204 | 1.529 → 63 |
-| localForage independente | 1.249,4 | 401 | 1.527 |
-
-Chromium e Firefox tiveram duas rodadas de aquecimento e nove medidas. No WebKit para Windows foram uma e três, respectivamente. Os tempos excepcionalmente altos da RC1 nesse ambiente justificam repetir o teste no Safari real antes de generalizar.
-
-A partir de 32 chaves distintas, a RC2 examina até N + 1 chaves antes de ler os valores em bloco. Se uma chave alheia aparece no intervalo, o custo dessa consulta é somado ao das leituras pontuais. Esse é o motivo da regressão no caso esparso. Avaliamos uma contagem prévia e uma amostra de oito chaves. A contagem reduziu a mediana esparsa de 26,7 para 24,4 ms no teste isolado do Chromium, mas aumentou a densa de 8,5 para 9,4 ms e piorou a esparsa no Firefox. Mantivemos a estratégia limitada, que evita buscar valores não solicitados e dispensa uma contagem de toda a faixa.
-
-Resultados brutos do núcleo em [Chromium](lab/results/engine-chromium.json), [Firefox](lab/results/engine-firefox.json) e [WebKit](lab/results/engine-webkit.json). Experimento de seleção em [Chromium](lab/results/probes-chromium.json) e [Firefox](lab/results/probes-firefox.json).
-
-## Rust e WebAssembly
-
-750 ciclos medidos com verificação de conteúdo. Catálogo JSON sintético e bytes pseudoaleatórios, com 1 kB, 10 kB, 100 kB, 1 MB e 10 MB decimais. Um aquecimento por formato e cinco medições por combinação. Cada tempo inclui a conversão inicial, eventuais cópias e compressão, gravação até a confirmação, leitura e reconstrução do valor. As medições de inicialização são separadas.
-
-### Catálogo de 10 MB
-
-| Método | Bytes entregues em vetor no Chromium | Chromium (ms) | Firefox (ms) | WebKit (ms) |
-| --- | ---: | ---: | ---: | ---: |
-| Objeto nativo | tamanho físico desconhecido | 80,6 | 292 | 145 |
-| JSON UTF-8 | 10.000.000 | 128,7 | 202 | 98 |
-| LZ4 | 2.407.521 | 132,9 | 279 | 112 |
-| Zstandard nível 1 | 1.430.336 | 137,6 | 420 | 154 |
-| MessagePack via JSON | 8.377.215 | 287,2 | 1.286 | 346 |
-| Gzip do navegador | 1.194.543 | 263,8 | 285 | 178 |
-
-O LZ4 reduziu o vetor em 75,9% e o Zstandard em 85,7% frente ao JSON UTF-8. Nenhum módulo Wasm teve o menor tempo total desse catálogo nos três motores. O objeto nativo foi mais rápido no Chromium. JSON UTF-8 ganhou nos outros dois. Para o binário de 10 MB, todos os métodos de compressão aumentaram o tamanho e o tempo total nos três motores. Uma política automática de compressão teria custos reais para aplicações que já guardam imagens ou outros arquivos compactados.
-
-### Inicialização e memória
-
-| Módulo | Gzip | Memória linear após catálogo de 10 MB |
+| Operação | Chromium | Firefox |
 | --- | ---: | ---: |
-| LZ4 | 10.353 B | 22,15 MB |
-| Zstandard | 134.514 B | 21,82 MB |
-| MessagePack | 65.763 B | 112,20 MB |
+| Leitura esparsa, IDs numéricos | 36,5 → 35,5 | 72 → 70 |
+| Sufixo de texto, primeira consulta | 36,5 → 36,1 | 72 → 74 |
+| Sufixo de texto, consulta repetida | 34,9 → 33,9 | 73 → 74 |
+| setMany, chaves únicas | 53 → 54,3 | 78 → 78 |
+| set agrupado, chaves únicas | 64,2 → 68,3 | 84 → 84 |
+| setMany, chaves repetidas | 89,2 → 7,2 | 85 → 10 |
+| set agrupado, chaves repetidas | 111,3 → 8,5 | 94 → 16 |
+| set independente ao fim da sequência | 183,4 → 199 | 238 → 239 |
 
-O adaptador JS comum adiciona 415 bytes com gzip. O protótipo MessagePack converte por JSON nas duas pontas. Os tempos incluem essa escolha. A memória Wasm indica capacidade linear. O heap JS é amostrado no Chromium e sofre interferência da coleta de lixo. Essas medidas não devem ser somadas nem interpretadas como pico de memória do processo. Os dados de inicialização representam uma observação por módulo e motor, sem representar o tempo de download de uma rede real.
+As gravações independentes variaram com o histórico do banco. No [controle isolado do Chromium](lab/results/independent-chromium.json), 1.000 gravações independentes em banco vazio passaram de 188,9 para 185,5 ms. A mediana das razões entre rodadas pareadas foi 1,002×. Esses dados não estabelecem um ganho geral nessa operação. Os maiores ganhos foram nas atualizações repetidas dentro do mesmo lote atômico.
 
-Amostras completas com inicialização, tempos por fase, tamanhos e memória em [Chromium](lab/results/codecs-chromium.json), [Firefox](lab/results/codecs-firefox.json) e [WebKit](lab/results/codecs-webkit.json).
+Dados brutos em [Chromium](lab/results/fresh-chromium.json) e [Firefox](lab/results/fresh-firefox.json).
 
-## Uso local
+## Banco reutilizado
 
-O arquivo ZIP inclui o site compilado. Execute `node scripts/serve.mjs` a partir da pasta extraída. Para usar o pacote, rode `npm install ./quarkstore-idb-1.0.0-rc.2.tgz` na pasta do seu aplicativo após copiar o arquivo para ela. Em um clone, siga o [README](README.md).
+Medianas em ms, com RC1 → RC2 → RC3. Nove rodadas de 1.000 operações no Chromium e Firefox e três de 100 no WebKit para Windows. A máquina estava em uso. A bateria usa outra distribuição de chaves e tamanhos e alterna as versões sobre o mesmo banco.
 
-SHA-256 do pacote entregue
+| Operação | Chromium | Firefox | WebKit Windows |
+| --- | ---: | ---: | ---: |
+| getMany, faixa densa | 24,6 → 8,9 → 9 | 89 → 13 → 13 | 1.515 → 17 → 16 |
+| getMany, IDs numéricos intercalados | 19,9 → 22,1 → 19,8 | 86 → 90 → 88 | 1.518 → 1.516 → 1.516 |
+| getMany, sufixo de texto | 19,4 → 21,8 → 19,5 | 87 → 92 → 92 | 1.517 → 1.516 → 1.521 |
+| setMany, chaves únicas | 337 → 289,9 → 370,9 | 90 → 92 → 93 | 1.521 → 1.517 → 1.518 |
+| set agrupado, chaves únicas | 803 → 781,7 → 812 | 101 → 92 → 96 | 1.517 → 1.519 → 1.519 |
+| setMany, chaves repetidas | 1.681 → 1.648,6 → 257,9 | 101 → 96 → 11 | 1.521 → 1.513 → 151 |
+| set agrupado, chaves repetidas | 1.007,8 → 1.118 → 53 | 98 → 102 → 18 | 1.517 → 1.516 → 151 |
+| set independente | 2.253,3 → 2.241,9 → 2.117,8 | 590 → 310 → 311 | 1.573 → 47 → 49 |
 
-`d1b4b521995d425f3af5fd9446e7c49b7c0decf4ac8a813bc624d9d261d5f3b4`
+A RC3 eliminou a consulta adicional no caso numérico testado e recuperou o tempo da RC1 no Chromium. O Firefox permaneceu 2 ms acima da RC1. Para chaves arbitrárias, a primeira consulta ainda pode pagar a verificação de faixa. Na bateria reutilizada, o tempo de setMany com chaves únicas cresceu durante as rodadas do Chromium nas três versões. A mediana da RC3 foi 28% maior que a da RC2. No teste com banco novo, a diferença foi de 2,5%. O custo das gravações únicas continua sendo uma limitação.
 
-A RC2 não foi publicada no npm. A validação de Safari, Android e iOS físicos, pressão real de cota e desempenho em máquina ociosa continua pendente para uma versão estável.
+Dados brutos em [Chromium](lab/results/engine-chromium.json), [Firefox](lab/results/engine-firefox.json) e [WebKit](lab/results/engine-webkit.json).
+
+## Verificação e entrega
+
+- 28 testes de lógica e 33 de navegador. Cobertura de 99,01% das linhas e 96,63% das ramificações.
+- Núcleo com 2.684 bytes em gzip, acréscimo de 444 bytes sobre a RC2. Núcleo com compatibilidade de 3.948 bytes. Zero dependências de execução. Pacote instalado em consumidor isolado e conferido como ESM, CommonJS e TypeScript.
+- O ZIP inclui o site compilado. Execute `node scripts/serve.mjs` na pasta extraída. Para instalar o pacote, copie o tarball para o aplicativo e execute `npm install ./quarkstore-idb-1.0.0-rc.3.tgz`.
+- SHA-256 do tarball local `be163dd4efda0ff66115c1378053f01674e6c313a5057ee016f61a0cbedecbde`.
+- A RC3 não foi publicada no npm. Safari e celulares físicos continuam pendentes. Os testes no WebKit para Windows têm amostra menor e não permitem estimar o desempenho no Safari.

@@ -4,10 +4,10 @@ QuarkStore stores structured-clone values under string keys in a browser's Index
 
 ## Install the release candidate
 
-<a href="/quarkstore-idb-1.0.0-rc.2.tgz" download>Download the npm package</a> and place it in the application directory. The release candidate is distributed locally.
+<a href="/quarkstore-idb-1.0.0-rc.3.tgz" download>Download the npm package</a> and place it in the application directory. The release candidate is distributed locally.
 
 ```sh
-npm install ./quarkstore-idb-1.0.0-rc.2.tgz
+npm install ./quarkstore-idb-1.0.0-rc.3.tgz
 ```
 
 For JavaScript, omit the schema and call `createStore({ name: 'notebook' })`. TypeScript can check keys and values before you run the app.
@@ -41,6 +41,10 @@ db.close()
 ```
 
 With `atomic`, consecutive single-key operations on the same instance with the same mode can share a transaction until the queued microtask runs. A read between writes, another instance using the same database, an explicit batch or an update interrupts grouping. A failure aborts all writes in that group. Sequential awaits create separate transactions. Promises settle after transaction completion. This is a browser commit, not a guarantee of permanent disk retention.
+
+### When a key repeats
+
+In `setMany` and atomic groups of `set` calls the last write to each key wins. For example, `await db.setMany([['n', 1], ['n', 2]])` leaves `n` set to 2. On a plain store, RC3 can skip the first write. Objects still go through structured cloning, even when overwritten. A cloning error aborts the whole batch. Independent calls keep separate transactions.
 
 ## Deployment checklist
 

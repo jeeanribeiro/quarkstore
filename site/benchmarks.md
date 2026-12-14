@@ -1,6 +1,6 @@
 # Benchmarks
 
-See [RC1 vs RC2 and Rust/Wasm experiments](./lab). The live test below runs RC2. The archived timing matrix was collected with RC1 and the size table follows the current build.
+See [RC1, RC2 and RC3 side by side](./lab). The live test below runs RC3. The archived timing matrix was collected with RC1 and the size table follows the current build.
 
 Compare wall time in milliseconds. Lower is better. The default keeps independent commits. Auto groups adjacent calls atomically. Many uses one explicit batch. Compare methods with the same failure semantics before drawing conclusions.
 

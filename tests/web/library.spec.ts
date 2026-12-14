@@ -20,6 +20,59 @@ async function openPage(page: Page) {
     await page.addScriptTag({ path: resolve('packages/quarkstore/dist/quarkstore' + s + '.global.js') })
 }
 test.beforeEach(async ({ page }) => openPage(page))
+test('sparse reads and repeated writes save native requests without hiding failures', async ({
+  page,
+}) => {
+  const result = await page.evaluate(async () => {
+    const db = QuarkStore.createStore({ batching: 'atomic' })
+    const peer = QuarkStore.createStore()
+    const keys = Array.from({ length: 80 }, (_, i) => 'file-' + String(i).padStart(3, '0'))
+    const records = Array.from({ length: 160 }, (_, i) => [keys[i % keys.length], String(i)] as const)
+    let puts = 0,
+      probes = 0
+    const proto = IDBObjectStore.prototype
+    const put = proto.put,
+      probe = proto.getAllKeys
+    proto.put = function (...args) {
+      puts++
+      return put.apply(this, args)
+    }
+    proto.getAllKeys = function (...args) {
+      probes++
+      return probe.apply(this, args)
+    }
+    try {
+      await db.setMany(records)
+      const explicit = puts
+      puts = 0
+      await Promise.all(records.map(([k, v]) => db.set(k, v)))
+      const grouped = puts
+      const even = keys.filter((_, i) => i % 2 === 0)
+      const first = await db.getMany(even)
+      const failed = await Promise.allSettled([db.set(keys[0], () => null), db.set(keys[0], 'lost')])
+      const previous = await db.get(keys[0])
+      await peer.set(keys[0], 'other')
+      const fresh = await Promise.all(even.map((k) => db.get(k)))
+      return { explicit, grouped, probes, failed: failed.map((v) => v.status), previous, first, fresh }
+    } finally {
+      proto.put = put
+      proto.getAllKeys = probe
+      db.close()
+      peer.close()
+    }
+  })
+  const expected = Array.from({ length: 40 }, (_, i) => String(80 + 2 * i))
+  expect(result).toEqual({
+    explicit: 80,
+    grouped: 80,
+    probes: 0,
+    failed: ['rejected', 'rejected'],
+    previous: '80',
+    first: expected,
+    fresh: ['other', ...expected.slice(1)],
+  })
+})
+
 test('bulk reads preserve ordering, holes, clone identity, sparse keys and transaction boundaries', async ({
   page,
 }) => {

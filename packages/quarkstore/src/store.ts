@@ -1,4 +1,4 @@
-import { engine, readBatch, valid, written as done } from './engine.js'
+import { engine, putBatch, readBatch, valid, written as done } from './engine.js'
 export type Key<S> = Extract<keyof S, string>
 export type Pair<S> = { [K in Key<S>]: readonly [K, S[K]] }[Key<S>]
 export type Change = { type: 'set' | 'delete' | 'clear'; keys: string[] }
@@ -45,19 +45,7 @@ export function make<S extends object>(
         undefined,
         key,
       ),
-    set: (key, value) =>
-      call(
-        'set',
-        key,
-        run<void>(
-          rw,
-          (s) => {
-            s.put(value, valid(key))
-            return done
-          },
-          true,
-        ),
-      ),
+    set: (key, value) => call('set', key, run<void>(rw, [key, value], true)),
     delete: (key) =>
       call(
         'delete',
@@ -110,17 +98,14 @@ export function make<S extends object>(
       }),
     getMany: (keys) => {
       const list = [...keys]
-      return run(ro, (s, fail) => readBatch(s, list, fail))
+      return run(ro, (s, fail) => readBatch(s, list, fail, e.plan))
     },
     setMany: (entries) => {
-      const pairs = entries.map(([k, v]) => [k, v] as const)
+      const pairs = entries.map((pair) => [pair[0], pair[1]] as const)
       return call(
         'set',
         notify ? pairs.map((p) => p[0]) : [],
-        run<void>(rw, (s) => {
-          for (const [k, v] of pairs) s.put(v, valid(k))
-          return done
-        }),
+        run<void>(rw, (s) => putBatch(s, pairs)),
       )
     },
     deleteMany: (keys) => {
@@ -129,7 +114,7 @@ export function make<S extends object>(
         'delete',
         list,
         run<void>(rw, (s) => {
-          for (const k of list) s.delete(valid(k))
+          for (const k of new Set(list)) s.delete(valid(k))
           return done
         }),
       )
@@ -149,6 +134,7 @@ export function make<S extends object>(
                 throw new TypeError('Updater must be synchronous')
               }
               s.put(value, key)
+              s.transaction.commit?.()
             } catch (error) {
               fail(error)
             }

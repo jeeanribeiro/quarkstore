@@ -1,6 +1,6 @@
 # Benchmarks
 
-Veja a [comparação direta entre RC1 e RC2 e os experimentos com Rust/Wasm](./lab). O teste ao vivo abaixo usa a RC2. A matriz histórica de tempos foi coletada com a RC1 e a tabela de tamanhos acompanha a compilação atual.
+Veja a [comparação entre RC1, RC2 e RC3](./lab). O teste ao vivo abaixo usa a RC3. A matriz histórica de tempos foi coletada com a RC1 e a tabela de tamanhos acompanha a compilação atual.
 
 Compare os tempos em milissegundos. Menor é melhor. O padrão mantém confirmações independentes. Auto agrupa chamadas adjacentes em uma transação atômica. Many usa um lote explícito. Compare métodos com as mesmas garantias de falha antes de tirar conclusões.
 

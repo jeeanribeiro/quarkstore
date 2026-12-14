@@ -1,4 +1,4 @@
-import { engine, drop, type Options } from './engine.js'
+import { engine, drop, written, type Options } from './engine.js'
 import { make, type Store } from './store.js'
 export const INDEXEDDB = 'asyncStorage'
 export type CompatOptions = Options & {
@@ -138,7 +138,7 @@ export function createInstance(options: CompatOptions = {}) {
           'readwrite',
           (s) => {
             s.put(stored, String(key))
-            return () => {}
+            return written
           },
           true,
           async (conn) => {

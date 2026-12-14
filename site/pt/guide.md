@@ -4,10 +4,10 @@ O QuarkStore guarda valores compatíveis com clonagem estruturada sob chaves de 
 
 ## Instale a versão candidata
 
-<a href="/quarkstore-idb-1.0.0-rc.2.tgz" download>Baixe o pacote npm</a> e coloque o arquivo na pasta da aplicação. Esta versão candidata tem distribuição local.
+<a href="/quarkstore-idb-1.0.0-rc.3.tgz" download>Baixe o pacote npm</a> e coloque o arquivo na pasta da aplicação. Esta versão candidata tem distribuição local.
 
 ```sh
-npm install ./quarkstore-idb-1.0.0-rc.2.tgz
+npm install ./quarkstore-idb-1.0.0-rc.3.tgz
 ```
 
 Em JavaScript, omita o tipo e use `createStore({ name: 'notebook' })`. Com TypeScript, valide chaves e valores antes de executar o app.
@@ -41,6 +41,10 @@ db.close()
 ```
 
 Com `atomic`, operações consecutivas de uma chave, na mesma instância e no mesmo modo, podem compartilhar uma transação até a microtarefa agendada. Leitura entre gravações, uso do mesmo banco por outra instância, lote explícito ou atualização interrompem o agrupamento. Uma falha cancela todas as gravações do grupo. Cada await sequencial abre outra transação. As promessas resolvem depois da confirmação pelo navegador. Isso não garante retenção permanente em disco.
+
+### Quando uma chave se repete
+
+Em `setMany` e em grupos atômicos de `set`, o último valor gravado em cada chave prevalece. Por exemplo, `await db.setMany([['n', 1], ['n', 2]])` deixa `n` com o valor 2. Em uma store simples, a RC3 pode pular a primeira gravação. Objetos continuam passando pela clonagem, inclusive quando serão sobrescritos. Uma falha de clonagem cancela todo o lote. Gravações independentes mantêm uma transação por chamada.
 
 ## Antes de usar em produção
 

@@ -5,27 +5,41 @@ import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import os from 'node:os'
 import { resolve } from 'node:path'
-const baseline = 'a7ce3f380b87a7fe72dae780362e7edb290c8259'
-const dir = 'lab/dist/rc1'
-mkdirSync(dir, { recursive: true })
-mkdirSync('lab/results', { recursive: true })
-const hashes = {
-  engine: 'c4aaf0effa367793290e88cca97c2ca5ce018d8fcc61e12ad4a4547ae6dc6851',
-  index: '9b94ac71a4b097fa70dbd294dae867fa2cd93911724c9b1528b6e431850e21e6',
-  store: 'cc23f260c36345888ad554e94f12ee277785d50c7eee8fa4814e49ea0063bc72',
+const baselines = {
+  rc1: 'a7ce3f380b87a7fe72dae780362e7edb290c8259',
+  rc2: '415aca3ce19b4ba31494b88c78c993f31e8bf65a',
 }
-for (const [file, hash] of Object.entries(hashes)) {
-  const path = dir + '/' + file + '.ts'
-  const source = existsSync(path)
-    ? readFileSync(path)
-    : execFileSync('git', ['show', baseline + ':packages/quarkstore/src/' + file + '.ts'])
-  if (createHash('sha256').update(source).digest('hex') !== hash)
-    throw Error('Unexpected RC1 source ' + file)
-  writeFileSync(path, source)
+mkdirSync('lab/results', { recursive: true })
+const sources = {
+  rc1: {
+    engine: 'c4aaf0effa367793290e88cca97c2ca5ce018d8fcc61e12ad4a4547ae6dc6851',
+    index: '9b94ac71a4b097fa70dbd294dae867fa2cd93911724c9b1528b6e431850e21e6',
+    store: 'cc23f260c36345888ad554e94f12ee277785d50c7eee8fa4814e49ea0063bc72',
+  },
+  rc2: {
+    engine: '1b0cbcfeb8bd6ea280efe4632c39f3b3b409f59c939748b68abae2eae7cfa6dc',
+    index: '9b94ac71a4b097fa70dbd294dae867fa2cd93911724c9b1528b6e431850e21e6',
+    store: '48bdb7c99f9e278caf20adab5c1a99a2bbc04d7781b8d83f2a3509541d8cc3f0',
+  },
+}
+for (const [id, baseline] of Object.entries(baselines)) {
+  const dir = 'lab/dist/' + id
+  mkdirSync(dir, { recursive: true })
+  const hashes = sources[id]
+  for (const [file, hash] of Object.entries(hashes)) {
+    const path = dir + '/' + file + '.ts'
+    const source = existsSync(path)
+      ? readFileSync(path)
+      : execFileSync('git', ['show', baseline + ':packages/quarkstore/src/' + file + '.ts'])
+    if (createHash('sha256').update(source).digest('hex') !== hash)
+      throw Error('Unexpected ' + id + ' source ' + file)
+    writeFileSync(path, source)
+  }
 }
 const variants = []
 for (const [name, src] of [
-  ['Previous', dir],
+  ['Original', 'lab/dist/rc1'],
+  ['Previous', 'lab/dist/rc2'],
   ['Current', 'packages/quarkstore/src'],
 ]) {
   const code = await build({
@@ -44,7 +58,13 @@ for (const [engine, driver] of Object.entries(engines)) {
   if (process.argv.some((a) => a in engines) && !process.argv.includes(engine)) continue
   const browser = await driver.launch()
   try {
+    if (process.argv.includes('--fresh')) {
+      const { fresh } = await import('./fresh.mjs')
+      await fresh(browser, engine, variants, baselines)
+      continue
+    }
     const page = await browser.newPage()
+    page.on('console', (m) => console.log(engine, m.text()))
     await page.route('http://localhost/**', (r) =>
       r.fulfill({
         contentType: 'text/html',
@@ -64,12 +84,14 @@ for (const [engine, driver] of Object.entries(engines)) {
         options = { name, storeName: 'lab' }
       const lf = localforage.createInstance({ ...options, driver: localforage.INDEXEDDB })
       await lf.ready()
-      const stores = [Previous, Current].map((api) => [
+      const stores = [Original, Previous, Current].map((api) => [
         api.createStore(options),
         api.createStore({ ...options, batching: 'atomic' }),
       ])
       const keys = Array.from({ length: n }, (_, i) => 'k' + String(i).padStart(6, '0'))
       const sparse = Array.from({ length: n }, (_, i) => 'x' + String(i * 2).padStart(6, '0'))
+      const opaque = sparse.map((k) => k + '-item')
+      const hotCount = Math.ceil(n / 10)
       const pairs = keys.map((k, i) => [k, String(i).padEnd(512, 'x')])
       const rows = []
       const reference = stores[0][0]
@@ -79,23 +101,38 @@ for (const [engine, driver] of Object.entries(engines)) {
         await reference.setMany(
           Array.from({ length: n * 2 }, (_, i) => ['x' + String(i).padStart(6, '0'), String(i)]),
         )
+        await reference.setMany(
+          Array.from({ length: n * 2 }, (_, i) => [
+            'x' + String(i).padStart(6, '0') + '-item',
+            String(i),
+          ]),
+        )
         for (const scenario of [
           'getMany',
           'getAuto',
           'getSparse',
+          'getOpaque',
           'setMany',
           'setAuto',
+          'setManyRepeated',
+          'setAutoRepeated',
           'setIndependent',
         ]) {
+          console.log(scenario)
           const write = scenario.startsWith('set')
-          const names =
-            scenario === 'setIndependent' ? ['rc1', 'candidate', 'localForage'] : ['rc1', 'candidate']
+          const repeated = scenario.endsWith('Repeated')
+          const names = ['rc1', 'rc2', 'candidate']
+          if (scenario === 'setIndependent') names.push('localForage')
           for (let r = 0; r < rounds + warmup; r++)
             for (let j = 0; j < names.length; j++) {
               const idx = (r + j) % names.length
               const [db, group] = stores[idx] ?? stores[0]
-              const values = pairs.map(([k, v]) => [k, (r + '-' + idx + v).slice(0, 512)])
-              if (write) await reference.deleteMany(keys)
+              const values = pairs.map(([k, v], i) => [
+                repeated ? keys[i % hotCount] : k,
+                (r + '-' + idx + '-' + v).slice(0, 512),
+              ])
+              // Recreate the same empty starting state for each writer.
+              if (write) await reference.clear()
               const start = performance.now()
               let out
               switch (scenario) {
@@ -108,26 +145,37 @@ for (const [engine, driver] of Object.entries(engines)) {
                 case 'getSparse':
                   out = await db.getMany(sparse)
                   break
+                case 'getOpaque':
+                  out = await db.getMany(opaque)
+                  break
                 case 'setMany':
+                case 'setManyRepeated':
                   await db.setMany(values)
                   break
                 case 'setAuto':
+                case 'setAutoRepeated':
                   await Promise.all(values.map(([k, v]) => group.set(k, v)))
                   break
                 case 'setIndependent':
                   await Promise.all(
-                    values.map(([k, v]) => (idx === 2 ? lf.setItem(k, v) : db.set(k, v))),
+                    values.map(([k, v]) =>
+                      names[idx] === 'localForage' ? lf.setItem(k, v) : db.set(k, v),
+                    ),
                   )
                   break
               }
               const ms = performance.now() - start
-              if (write) out = await stores[1][0].getMany(keys)
+              if (write) out = await reference.entries()
+              const expected = write ? [...new Map(values)] : null
               if (
-                out.length !== n ||
-                !out.every(
-                  (v, i) =>
-                    v ===
-                    (write ? values[i][1] : scenario === 'getSparse' ? String(i * 2) : pairs[i][1]),
+                out.length !== (write ? expected.length : n) ||
+                Array.from(out).some((v, i) =>
+                  write
+                    ? v?.[0] !== expected[i][0] || v[1] !== expected[i][1]
+                    : v !==
+                      (scenario === 'getSparse' || scenario === 'getOpaque'
+                        ? String(i * 2)
+                        : pairs[i][1]),
                 )
               )
                 throw Error('Mismatch: ' + scenario)
@@ -146,7 +194,8 @@ for (const [engine, driver] of Object.entries(engines)) {
       platform: process.platform,
       cpu: os.cpus()[0].model,
       date: new Date().toISOString(),
-      baseline,
+      baselines,
+      packageVersion: JSON.parse(readFileSync('packages/quarkstore/package.json')).version,
       hash: variants.map((s) => createHash('sha256').update(s).digest('hex')),
       config,
       rows: result,
@@ -165,7 +214,7 @@ for (const [engine, driver] of Object.entries(engines)) {
       console.log(
         engine,
         key,
-        ...['rc1', 'candidate', 'localForage'].map((v) => med(v)?.toFixed(2) ?? ''),
+        ...['rc1', 'rc2', 'candidate', 'localForage'].map((v) => med(v)?.toFixed(2) ?? ''),
       )
     }
   } finally {

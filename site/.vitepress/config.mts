@@ -40,7 +40,7 @@ export default defineConfig({
   themeConfig: {
     logo: '/mark.svg',
     footer: {
-      message: 'QuarkStore · MIT · 1.0.0-rc.2 · <a href="/third-party.txt">Licenses</a>',
+      message: 'QuarkStore · MIT · 1.0.0-rc.3 · <a href="/third-party.txt">Licenses</a>',
       copyright: '© 2026 QuarkStore contributors',
     },
   },

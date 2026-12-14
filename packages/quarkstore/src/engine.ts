@@ -9,11 +9,13 @@ type DB = IDBDatabase
 type Slot = { db?: DB; tail: Promise<void>; refs: number; last?: Group[] }
 const pool = new Map<string, Slot>()
 type Action = (store: IDBObjectStore, fail: (error: unknown) => void) => () => unknown
+type Put = readonly [string, unknown]
+type Plan = { gap?: string; skips: number }
 type Prepare = (db: DB) => Promise<void>
 type Job = {
   readKey?: string
   prepare?: Prepare
-  action: Action
+  action: Action | Put
   resolve: (v: any) => void
   reject: (e: unknown) => void
 }
@@ -81,15 +83,33 @@ export function valid(k: string) {
   return k
 }
 
-// Inspect a bounded list of keys before fetching any values. Never clone an
-// unrelated value, even if the store contains a mixture of large objects.
-export function readBatch(s: IDBObjectStore, keys: string[], fail: (e: unknown) => void) {
+// A hint may only select individual gets. It can never authorize a range read.
+// This also works when a different tab has changed the contents of the range.
+export function readBatch(s: IDBObjectStore, keys: string[], fail: (e: unknown) => void, plan: Plan) {
   const n = keys.length
   function points() {
-    const requests = keys.map((k) => s.get(valid(k)))
-    return () => requests.map((r) => r.result)
+    const requests = new Array<IDBRequest>(n)
+    for (let i = 0; i < n; i++) requests[i] = s.get(valid(keys[i]))
+    return () => {
+      const rows = new Array(n)
+      for (let i = 0; i < n; i++) rows[i] = requests[i].result
+      return rows
+    }
   }
   if (n < scanThreshold) return points()
+  // Fixed-width sequence IDs with widely spaced endpoints are unlikely to
+  // form a full range. This estimate only influences the cost of a miss.
+  const first = valid(keys[0]),
+    last = valid(keys[n - 1])
+  if (first.length <= 128 && first.length === last.length) {
+    const prefix = first.search(/\d+$/)
+    if (
+      prefix >= 0 &&
+      last.startsWith(first.slice(0, prefix)) &&
+      Math.abs(+last.slice(prefix) - +first.slice(prefix)) >= n * 1.5
+    )
+      return points()
+  }
   const positions = new Map<string, number>()
   let min = keys[0],
     max = min
@@ -101,13 +121,24 @@ export function readBatch(s: IDBObjectStore, keys: string[], fail: (e: unknown) 
     if (k < min) min = k
     if (k > max) max = k
   }
+  const gap = plan.gap
+  if (gap !== undefined && min < gap && gap < max && !positions.has(gap)) {
+    // Periodically reconsider the range if a writer removed the skipped key.
+    if (++plan.skips < 32) return points()
+    plan.gap = undefined
+  }
   const range = IDBKeyRange.bound(min, max)
   const probe = s.getAllKeys(range, n + 1)
   let result: () => unknown[]
   probe.onsuccess = () => {
     try {
       const found = probe.result as string[]
-      if (found.length > n || found.some((k) => !positions.has(k))) {
+      const skipped = found.find((k) => !positions.has(k))
+      if (skipped !== undefined) {
+        if (skipped.length <= 128) {
+          plan.gap = skipped
+          plan.skips = 0
+        }
         result = points()
         return
       }
@@ -125,7 +156,40 @@ export function readBatch(s: IDBObjectStore, keys: string[], fail: (e: unknown) 
   return () => result()
 }
 
-function issue(db: DB, storeName: string, { jobs, mode }: Group) {
+// In an atomic batch on a plain key/value store, only the last put for a
+// given key is observable. Never elide a value that might fail to clone,
+// run a getter, or violate a constraint in a user-supplied secondary index.
+export function putBatch(s: IDBObjectStore, pairs: readonly Put[]) {
+  let last: Map<string, number> | undefined
+  if (pairs.length > 1 && !s.indexNames.length && s.keyPath === null) {
+    // Strictly increasing keys need no hash table.
+    for (let i = 1; i < pairs.length; i++) {
+      if (valid(pairs[i][0]) <= valid(pairs[i - 1][0])) {
+        last = new Map()
+        for (let j = 0; j < pairs.length; j++) last.set(pairs[j][0], j)
+        break
+      }
+    }
+  }
+  for (let i = 0; i < pairs.length; i++) {
+    const k = valid(pairs[i][0]),
+      v = pairs[i][1]
+    if (
+      last &&
+      last.get(k) !== i &&
+      (v === null ||
+        v === undefined ||
+        typeof v === 'number' ||
+        typeof v === 'boolean' ||
+        (typeof v === 'string' && v.length <= 65536))
+    )
+      continue
+    s.put(v, k)
+  }
+  return written
+}
+
+function issue(db: DB, storeName: string, { jobs, mode }: Group, plan: Plan) {
   let tx: IDBTransaction | undefined, failure: unknown
   const reject = (e: unknown) => {
     for (const job of jobs) job.reject(e)
@@ -139,9 +203,19 @@ function issue(db: DB, storeName: string, { jobs, mode }: Group) {
     tx = db.transaction(storeName, mode)
     tx.onabort = () => reject(failure ?? tx?.error ?? new DOMException('Aborted', 'AbortError'))
     const store = tx.objectStore(storeName)
+    const start = ({ action }: Job) => {
+      if (typeof action === 'function') return action(store, fail)
+      store.put(action[1], valid(action[0]))
+      return written
+    }
     if (jobs.length === 1) {
       const job = jobs[0]
-      const result = job.action(store, fail)
+      const result = start(job)
+      if (result === written) {
+        tx.oncomplete = () => job.resolve(undefined)
+        tx.commit?.()
+        return
+      }
       tx.oncomplete = () => {
         try {
           job.resolve(result())
@@ -149,7 +223,17 @@ function issue(db: DB, storeName: string, { jobs, mode }: Group) {
           job.reject(e)
         }
       }
-      if (result === written) tx.commit?.()
+      return
+    }
+    if (mode === 'readwrite' && jobs.every((job) => typeof job.action !== 'function')) {
+      putBatch(
+        store,
+        jobs.map((job) => job.action as Put),
+      )
+      tx.oncomplete = () => {
+        for (const job of jobs) job.resolve(undefined)
+      }
+      tx.commit?.()
       return
     }
     if (
@@ -161,6 +245,7 @@ function issue(db: DB, storeName: string, { jobs, mode }: Group) {
         store,
         jobs.map((job) => job.readKey!),
         fail,
+        plan,
       )
       tx.oncomplete = () => {
         try {
@@ -172,7 +257,7 @@ function issue(db: DB, storeName: string, { jobs, mode }: Group) {
       }
       return
     }
-    const results = jobs.map((job) => job.action(store, fail))
+    const results = jobs.map(start)
     tx.oncomplete = () => {
       jobs.forEach((job, i) => {
         try {
@@ -190,6 +275,7 @@ function issue(db: DB, storeName: string, { jobs, mode }: Group) {
 
 export function engine(input: Settings) {
   const o = { ...input }
+  const plan: Plan = { skips: 0 }
   const { name = 'quarkstore', storeName = 'kv' } = o
   let closed = false
   let slot: Slot | undefined
@@ -214,7 +300,7 @@ export function engine(input: Settings) {
         for (const g of work) {
           try {
             for (const job of g.jobs) if (job.prepare) await job.prepare(db)
-            issue(db, storeName, g)
+            issue(db, storeName, g, plan)
           } catch (err) {
             for (const j of g.jobs) j.reject(err)
           }
@@ -228,7 +314,7 @@ export function engine(input: Settings) {
   }
   function submit<T>(
     mode: Mode,
-    action: Action,
+    action: Action | Put,
     atomic = false,
     prepare?: Prepare,
     readKey?: string,
@@ -247,6 +333,7 @@ export function engine(input: Settings) {
   }
   return {
     submit,
+    plan,
     close() {
       if (closed) return
       closed = true

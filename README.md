@@ -1,8 +1,8 @@
 # QuarkStore
 
-Small, typed key-value storage on IndexedDB. Zero runtime dependencies. MIT. Release candidate **1.0.0-rc.2**.
+Small, typed key-value storage on IndexedDB. Zero runtime dependencies. MIT. Release candidate **1.0.0-rc.3**.
 
-Download the tarball, then run `npm install ./quarkstore-idb-1.0.0-rc.2.tgz` in your application. Requires a browser or worker with IndexedDB. Importing from an SSR process is safe. Open the database on the client.
+Download the tarball, then run `npm install ./quarkstore-idb-1.0.0-rc.3.tgz` in your application. Requires a browser or worker with IndexedDB. Importing from an SSR process is safe. Open the database on the client.
 
 ```ts
 import { createStore } from 'quarkstore-idb'
@@ -15,6 +15,8 @@ db.close()
 ```
 
 Single writes commit independently. Use `setMany` for one all-or-nothing transaction, or explicitly pass `batching: 'atomic'` to group adjacent single-key operations of the same mode in a synchronous burst. A failed write can reject the entire group. No speed guarantee for sequential awaits. Keep values immutable until promises settle.
+
+Repeated keys inside one atomic batch keep their last value. On plain stores, QuarkStore can omit earlier small primitive writes. Objects still go through structured cloning, including overwritten objects. A read, update or separate transaction prevents coalescing across it.
 
 | Import | Purpose |
 | --- | --- |
@@ -40,7 +42,7 @@ This is in-place access to the same origin and store. `existingOnly` blocks crea
 
 ### Source checkout
 
-The repository includes a reproducible performance lab in `lab/README.md`. Large lists of distinct keys use a bounded range check before a bulk read. If other keys share the range, the query uses individual reads after that check. Independent writes can start committing earlier. The storage format and public API remain unchanged.
+The repository includes a reproducible performance lab in `lab/README.md`. Large reads can skip the range check for widely spaced sequence IDs or a previously observed gap. Only a fresh range check inside the transaction can enable a bulk read. The library never caches values. The storage format and public API remain unchanged.
 
 Use Node 22.12+ and npm. Run `npm ci`, `npx playwright install chromium firefox webkit`, `npm run verify`, then `node scripts/serve.mjs`. Open http://127.0.0.1:4173/ for English or http://127.0.0.1:4173/pt/ para português. The local site includes API reference, interactive migration checks, examples and measured results.
 

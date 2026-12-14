@@ -7,6 +7,7 @@ const msKeys = ['encode', 'write', 'read', 'decode', 'total']
 const metrics = [...msKeys, 'p95', 'bytes', 'heapDelta', 'wasmBytes']
 const csv = [['engine', 'kind', 'inputBytes', 'method', 'rounds', ...metrics].join(',')]
 const engineCsv = ['engine,operations,scenario,variant,rounds,p50,p95']
+const freshCsv = ['engine,operations,scenario,variant,rounds,p50,p95']
 const round = (n) => (n == null ? null : Math.round(n * 1000) / 1000)
 const percentile = (list, p = 0.5) =>
   round(list.toSorted((a, b) => a - b)[Math.ceil(list.length * p) - 1])
@@ -51,29 +52,94 @@ for (const browser of ['chromium', 'firefox', 'webkit']) {
         csv.push([browser, kind, size, method, n, ...metrics.map((k) => row[k])].join(','))
       }
     }
-  for (const scenario of ['getMany', 'getAuto', 'getSparse', 'setMany', 'setAuto', 'setIndependent']) {
+  for (const scenario of [
+    'getMany',
+    'getAuto',
+    'getSparse',
+    'getOpaque',
+    'setMany',
+    'setAuto',
+    'setManyRepeated',
+    'setAutoRepeated',
+    'setIndependent',
+  ]) {
     const variants = {}
     for (const variant of scenario === 'setIndependent'
-      ? ['rc1', 'candidate', 'localForage']
-      : ['rc1', 'candidate']) {
+      ? ['rc1', 'rc2', 'candidate', 'localForage']
+      : ['rc1', 'rc2', 'candidate']) {
       const data = engine.rows
         .filter((r) => r.scenario === scenario && r.variant === variant)
         .map((r) => r.ms)
       assert.equal(data.length, engine.config.rounds)
+      assert(data.every((ms) => Number.isFinite(ms) && ms >= 0))
       const p50 = percentile(data),
         p95 = percentile(data, 0.95)
       variants[variant] = { p50, p95 }
-      engineCsv.push([browser, engine.config.n, scenario, variant, data.length, p50, p95].join(','))
+      engineCsv.push(
+        [
+          browser,
+          engine.config.n,
+          scenario,
+          variant === 'candidate' ? engine.packageVersion : variant,
+          data.length,
+          p50,
+          p95,
+        ].join(','),
+      )
     }
     timings.push({ scenario, ...variants })
   }
+  let fresh
+  if (browser !== 'webkit') {
+    const isolated = load('fresh')
+    assert.equal(isolated.packageVersion, engine.packageVersion)
+    assert.deepEqual(isolated.hash, engine.hash.slice(1))
+    const timings = []
+    for (const scenario of [
+      'getSparse',
+      'getOpaqueFirst',
+      'getOpaqueWarm',
+      'setMany',
+      'setAuto',
+      'setManyRepeated',
+      'setAutoRepeated',
+      'setIndependent',
+    ]) {
+      const variants = {}
+      for (const id of ['rc2', 'candidate']) {
+        const records = isolated.rows.filter((r) => r.variant === id)
+        const times = records.map((r) => r[scenario])
+        assert.equal(times.length, isolated.config.rounds)
+        assert.equal(new Set(records.map((r) => r.round)).size, times.length)
+        assert(times.every((ms) => Number.isFinite(ms) && ms >= 0))
+        const p50 = percentile(times),
+          p95 = percentile(times, 0.95)
+        variants[id] = { p50, p95 }
+        freshCsv.push(
+          [
+            browser,
+            isolated.config.n,
+            scenario,
+            id === 'candidate' ? isolated.packageVersion : id,
+            times.length,
+            p50,
+            p95,
+          ].join(','),
+        )
+      }
+      timings.push({ scenario, ...variants })
+    }
+    fresh = { timings, config: isolated.config }
+  }
   summary[browser] = {
+    fresh,
     rows,
     timings,
     config: engine.config,
-    version: run.version,
-    platform: run.platform,
-    cpu: run.cpu,
+    version: engine.version,
+    platform: engine.platform,
+    cpu: engine.cpu,
+    codecVersion: run.packageVersion,
     sizes: run.sizes,
     startup: run.startup,
   }
@@ -81,4 +147,5 @@ for (const browser of ['chromium', 'firefox', 'webkit']) {
 writeFileSync(dir + 'summary.json', JSON.stringify(summary) + '\n')
 writeFileSync(dir + 'codecs.csv', csv.join('\n') + '\n')
 writeFileSync(dir + 'engine.csv', engineCsv.join('\n') + '\n')
+writeFileSync(dir + 'fresh.csv', freshCsv.join('\n') + '\n')
 console.log('Validated codec and storage results for three engines')

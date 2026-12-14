@@ -1,18 +1,24 @@
 # Performance lab
 
-The RC2 core uses native IndexedDB. Compare it against RC1 first, then inspect what happens when a record goes through compression or a different serialization format. The experiments use synthetic data. No WebAssembly is included in the npm package.
+Compare three releases of the storage engine on identical synthetic data. The second section shows the compression and serialization experiments from RC2. No WebAssembly is included in the npm package.
 
 <Experiments/>
 
-<a href="/lab/engine.csv" download>Storage timings · CSV ↘</a> · <a href="/lab/codecs.csv" download>Codecs and memory · CSV ↘</a>
+<a href="/lab/engine.csv" download>Reused database · CSV ↘</a> · <a href="/lab/fresh.csv" download>Fresh database · CSV ↘</a> · <a href="/lab/codecs.csv" download>Codecs and memory · CSV ↘</a>
 
 ## Storage behavior
 
-Use `getMany(keys)` for a list or `batching: "atomic"` for adjacent calls. For 32 or more distinct keys, QuarkStore checks up to N + 1 keys in the requested range. If the range contains only requested keys, one bulk read returns the values. Results are put back into input order, with undefined for absent keys. Duplicate keys still get separate object clones.
+Use `getMany(keys)` for a list or `batching: "atomic"` for adjacent calls. For 32 or more distinct keys, QuarkStore can check up to N + 1 keys in the requested range. If the range contains only requested keys, one bulk read returns the values. Results are put back into input order, with undefined for absent keys. Duplicate keys still get separate object clones.
 
-For sparse selections the library reads each requested key individually after the probe. This avoids copying unrelated values but costs an extra request. In the sparse test, every second record is requested. Single writes stay independent. When available, explicit commit starts as soon as all synchronous writes are submitted. Promises still wait for the completion event.
+RC3 goes straight to individual reads when the endpoints suggest widely spaced sequence IDs. For other keys, a handle can remember one short key that fell between the requested keys. If that key is still excluded, the query can skip the probe up to 31 times. Only a fresh check inside the current transaction can authorize a bulk read. A wrong prediction can cost time. Values always come from the database.
 
-Read and write tests rotate implementations against the same database. getAuto and setAuto group concurrent calls. setIndependent uses a separate transaction per key. Values in the dense range have 512 ASCII characters. The Chromium and Firefox runs use 1,000 records, two warm-ups and nine measured rounds. WebKit on Windows uses 100 records, one warm-up and three rounds. This result does not predict Safari performance.
+Read and write tests rotate implementations against the same database. getSparse and getOpaque select even IDs from two interleaved series, one numeric and one with a text suffix. The first call on an unfamiliar range can incur a probe during warm-up.
+
+getAuto and setAuto group concurrent calls. setIndependent uses a separate transaction per key. In repeated batches each key gets ten 512-character strings. QuarkStore can skip overwritten small strings and other primitive values within one transaction on stores with out-of-line keys and no indexes. Promises still wait for transaction completion.
+
+With a reused database, Chromium and Firefox use 1,000 operations, two warm-ups and nine measured rounds. WebKit on Windows uses 100 operations, one warm-up and three rounds. This result does not predict Safari performance.
+
+In **New per run** mode each version starts in its own isolated browser context. RC2 and RC3 alternate order across 15 measured rounds after two warm-ups. Reads select 1,000 out of 2,000 strings of 512 characters. getOpaqueFirst includes the first check for a range with a text suffix. getOpaqueWarm repeats the same query. Compare versions within one mode because the fixtures and database history differ between tests.
 
 ## What the codec test includes
 

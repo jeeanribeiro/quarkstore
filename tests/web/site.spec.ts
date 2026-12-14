@@ -4,7 +4,12 @@ test('the performance lab shows all three engines and switches between JSON and 
 }) => {
   await page.setViewportSize({ width: 375, height: 800 })
   await page.goto('/pt/lab.html')
-  await expect(page.getByTestId('lab-core').locator('tbody tr')).toHaveCount(6)
+  await expect(page.getByTestId('lab-core').locator('tbody tr')).toHaveCount(9)
+  await expect(page.getByTestId('lab-core').getByText('RC3', { exact: true })).toBeVisible()
+  await expect(page.getByTestId('lab-core')).toContainText('setManyRepeated')
+  await page.getByTestId('lab-database').selectOption({ index: 1 })
+  await expect(page.getByTestId('lab-core')).toContainText('getOpaqueFirst')
+  await expect(page.getByTestId('lab-core').locator('tbody tr')).toHaveCount(8)
   await expect(page.locator('.vp-doc')).not.toHaveCSS('background-color', 'rgb(88, 237, 198)')
   await expect(page.getByTestId('lab-core').locator('tbody td').first()).not.toHaveCSS(
     'color',
@@ -12,6 +17,9 @@ test('the performance lab shows all three engines and switches between JSON and 
   )
   for (const engine of ['chromium', 'firefox', 'webkit']) {
     await page.getByTestId('lab-engine').selectOption(engine)
+    await expect(page.getByTestId('lab-core').locator('tbody tr')).toHaveCount(
+      engine === 'webkit' ? 9 : 8,
+    )
     await page.getByTestId('lab-kind').selectOption('catalog')
     await expect(page.getByTestId('lab-bars').locator('.bar')).toHaveCount(6)
     await page.getByTestId('lab-size').selectOption('1000')
@@ -68,7 +76,7 @@ test('responsive site, archived results and downloadable tarball', async ({ page
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
   await expect(page.locator('.bar').first()).toBeVisible()
-  const tar = await request.get('/quarkstore-idb-1.0.0-rc.2.tgz')
+  const tar = await request.get('/quarkstore-idb-1.0.0-rc.3.tgz')
   expect(tar.ok()).toBe(true)
   expect((await tar.body()).readUInt16BE()).toBe(0x1f8b)
 })

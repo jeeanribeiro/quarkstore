@@ -14,9 +14,12 @@ const names = {
 const state = ref(),
   error = ref(''),
   engine = ref('chromium'),
+  useFresh = ref(false),
   kind = ref('catalog'),
   size = ref(10000000)
 const current = computed(() => state.value?.[engine.value])
+const fresh = computed(() => useFresh.value && current.value?.fresh)
+const storage = computed(() => fresh.value || current.value)
 const rows = computed(() =>
   current.value.rows
     .filter((r) => r.size === size.value && r.kind === kind.value)
@@ -57,6 +60,13 @@ onMounted(async () => {
             <option value="webkit">WebKit</option>
           </select></label
         >
+        <label v-if="current?.fresh"
+          >{{ t('Database', 'Banco de dados') }}
+          <select v-model="useFresh" data-testid="lab-database">
+            <option :value="false">{{ t('Reused', 'Reutilizado') }}</option>
+            <option :value="true">{{ t('New per run', 'Novo a cada rodada') }}</option>
+          </select>
+        </label>
       </div>
       <p role="alert" v-if="error">{{ error }}</p>
       <template v-if="current">
@@ -65,26 +75,28 @@ onMounted(async () => {
           {{ t('Storage engine · median ms', 'Armazenamento · mediana em ms') }}
         </div>
         <p>
-          {{ current.config.n }} {{ t('keys per run', 'chaves por rodada') }} ·
-          {{ current.config.rounds }} {{ t('measured runs', 'rodadas medidas') }}
+          {{ storage.config.n }} {{ t('operations per run', 'operações por rodada') }} ·
+          {{ storage.config.rounds }} {{ t('measured runs', 'rodadas medidas') }}
         </p>
         <div class="scroll">
           <table class="data" data-testid="lab-core">
             <thead>
               <tr>
                 <th>{{ t('Operation', 'Operação') }}</th>
-                <th>RC1</th>
+                <th v-if="!fresh">RC1</th>
                 <th>RC2</th>
-                <th>RC1 / RC2</th>
+                <th>RC3</th>
+                <th>RC2 / RC3</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="r in current.timings" :key="r.scenario">
+              <tr v-for="r in storage.timings" :key="r.scenario">
                 <td>{{ r.scenario }}</td>
-                <td>{{ fmt(r.rc1.p50) }}</td>
+                <td v-if="!fresh">{{ fmt(r.rc1.p50) }}</td>
+                <td>{{ fmt(r.rc2.p50) }}</td>
                 <td>{{ fmt(r.candidate.p50) }}</td>
-                <td :class="r.rc1.p50 > r.candidate.p50 ? 'gain' : 'cost'">
-                  {{ r.candidate.p50 ? fmt(r.rc1.p50 / r.candidate.p50) + '×' : '—' }}
+                <td :class="r.rc2.p50 > r.candidate.p50 ? 'gain' : 'cost'">
+                  {{ r.candidate.p50 ? fmt(r.rc2.p50 / r.candidate.p50) + '×' : '—' }}
                 </td>
               </tr>
             </tbody>
@@ -93,12 +105,14 @@ onMounted(async () => {
         <p>
           {{
             t(
-              'Above 1× favors RC2. Below 1× favors RC1.',
-              'Acima de 1× favorece a RC2. Abaixo de 1× favorece a RC1.',
+              'Above 1× favors RC3. Repeated writes cycle through one key per ten operations.',
+              'Acima de 1× favorece a RC3. Nos lotes com repetição, cada chave recebe dez gravações.',
             )
           }}
         </p>
-        <div class="divider">{{ t('Full round trip · 5 runs', 'Ciclo completo · 5 rodadas') }}</div>
+        <div class="divider">
+          {{ t('Full round trip · 5 runs', 'Ciclo completo · 5 rodadas') }} · {{ current.codecVersion }}
+        </div>
         <div class="buttons">
           <label
             >{{ t('Content', 'Conteúdo')

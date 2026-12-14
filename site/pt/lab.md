@@ -1,18 +1,24 @@
 # Laboratório de desempenho
 
-O núcleo da RC2 usa IndexedDB nativo. Compare as duas versões e veja o que acontece quando um registro passa por compressão ou muda de formato. Os testes usam dados sintéticos. O pacote npm continua sem WebAssembly.
+Compare as três versões do núcleo com os mesmos dados sintéticos. A segunda parte mostra os experimentos de compressão e serialização da RC2. O pacote npm continua sem WebAssembly.
 
 <Experiments/>
 
-<a href="/lab/engine.csv" download>Tempos do núcleo · CSV ↘</a> · <a href="/lab/codecs.csv" download>Formatos e memória · CSV ↘</a>
+<a href="/lab/engine.csv" download>Banco reutilizado · CSV ↘</a> · <a href="/lab/fresh.csv" download>Banco novo · CSV ↘</a> · <a href="/lab/codecs.csv" download>Formatos e memória · CSV ↘</a>
 
 ## Como o núcleo funciona
 
-Use `getMany(keys)` para listas ou `batching: "atomic"` para chamadas adjacentes. A partir de 32 chaves distintas, o QuarkStore verifica até N + 1 chaves no intervalo solicitado. Se todas as chaves encontradas foram pedidas, uma leitura em bloco traz os valores. O resultado volta à ordem de entrada, com undefined para chaves ausentes. Chaves repetidas continuam recebendo cópias independentes dos objetos.
+Use `getMany(keys)` para listas ou `batching: "atomic"` para chamadas adjacentes. A partir de 32 chaves distintas, o QuarkStore pode verificar até N + 1 chaves no intervalo solicitado. Se todas as chaves encontradas foram pedidas, uma leitura em bloco traz os valores. O resultado volta à ordem de entrada, com undefined para chaves ausentes. Chaves repetidas continuam recebendo cópias independentes dos objetos.
 
-Quando há chaves intercaladas, a biblioteca lê cada chave pedida após a verificação. Isso evita copiar valores alheios à consulta, com o custo de uma solicitação adicional. O teste esparso seleciona um registro a cada dois. Gravações avulsas seguem independentes. Nos navegadores compatíveis, a confirmação explícita começa assim que todas as gravações síncronas são enviadas. A promessa continua aguardando a confirmação efetiva.
+A RC3 vai direto às leituras individuais quando os extremos da lista indicam uma sequência numérica espaçada. Para outras chaves, cada instância pode lembrar uma chave curta que ficou entre as solicitadas. Se ela ainda estiver de fora, a consulta pode pular a verificação por até 31 vezes. Só uma verificação na transação atual autoriza a leitura em bloco. Uma previsão errada pode custar tempo. Os valores vêm sempre do banco.
 
-Os testes alternam versões no mesmo banco. getAuto e setAuto agrupam chamadas concorrentes. setIndependent usa uma transação por chave. Na faixa densa, os valores têm 512 caracteres ASCII. Chromium e Firefox usam 1.000 registros, dois aquecimentos e nove rodadas medidas. O WebKit para Windows usa 100 registros, um aquecimento e três rodadas. O resultado desse motor não prevê o desempenho do Safari.
+Os testes alternam versões no mesmo banco. getSparse e getOpaque selecionam IDs pares em duas séries intercaladas, uma numérica e outra com sufixo de texto. A primeira consulta a uma faixa desconhecida pode custar uma verificação adicional durante o aquecimento.
+
+getAuto e setAuto agrupam chamadas concorrentes. setIndependent usa uma transação por chave. Nos lotes com repetição, dez textos de 512 caracteres se sucedem em cada chave. O QuarkStore pode eliminar textos pequenos e outros valores primitivos sobrescritos na mesma transação. Isso exige uma store sem índices secundários e com chaves externas. Cada promessa aguarda a confirmação da transação.
+
+Com o banco reutilizado, Chromium e Firefox usam 1.000 operações, dois aquecimentos e nove rodadas medidas. O WebKit para Windows usa 100 operações, um aquecimento e três rodadas. O resultado desse motor não prevê o desempenho do Safari.
+
+No modo **Novo a cada rodada**, cada versão começa em um contexto de navegador isolado. A RC2 e a RC3 alternam a ordem em 15 rodadas depois de dois aquecimentos. A leitura pede 1.000 dos 2.000 textos de 512 caracteres. getOpaqueFirst inclui a primeira verificação de uma faixa com sufixo de texto. getOpaqueWarm repete o pedido. Compare as versões dentro do mesmo modo, pois os dados e o histórico do banco mudam entre testes.
 
 ## O que o teste de formatos inclui
 

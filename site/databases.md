@@ -92,6 +92,8 @@ On Chromium the scattered update took 63.8 vs 37.9 ms against Dexie 4.4.7. The s
 
 On Windows, the idb preview passed all 93 upstream cases and the Dexie fork passed all 317 in each browser. One concurrent run of stock Dexie in Firefox failed the live-query matrix. The full Firefox rerun passed. The WebKit matrix passed three isolated runs and six runs in pairs per provider without changing its 200 ms internal wait. A separate regression test checks that a canceled subscription cannot replace a newer cached result.
 
+**Linux follow-up.** In the [first CI run](https://github.com/jeeanribeiro/quarkstore/actions/runs/49385728158/job/151996132726), the Dexie preview passed 317/317 cases in Chromium and WebKit and 316/317 in Firefox. The connection count differed from the expected three in the upstream `maxConnections` test. The phone checks below do not exercise this limit. See the [latest workflow runs](https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml?query=branch%3Afeat%2Fscoped-packages) for subsequent builds.
+
 All four [React hooks tests](https://github.com/dexie/Dexie.js/tree/v4.4.7/libs/dexie-react-hooks/test) passed in each browser. A deterministic comparison also checked 800 idb outcomes, 1,000 Dexie query outcomes and 1,000 write outcomes or post-write database snapshots.
 
 ## Physical device checks

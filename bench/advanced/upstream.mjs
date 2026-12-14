@@ -230,6 +230,9 @@ async function dexieSuite(cwd, entry) {
     QUnit.log((d) => {
       if (!d.result) {
         const result = [d.module, d.name, String(d.message).slice(0, 380)]
+        // Preserve numeric comparisons without serializing arbitrary test objects.
+        if (typeof d.actual === 'number' && typeof d.expected === 'number')
+          result.push('expected ' + d.expected + ', received ' + d.actual)
         r.failures.push(result)
         console.log('QS: failure ' + result)
       }

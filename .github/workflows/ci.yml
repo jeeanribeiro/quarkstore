@@ -41,7 +41,20 @@ jobs:
         run: |
           npm ci --prefix bench/advanced --workspaces=false --ignore-scripts --no-audit
           npm ci --prefix bench/editor --workspaces=false --ignore-scripts --no-audit
-          npm run test:databases
+      - name: Test upstream idb and Dexie suites
+        id: database_suites
+        if: runner.os == 'Linux'
+        run: npm run test:databases
+      - name: Preserve failed database suite reports
+        if: failure() && steps.database_suites.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: database-failures-${{ github.run_attempt }}
+          path: artifacts/*-candidate.json
+          if-no-files-found: warn
+          retention-days: 7
+      - if: runner.os == 'Linux'
+        run: |
           npm run test:hooks
           npm run test:database-devices
           node --test bench/advanced/device-server.test.mjs

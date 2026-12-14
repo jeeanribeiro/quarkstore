@@ -19,9 +19,9 @@ async function start(){
  try{
     const data=await deviceCheck(core,sync)
     const response=await fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)})
-    if(!response.ok)throw Error("entrega")
-    out.textContent="Passou nos "+data.checks.length+" testes. Pode fechar esta aba."
- }catch(e){out.textContent="Falha em "+e.message; await fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({failed:String(e.message).slice(0,120)})}).catch(()=>{})}
+    if(!response.ok)throw Error("Could not send results")
+    out.textContent="Passed all "+data.checks.length+" checks. You can close this tab."
+ }catch(e){out.textContent="Test failed at "+e.message; await fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({failed:String(e.message).slice(0,120)})}).catch(()=>{})}
 }
 start()`,
       resolveDir: process.cwd(),
@@ -34,7 +34,7 @@ start()`,
   })
 ).outputFiles[0].text
 const path = '/' + randomBytes(12).toString('base64url')
-const html = `<!doctype html><html lang=pt-BR><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>QuarkStore</title><style>body{background:#0a111b;color:#f3f7ff;font:18px/1.55 system-ui;margin:12vh auto;padding:0 26px;max-width:520px}h1{letter-spacing:-1.2px;color:#6bf4bb}small{color:#acbedd}output{display:block;margin:2em 0}</style><small>QuarkStore · ${version}</small><h1>Teste de armazenamento</h1><output>Aguarde com esta aba aberta…</output><small>Usamos apenas dados de teste em um banco temporário. O resultado volta ao computador pela rede local.</small><script>${code}</script></html>`
+const html = `<!doctype html><html lang="en-US"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>QuarkStore</title><style>body{background:#0a111b;color:#f3f7ff;font:18px/1.55 system-ui;margin:12vh auto;padding:0 26px;max-width:520px}h1{letter-spacing:-1.2px;color:#6bf4bb}small{color:#acbedd}output{display:block;margin:2em 0}</style><small>QuarkStore · ${version}</small><h1>Storage test</h1><output>Keep this tab open while the tests run…</output><small>This test uses a temporary database with sample data. Results return to your computer over the local network.</small><script>${code}</script></html>`
 const server = createServer(async (req, res) => {
   const address = server.address()
   if (!address) return res.writeHead(410).end()

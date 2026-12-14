@@ -285,3 +285,54 @@ test('native cache expiry and rollback', async ({ page }) => {
     }),
   ).toEqual([undefined, 1, undefined, { count: 1, bytes: 1 }])
 })
+
+test('idb-keyval default store shares string keys and preserves non-string keys', async ({ page }) => {
+  await page.addScriptTag({ path: resolve('node_modules/idb-keyval/dist/umd.js') })
+  const result = await page.evaluate(async () => {
+    const kv = (window as Window & typeof globalThis & { idbKeyval: typeof import('idb-keyval') })
+      .idbKeyval
+    await kv.setMany([
+      ['theme', 'dark'],
+      ['n', 3],
+      ['bytes', new Uint8Array([0, 255])],
+      [7, 'number'],
+      ['7', 'text'],
+    ])
+    const empty = QuarkStore.createStore()
+    const db = QuarkStore.createStore({ name: 'keyval-store', storeName: 'keyval' })
+    try {
+      const wrongStore = await empty.has('theme')
+      const initial = await db.getMany(['theme', 'missing', '7', 'theme'])
+      const bytes = Array.from((await db.get('bytes')) as Uint8Array)
+      const updated = await db.update('n', (n) => Number(n) + 1)
+      await db.setMany([
+        ['theme', 'light'],
+        ['saved', { ok: true }],
+      ])
+      await db.deleteMany(['bytes'])
+      const legacy = await kv.getMany(['theme', 'n', 'saved', 'bytes'])
+      const invalid = await Promise.allSettled([db.get(7 as unknown as string)])
+      return {
+        wrongStore,
+        initial,
+        bytes,
+        updated,
+        legacy,
+        invalid: invalid[0].status,
+        numeric: await kv.get(7),
+      }
+    } finally {
+      db.close()
+      empty.close()
+    }
+  })
+  expect(result).toEqual({
+    wrongStore: false,
+    initial: ['dark', undefined, 'text', 'dark'],
+    bytes: [0, 255],
+    updated: 4,
+    legacy: ['light', 4, { ok: true }, undefined],
+    invalid: 'rejected',
+    numeric: 'number',
+  })
+})

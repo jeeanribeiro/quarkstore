@@ -1,9 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useData, withBase } from 'vitepress'
+import { withBase } from 'vitepress'
 import sizes from '../../data/sizes.json'
-const { lang } = useData()
-const t = (a, b) => (lang.value === 'pt-BR' ? b : a)
 const engine = ref('chromium'),
   release = ref('linux'),
   results = ref(),
@@ -49,10 +47,10 @@ const independent = computed(() => {
   <div class="lab">
     <div class="panel">
       <div class="buttons">
-        <select v-model="release" :aria-label="t('Release', 'Versão')">
+        <select v-model="release" aria-label="Release">
           <option value="linux">RC4 · Linux</option>
           <option value="rc4">RC4 · Windows</option>
-          <option value="rc1">{{ t('RC1 · archive', 'RC1 · histórico') }}</option>
+          <option value="rc1">RC1 · archive</option>
         </select>
         <select v-model="engine" aria-label="Engine">
           <option v-for="n in ['chromium', 'firefox', 'webkit']">{{ n }}</option>
@@ -60,7 +58,7 @@ const independent = computed(() => {
         <select v-if="results" v-model.number="id" aria-label="Scenario">
           <option v-for="(s, i) in results.scenarios" :key="i" :value="i">
             {{ s.count }} × {{ s.kind }} ·
-            {{ s.serial ? t('sequential', 'sequencial') : t('concurrent', 'concorrente') }}
+            {{ s.serial ? 'sequential' : 'concurrent' }}
           </option>
         </select>
       </div>
@@ -68,15 +66,15 @@ const independent = computed(() => {
       <template v-if="sample">
         <p>
           {{ results.engine }} {{ results.version }} · {{ results.platform }} {{ results.arch }} ·
-          {{ results.cpu }} · {{ new Date(results.date).toLocaleDateString(lang) }}
+          {{ results.cpu }} · {{ new Date(results.date).toLocaleDateString('en-US') }}
         </p>
         <p>
-          {{ sample.rounds }} {{ t('measured runs', 'rodadas medidas') }} · {{ sample.warmup }}
-          {{ sample.warmup === 1 ? t('warm-up', 'aquecimento') : t('warm-ups', 'aquecimentos') }} ·
-          <a :href="source" download>{{ t('Raw JSON', 'JSON bruto') }} ↘</a> ·
-          <a :href="path + 'results.csv'" download>{{ t('All engines', 'Todos os motores') }} CSV ↘</a>
+          {{ sample.rounds }} measured runs · {{ sample.warmup }}
+          {{ sample.warmup === 1 ? 'warm-up' : 'warm-ups' }} ·
+          <a :href="source" download>Raw JSON ↘</a> ·
+          <a :href="path + 'results.csv'" download>All engines CSV ↘</a>
         </p>
-        <div class="divider">{{ t('Write time · median (ms)', 'Gravação · mediana (ms)') }}</div>
+        <div class="divider">Write time · median (ms)</div>
         <div class="bar" v-for="(v, k) in sample.samples" :key="k">
           <span>{{ k }}</span>
           <div>
@@ -88,17 +86,12 @@ const independent = computed(() => {
           <span>{{ ms(pct(v.write)) }}</span>
         </div>
         <p v-if="Number.isFinite(speed) && Number.isFinite(independent)">
-          {{ t('Write time ratio', 'Razão entre os tempos de gravação') }}<br />
+          Write time ratio<br />
           localForage / QuarkStore = <strong>{{ independent.toFixed(2) }}×</strong><br />
           localForage / QuarkStore auto = <strong>{{ speed.toFixed(2) }}×</strong>
         </p>
         <p v-if="sample.count === 1000 && !sample.serial && speed < 3" class="error">
-          {{
-            t(
-              'Auto batching missed the 3× release target in this run.',
-              'O agrupamento automático ficou abaixo da meta de 3× nesta medição.',
-            )
-          }}
+          Auto batching missed the 3× release target in this run.
         </p>
         <p
           v-if="
@@ -109,12 +102,7 @@ const independent = computed(() => {
           "
           class="error"
         >
-          {{
-            t(
-              'setMany exceeded the target of 1.25× the idb-keyval write time.',
-              'setMany ultrapassou a meta de 1,25× o tempo de gravação do idb-keyval.',
-            )
-          }}
+          setMany exceeded the target of 1.25× the idb-keyval write time.
         </p>
         <div class="scroll">
           <table class="data">
@@ -137,18 +125,15 @@ const independent = computed(() => {
             </tbody>
           </table>
         </div>
-        <p>
-          QuarkStore · {{ t('first / second get', 'primeiro / segundo get') }} · {{ ms(sample.cold) }} /
-          {{ ms(sample.warm) }} ms
-        </p>
+        <p>QuarkStore · first / second get · {{ ms(sample.cold) }} / {{ ms(sample.warm) }} ms</p>
       </template>
     </div>
   </div>
-  <h2>{{ t('Bundle sizes in bytes', 'Tamanhos em bytes') }}</h2>
+  <h2>Bundle sizes in bytes</h2>
   <table>
     <thead>
       <tr>
-        <th>{{ t('Entry', 'Módulo') }}</th>
+        <th>Entry</th>
         <th>Min</th>
         <th>gzip</th>
         <th>Brotli</th>

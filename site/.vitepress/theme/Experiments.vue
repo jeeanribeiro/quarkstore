@@ -1,8 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useData, withBase } from 'vitepress'
-const { lang } = useData()
-const t = (a, b) => (lang.value === 'pt-BR' ? b : a)
+import { withBase } from 'vitepress'
 const names = {
   native: 'IndexedDB',
   utf8: 'JSON / UTF-8',
@@ -29,7 +27,7 @@ const largest = computed(() => Math.max(0.01, ...rows.value.map((r) => r.total))
 const fmt = (v, digits = 2) =>
   v == null
     ? '—'
-    : v.toLocaleString(lang.value, { minimumFractionDigits: digits, maximumFractionDigits: digits })
+    : v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 const bytes = (n) =>
   n === null
     ? '—'
@@ -53,7 +51,7 @@ onMounted(async () => {
     <div class="panel">
       <div class="buttons">
         <label
-          >{{ t('Browser engine', 'Motor do navegador') }}
+          >Browser engine
           <select v-model="engine" data-testid="lab-engine">
             <option value="chromium">Chromium</option>
             <option value="firefox">Firefox</option>
@@ -61,28 +59,23 @@ onMounted(async () => {
           </select></label
         >
         <label v-if="current?.fresh"
-          >{{ t('Database', 'Banco de dados') }}
+          >Database
           <select v-model="useFresh" data-testid="lab-database">
-            <option :value="false">{{ t('Reused', 'Reutilizado') }}</option>
-            <option :value="true">{{ t('New per run', 'Novo a cada rodada') }}</option>
+            <option :value="false">Reused</option>
+            <option :value="true">New per run</option>
           </select>
         </label>
       </div>
       <p role="alert" v-if="error">{{ error }}</p>
       <template v-if="current">
         <p>{{ current.version }} · {{ current.platform }} · {{ current.cpu }}</p>
-        <div class="divider">
-          {{ t('Storage engine · median ms', 'Armazenamento · mediana em ms') }}
-        </div>
-        <p>
-          {{ storage.config.n }} {{ t('operations per run', 'operações por rodada') }} ·
-          {{ storage.config.rounds }} {{ t('measured runs', 'rodadas medidas') }}
-        </p>
+        <div class="divider">Storage engine · median ms</div>
+        <p>{{ storage.config.n }} operations per run · {{ storage.config.rounds }} measured runs</p>
         <div class="scroll">
           <table class="data" data-testid="lab-core">
             <thead>
               <tr>
-                <th>{{ t('Operation', 'Operação') }}</th>
+                <th>Operation</th>
                 <th v-if="!fresh">RC2</th>
                 <th>RC3</th>
                 <th>RC4</th>
@@ -102,42 +95,24 @@ onMounted(async () => {
             </tbody>
           </table>
         </div>
-        <p>
-          {{
-            t(
-              'Above 1× favors RC4. Repeated writes cycle through one key per ten operations.',
-              'Acima de 1× favorece a RC4. Nos lotes com repetição, cada chave recebe dez gravações.',
-            )
-          }}
-        </p>
-        <div class="divider">
-          {{ t('Full round trip · 5 runs', 'Ciclo completo · 5 rodadas') }} · {{ current.codecVersion }}
-        </div>
+        <p>Above 1× favors RC4. Repeated writes cycle through one key per ten operations.</p>
+        <div class="divider">Full round trip · 5 runs · {{ current.codecVersion }}</div>
         <div class="buttons">
           <label
-            >{{ t('Content', 'Conteúdo')
-            }}<select v-model="kind" data-testid="lab-kind">
-              <option value="catalog">{{ t('JSON catalog', 'Catálogo JSON') }}</option>
-              <option value="binary">{{ t('Random bytes', 'Bytes aleatórios') }}</option>
+            >Content<select v-model="kind" data-testid="lab-kind">
+              <option value="catalog">JSON catalog</option>
+              <option value="binary">Random bytes</option>
             </select></label
           >
           <label
-            >{{ t('Size', 'Tamanho')
-            }}<select v-model.number="size" data-testid="lab-size">
+            >Size<select v-model.number="size" data-testid="lab-size">
               <option v-for="n in [1000, 10000, 100000, 1000000, 10000000]" :value="n">
                 {{ bytes(n) }}
               </option>
             </select></label
           >
         </div>
-        <p>
-          {{
-            t(
-              'Median latency in ms, lowest first. Each row includes all four stages.',
-              'Latência mediana em ms, da menor para a maior. Cada barra inclui as quatro etapas.',
-            )
-          }}
-        </p>
+        <p>Median latency in ms, lowest first. Each row includes all four stages.</p>
         <div data-testid="lab-bars">
           <div v-for="r in rows" :key="r.method" class="bar">
             <span>{{ names[r.method] }}</span>
@@ -155,10 +130,10 @@ onMounted(async () => {
             <thead>
               <tr>
                 <th>ms</th>
-                <th>{{ t('Encode', 'Codif.') }}</th>
-                <th>{{ t('Write', 'Gravar') }}</th>
-                <th>{{ t('Read', 'Ler') }}</th>
-                <th>{{ t('Decode', 'Decod.') }}</th>
+                <th>Encode</th>
+                <th>Write</th>
+                <th>Read</th>
+                <th>Decode</th>
                 <th>p95</th>
               </tr>
             </thead>
@@ -172,13 +147,13 @@ onMounted(async () => {
             </tbody>
           </table>
         </div>
-        <div class="divider">{{ t('Payload and memory', 'Dados e memória') }}</div>
+        <div class="divider">Payload and memory</div>
         <div class="scroll">
           <table class="data">
             <thead>
               <tr>
-                <th>{{ t('Method', 'Método') }}</th>
-                <th>{{ t('Encoded', 'Codificado') }}</th>
+                <th>Method</th>
+                <th>Encoded</th>
                 <th>Wasm</th>
                 <th>Δ heap JS</th>
               </tr>
@@ -193,16 +168,16 @@ onMounted(async () => {
             </tbody>
           </table>
         </div>
-        <div class="divider">{{ t('Cold module sample', 'Amostra de inicialização') }}</div>
+        <div class="divider">Cold module sample</div>
         <div class="scroll">
           <table class="data">
             <thead>
               <tr>
                 <th>Wasm</th>
                 <th>gzip</th>
-                <th>{{ t('Compile', 'Compilar') }} (ms)</th>
-                <th>{{ t('Instantiate', 'Instanciar') }} (ms)</th>
-                <th>{{ t('First use', '1º uso') }} (ms)</th>
+                <th>Compile (ms)</th>
+                <th>Instantiate (ms)</th>
+                <th>First use (ms)</th>
               </tr>
             </thead>
             <tbody>

@@ -1,19 +1,12 @@
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue'
-import { useData, withBase } from 'vitepress'
+import { ref, onMounted, onUnmounted } from 'vue'
+import { withBase } from 'vitepress'
 import { createStore } from 'quarkstore-idb'
 import { createCache } from 'quarkstore-idb/cache'
 import { createSyncedStore } from 'quarkstore-idb/sync'
 import { instrument } from 'quarkstore-idb/devtools'
 const props = defineProps({ start: { type: Number, default: 0 } })
-const { lang } = useData()
-const t = (en, pt) => (lang.value === 'pt-BR' ? pt : en)
-const labels = computed(() => [
-  t('Storage', 'Dados'),
-  'TTL + LRU',
-  t('Two tabs', 'Duas abas'),
-  'Benchmark',
-])
+const labels = ['Storage', 'TTL + LRU', 'Two tabs', 'Benchmark']
 const tab = ref(props.start),
   busy = ref(false),
   error = ref(''),
@@ -86,7 +79,7 @@ async function touch(k, write) {
   let end
   if (write) {
     if (!Number.isInteger(ttl.value) || ttl.value < 1 || ttl.value > 3600)
-      throw Error(t('Use 1 to 3600 seconds', 'Use de 1 a 3600 segundos'))
+      throw Error('Use 1 to 3600 seconds')
     end = Date.now() + ttl.value * 1000
     await cache.set(k, { end }, { ttl: ttl.value * 1000 })
     cacheKey.value = 'photo-' + (Number(k.split('-').at(-1) || 0) + 1 || 1)
@@ -125,10 +118,7 @@ async function run() {
       ],
     },
     (p) => {
-      if (dead || stopping.value)
-        throw Error(
-          t('Benchmark stopped after the current method.', 'Teste interrompido após o método atual.'),
-        )
+      if (dead || stopping.value) throw Error('Benchmark stopped after the current method.')
       percent.value = Math.round((100 * p.current) / p.total)
     },
   )
@@ -158,7 +148,7 @@ onMounted(() =>
           .then((n) => {
             counter.value = n ?? 0
             changes.value = [
-              new Date().toLocaleTimeString() + '  ·  n = ' + counter.value,
+              new Date().toLocaleTimeString('en-US') + '  ·  n = ' + counter.value,
               ...changes.value,
             ].slice(0, 5)
           })
@@ -197,7 +187,7 @@ onUnmounted(cleanup)
 </script>
 <template>
   <div class="lab">
-    <div class="tabs" :aria-label="t('Demos', 'Demonstrações')">
+    <div class="tabs" aria-label="Demos">
       <button v-for="(label, i) in labels" :key="i" :aria-pressed="tab === i" @click="activate(i)">
         {{ label }}
       </button>
@@ -208,11 +198,8 @@ onUnmounted(cleanup)
         <template v-if="tab === 0">
           <div class="two">
             <div>
-              <label>{{ t('Key', 'Chave') }}<input v-model="key" /></label>
-              <label
-                >{{ t('Value · JSON', 'Valor · JSON')
-                }}<textarea v-model="value" rows="3" spellcheck="false" />
-              </label>
+              <label>Key<input v-model="key" /></label>
+              <label>Value · JSON<textarea v-model="value" rows="3" spellcheck="false" /></label>
               <div class="buttons">
                 <button class="primary" @click="act(() => storage('set'))">set</button
                 ><button @click="act(() => storage('get'))">get</button
@@ -223,31 +210,22 @@ onUnmounted(cleanup)
             </div>
             <div class="screen">
               <div class="status">
-                <i></i> INDEXEDDB <span>{{ calls }} {{ t('calls', 'chamadas') }}</span>
+                <i></i> INDEXEDDB <span>{{ calls }} calls</span>
               </div>
               <pre><span>await</span> db.set({{JSON.stringify(key)}}, {{value}})
 <span>await</span> db.entries()</pre>
-              <div class="divider">{{ t('Records', 'Registros') }} · {{ rows.length }}</div>
+              <div class="divider">Records · {{ rows.length }}</div>
               <button class="record" v-for="r in rows" :key="r[0]" @click="edit(r)">
                 {{ JSON.stringify(r[0]) }} → {{ printable(r[1]) }}
               </button>
-              <div v-if="!rows.length" class="dim">
-                {{ t('Use set to save a value.', 'Use set para salvar um valor.') }}
-              </div>
+              <div v-if="!rows.length" class="dim">Use set to save a value.</div>
             </div>
           </div>
         </template>
         <template v-else-if="tab === 1">
-          <p>
-            {{
-              t(
-                'Three slots. Select a record to make it most recent. A fourth write evicts the oldest.',
-                'Três espaços. Selecione um registro para torná-lo o mais recente. A quarta gravação remove o menos usado recentemente.',
-              )
-            }}
-          </p>
+          <p>Three slots. Select a record to make it most recent. A fourth write evicts the oldest.</p>
           <div class="buttons">
-            <label>{{ t('Key', 'Chave') }}<input v-model="cacheKey" /></label
+            <label>Key<input v-model="cacheKey" /></label
             ><label>TTL (s)<input v-model.number="ttl" type="number" min="1" max="3600" /></label
             ><button class="primary" @click="act(() => touch(cacheKey, true))">set</button>
           </div>
@@ -260,52 +238,38 @@ onUnmounted(cleanup)
         </template>
         <template v-else-if="tab === 2">
           <p>
-            {{
-              t(
-                'Open a linked tab and increment the shared counter here or there. Only keys and change types travel over BroadcastChannel.',
-                'Abra uma aba vinculada e incremente o contador em qualquer uma delas. Apenas as chaves e o tipo da alteração circulam pelo BroadcastChannel.',
-              )
-            }}
+            Open a linked tab and increment the shared counter here or there. Only keys and change types
+            travel over BroadcastChannel.
           </p>
           <div class="buttons">
             <button :disabled="!sync" class="primary" @click="act(change)">
               n = {{ counter }} / +1</button
-            ><a :href="peer" target="_blank" rel="noopener"
-              >{{ t('Open linked tab', 'Abrir aba vinculada') }} ↗</a
-            >
+            ><a :href="peer" target="_blank" rel="noopener">Open linked tab ↗</a>
           </div>
-          <p v-if="ready && !sync">BroadcastChannel {{ t('unavailable', 'indisponível') }}</p>
+          <p v-if="ready && !sync">BroadcastChannel unavailable</p>
           <output v-for="(event, i) in changes" :key="i">{{ event }}</output>
         </template>
         <template v-else>
           <p>
-            {{
-              t(
-                'Concurrent calls or one atomic batch. Median of 3 runs after a warm-up. Each string has 512 ASCII characters. Lower is faster.',
-                'Chamadas concorrentes ou um lote atômico. Mediana de 3 rodadas após aquecimento. Cada texto tem 512 caracteres ASCII. Menor é melhor.',
-              )
-            }}
+            Concurrent calls or one atomic batch. Median of 3 runs after a warm-up. Each string has 512
+            ASCII characters. Lower is faster.
           </p>
           <div class="buttons">
-            <select
-              v-model.number="count"
-              @change="output = []"
-              :aria-label="t('Records', 'Registros')"
-            >
+            <select v-model.number="count" @change="output = []" aria-label="Records">
               <option v-for="n in [1, 100, 1000]" :value="n">
-                {{ n }} {{ n === 1 ? t('record', 'registro') : t('records', 'registros') }}
+                {{ n }} {{ n === 1 ? 'record' : 'records' }}
               </option></select
             ><button class="primary" @click="act(run)">
-              {{ busy ? percent + '%' : t('Run benchmark', 'Executar teste') }}
+              {{ busy ? percent + '%' : 'Run benchmark' }}
             </button>
           </div>
           <progress v-if="busy" max="100" :value="percent" />
           <table v-if="output.length" class="data">
             <thead>
               <tr>
-                <th>{{ t('Method', 'Método') }}</th>
-                <th>{{ t('Write', 'Gravação') }} (ms)</th>
-                <th>{{ t('Read', 'Leitura') }} (ms)</th>
+                <th>Method</th>
+                <th>Write (ms)</th>
+                <th>Read (ms)</th>
               </tr>
             </thead>
             <tbody>
@@ -320,11 +284,7 @@ onUnmounted(cleanup)
       </fieldset>
       <div class="buttons" v-if="busy && ready && tab === 3">
         <button :disabled="stopping" @click="stopping = true">
-          {{
-            stopping
-              ? t('Finishing current method…', 'Terminando o método atual…')
-              : t('Stop test', 'Parar teste')
-          }}
+          {{ stopping ? 'Finishing current method…' : 'Stop test' }}
         </button>
       </div>
     </div>

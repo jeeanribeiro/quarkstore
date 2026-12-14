@@ -1,27 +1,17 @@
 import { defineConfig } from 'vitepress'
+
 const base = process.env.QUARKSTORE_BASE || '/'
-function links(pt: boolean) {
-  const url = pt ? '/pt/' : '/'
-  const guide = { text: pt ? 'Introdução' : 'Get started', link: url + 'guide' }
-  const api = { text: 'API', link: url + 'api' }
-  const migration = { text: pt ? 'Migração' : 'Migration', link: url + 'migration' }
-  const examples = { text: pt ? 'Exemplos' : 'Examples', link: url + 'examples' }
-  const perf = { text: 'Benchmarks', link: url + 'benchmarks' }
-  const lab = { text: pt ? 'Laboratório' : 'Lab', link: url + 'lab' }
-  return {
-    nav: [{ text: pt ? 'Guia' : 'Guide', link: guide.link }, api, migration, perf, lab],
-    sidebar: [
-      {
-        text: pt ? 'Documentação' : 'Documentation',
-        items: [guide, api, migration, examples, perf, lab],
-      },
-    ],
-    outline: { label: pt ? 'Nesta página' : 'On this page', level: [2, 3] as [number, number] },
-    docFooter: pt ? { prev: 'Anterior', next: 'Próximo' } : undefined,
-  }
-}
+const website = 'https://jeanribeiro.dev/quarkstore/'
+const guide = { text: 'Get started', link: '/guide' }
+const api = { text: 'API', link: '/api' }
+const migration = { text: 'Migration', link: '/migration' }
+const examples = { text: 'Examples', link: '/examples' }
+const benchmarks = { text: 'Benchmarks', link: '/benchmarks' }
+const lab = { text: 'Lab', link: '/lab' }
+
 export default defineConfig({
   base,
+  lang: 'en-US',
   title: 'QuarkStore',
   description: 'A small, typed IndexedDB library with opt-in atomic batches.',
   appearance: 'dark',
@@ -29,17 +19,26 @@ export default defineConfig({
   head: [
     ['link', { rel: 'icon', href: base + 'mark.svg' }],
     ['meta', { name: 'theme-color', content: '#080d16' }],
+    // Forward old GitHub Pages bookmarks, including the former locale, to the project site.
+    [
+      'script',
+      {},
+      `if (location.hostname === 'jeeanribeiro.github.io' && location.pathname.startsWith('/quarkstore/')) {
+      const parts = location.pathname.slice('/quarkstore/'.length).split('/')
+      if (parts[0] === 'pt') parts.shift()
+      location.replace('${website}' + parts.join('/') + location.search + location.hash)
+    }`,
+    ],
   ],
-  locales: {
-    root: { label: 'English', lang: 'en-US', themeConfig: links(false) },
-    pt: {
-      label: 'Português',
-      lang: 'pt-BR',
-      themeConfig: links(true),
-      description: 'Biblioteca TypeScript leve para IndexedDB com lotes atômicos opcionais.',
-    },
+  transformHead({ pageData }) {
+    if (pageData.isNotFound) return []
+    const path = pageData.relativePath.replace(/index\.md$/, '').replace(/\.md$/, '')
+    return [['link', { rel: 'canonical', href: website + path }]]
   },
   themeConfig: {
+    nav: [{ text: 'Guide', link: guide.link }, api, migration, benchmarks, lab],
+    sidebar: [{ text: 'Documentation', items: [guide, api, migration, examples, benchmarks, lab] }],
+    outline: { label: 'On this page', level: [2, 3] },
     logo: '/mark.svg',
     socialLinks: [{ icon: 'github', link: 'https://github.com/jeeanribeiro/quarkstore' }],
     footer: {

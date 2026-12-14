@@ -4,7 +4,7 @@ test('the performance lab shows all three engines and switches between JSON and 
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 800 })
-  await page.goto('./pt/lab.html')
+  await page.goto('./lab.html')
   await expect(page.getByTestId('lab-core').locator('tbody tr')).toHaveCount(9)
   await expect(page.getByTestId('lab-core').getByText('RC4', { exact: true })).toBeVisible()
   await expect(page.getByTestId('lab-core')).toContainText('setManyRepeated')
@@ -29,11 +29,14 @@ test('the performance lab shows all three engines and switches between JSON and 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
 })
-test('PT demo, JSON validation, cache, tabs and real microbenchmark', async ({ page, context }) => {
+test('English demo, JSON validation, cache, tabs and real microbenchmark', async ({
+  page,
+  context,
+}) => {
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
-  await page.goto('./pt/')
-  await expect(page.locator('.lead h2')).toContainText('Núcleo')
+  await page.goto('./')
+  await expect(page.locator('.lead h2')).toContainText('Tiny footprint')
   await page.getByRole('button', { name: 'set', exact: true }).click()
   await expect(page.locator('.record')).toContainText('midnight')
   await page.getByRole('button', { name: 'get', exact: true }).click()
@@ -44,9 +47,9 @@ test('PT demo, JSON validation, cache, tabs and real microbenchmark', async ({ p
   await page.getByText('TTL + LRU', { exact: true }).click()
   await page.getByRole('button', { name: 'set', exact: true }).click()
   await expect(page.getByText(/photo-1 ·/)).toBeVisible()
-  await page.getByText('Duas abas', { exact: true }).click()
+  await page.getByText('Two tabs', { exact: true }).click()
   const popup = context.waitForEvent('page')
-  await page.getByText(/Abrir aba/).click()
+  await page.getByText(/Open linked tab/).click()
   const second = await popup
   await expect(second.getByRole('button', { name: /n = 0/ })).toBeEnabled()
   await page.getByRole('button', { name: /n = 0/ }).click()
@@ -54,7 +57,7 @@ test('PT demo, JSON validation, cache, tabs and real microbenchmark', async ({ p
   await second.close()
   await page.getByRole('button', { name: 'Benchmark', exact: true }).click()
   await page.locator('.lab select').selectOption('1')
-  await page.getByText('Executar teste', { exact: true }).click()
+  await page.getByText('Run benchmark', { exact: true }).click()
   await expect(page.locator('table tbody tr')).toHaveCount(6, { timeout: 15000 })
   await expect(page.locator('table tbody')).toContainText('Dexie')
   expect(errors).toEqual([])
@@ -73,7 +76,7 @@ test('migration scanner flags plugin and generates non-creating probe', async ({
 })
 test('responsive site, archived results and downloadable tarball', async ({ page, request }) => {
   await page.setViewportSize({ width: 375, height: 740 })
-  for (const path of ['./', './pt/', './pt/guide.html', './pt/benchmarks.html']) {
+  for (const path of ['./', './guide.html', './migration.html', './benchmarks.html']) {
     await page.goto(path)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
@@ -93,14 +96,7 @@ test('published downloads and benchmark releases work below the site base', asyn
   request,
   baseURL,
 }) => {
-  for (const path of [
-    './',
-    './pt/',
-    './guide.html',
-    './pt/guide.html',
-    './lab.html',
-    './pt/lab.html',
-  ]) {
+  for (const path of ['./', './guide.html', './lab.html']) {
     await page.goto(path)
     const downloads = page.locator('a[download]')
     await expect(downloads.first()).toBeVisible()
@@ -111,28 +107,44 @@ test('published downloads and benchmark releases work below the site base', asyn
       expect((await request.get(url)).ok(), url).toBe(true)
     }
   }
-  await page.goto('./pt/benchmarks.html')
+  await page.goto('./benchmarks.html')
   for (const engine of ['chromium', 'firefox', 'webkit']) {
     await page.getByLabel('Engine').selectOption(engine)
-    await expect(page.getByRole('link', { name: /JSON bruto/ })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: /Raw JSON/ })).toHaveAttribute(
       'href',
       new RegExp('/rc4/linux/' + engine + '\\.json$'),
     )
     await expect(page.locator('.bar')).toHaveCount(9)
-    await expect(page.locator('.panel').filter({ hasText: 'JSON bruto' })).toContainText('15 rodadas')
+    await expect(page.locator('.panel').filter({ hasText: 'Raw JSON' })).toContainText(
+      '15 measured runs',
+    )
   }
   await expect(page.getByLabel('Scenario')).toHaveValue('0')
   await expect(page.getByLabel('Scenario')).toContainText('1000 × text')
-  await page.getByLabel('Versão', { exact: true }).selectOption('rc4')
-  await expect(page.getByRole('link', { name: /JSON bruto/ })).toHaveAttribute(
+  await page.getByLabel('Release', { exact: true }).selectOption('rc4')
+  await expect(page.getByRole('link', { name: /Raw JSON/ })).toHaveAttribute(
     'href',
     /\/rc4\/webkit\.json$/,
   )
   await expect(page.getByLabel('Scenario')).toContainText('100 × text')
-  await page.getByLabel('Versão', { exact: true }).selectOption('rc1')
-  await expect(page.getByRole('link', { name: /JSON bruto/ })).toHaveAttribute(
+  await page.getByLabel('Release', { exact: true }).selectOption('rc1')
+  await expect(page.getByRole('link', { name: /Raw JSON/ })).toHaveAttribute(
     'href',
     new URL('webkit.json', baseURL).pathname,
   )
   await expect(page.getByLabel('Scenario').locator('option').nth(1)).toBeAttached()
+})
+
+test('all public pages use English and canonical project URLs', async ({ page }) => {
+  for (const slug of ['', 'api', 'guide', 'examples', 'migration', 'benchmarks', 'lab']) {
+    await page.goto(slug ? './' + slug + '.html' : './')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+      'href',
+      'https://jeanribeiro.dev/quarkstore/' + slug,
+    )
+    await expect(
+      page.locator('a[href*="/pt/"], [lang^="pt"], .VPNavBarTranslations, .VPNavScreenTranslations'),
+    ).toHaveCount(0)
+  }
 })

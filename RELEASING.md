@@ -29,4 +29,6 @@ Before promoting a candidate to stable, complete the [stable checklist](CONTRIBU
 
 ## Website
 
-The Linux build runs with `QUARKSTORE_BASE=/quarkstore/`. The Pages job deploys the tested static files only for the upstream `main` branch after all three operating systems and the Wasm lab pass. Pull requests have read-only repository access. To restore an earlier site, revert the site change on `main` and verify the replacement deployment. Keep the reviewed benchmark JSON and CSV alongside the corresponding release.
+The canonical site is [jeanribeiro.dev/quarkstore](https://jeanribeiro.dev/quarkstore/). Run the release checks on a clean checkout with `QUARKSTORE_BASE=/quarkstore/`. Mount the verified contents of `site/.vitepress/dist/` at `static/quarkstore/` in the host site. Replace the previous build as a unit to remove stale pages and assets. Keep the benchmark JSON, CSV, release archive and matching SHA-256 file together. Verify page links, the migration demo and the archive digest on the public domain. Roll back by restoring the last verified directory.
+
+GitHub Pages forwards old bookmarks to the canonical domain. Its deployment uses the Linux build from the upstream `main` branch after all three operating systems and the Wasm lab pass. Pull requests have read-only repository access.

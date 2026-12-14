@@ -1,8 +1,8 @@
 # Working on QuarkStore
 
-Issues and pull requests in English or Portuguese are welcome. Start with a small reproduction using synthetic values. Include the package and browser versions, operating system, the order of operations and whether batching was enabled. For suspected vulnerabilities, follow [SECURITY.md](SECURITY.md).
+Please write issues and pull requests in English. Start with a small reproduction using synthetic values. Include the package and browser versions, operating system, the order of operations and whether batching was enabled. For suspected vulnerabilities, follow [SECURITY.md](SECURITY.md).
 
-Fork the repository, branch from `main` and keep each pull request focused. Add a regression test for the behavior you changed. Explain any changes to transaction boundaries, disk format, compatibility or bundle size. Update both language versions of the docs when user-facing behavior changes. Please keep generated benchmark archives out of unrelated changes.
+Fork the repository, branch from `main` and keep each pull request focused. Add a regression test for the behavior you changed. Explain any changes to transaction boundaries, disk format, compatibility or bundle size. Update the documentation when user-facing behavior changes. Please keep generated benchmark archives out of unrelated changes.
 
 ## Local checks
 

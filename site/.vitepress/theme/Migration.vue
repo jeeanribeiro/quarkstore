@@ -1,8 +1,5 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { useData } from 'vitepress'
-const { lang } = useData()
-const t = (a, b) => (lang.value === 'pt-BR' ? b : a)
 const draft = ref(
   "import localforage from 'localforage'\nconst db = localforage.createInstance({ name: 'notes', storeName: 'drafts' })\nawait db.getItem('today')",
 )
@@ -43,54 +40,38 @@ function detect() {
   <div class="lab migrate">
     <div class="panel">
       <label
-        >{{ t('Paste a short snippet without credentials', 'Cole um trecho curto sem credenciais')
-        }}<textarea spellcheck="false" rows="6" v-model="draft" maxlength="20000" @input="detect" />
+        >Paste a short snippet without credentials<textarea
+          spellcheck="false"
+          rows="6"
+          v-model="draft"
+          maxlength="20000"
+          @input="detect"
+        />
       </label>
       <p>
-        {{
-          t(
-            'Local pattern matching only. Code is never run or uploaded. Dynamic names, aliases and comments may mislead the scan.',
-            'Análise local por padrões. O código fica aqui e nunca é executado. Nomes dinâmicos, apelidos e comentários podem confundir a análise.',
-          )
-        }}
+        Local pattern matching only. Code is never run or uploaded. Dynamic names, aliases and comments
+        may mislead the scan.
       </p>
-      <div class="divider">{{ t('Recognized', 'Reconhecidos') }}</div>
+      <div class="divider">Recognized</div>
       <output>{{ methods.filter((m) => known.includes(m)).join(' · ') || '—' }}</output>
       <p v-if="bad" class="error" role="alert">
-        {{
-          t(
-            'Stop. A fallback, plugin or custom driver needs a separate migration.',
-            'Pare. Há sinais de driver alternativo ou plugin que exige migração separada.',
-          )
-        }}
+        Stop. A fallback, plugin or custom driver needs a separate migration.
       </p>
-      <p v-if="review.length">
-        {{ t('Review manually', 'Revise manualmente') }} · {{ review.join(', ') }}
-      </p>
+      <p v-if="review.length">Review manually · {{ review.join(', ') }}</p>
       <div class="two">
         <label>name<input v-model="name" @input="driver = false" /></label
         ><label>storeName<input v-model="store" @input="driver = false" /></label>
       </div>
       <label class="check"
-        ><input type="checkbox" v-model="driver" />{{
-          t('I verified the active driver, names and origin.', 'Conferi driver ativo, nomes e origem.')
-        }}</label
+        ><input type="checkbox" v-model="driver" />I verified the active driver, names and
+        origin.</label
       >
       <label class="check"
-        ><input type="checkbox" v-model="backup" />{{
-          t('I tested my backup and rollback.', 'Testei backup e reversão.')
-        }}</label
+        ><input type="checkbox" v-model="backup" />I tested my backup and rollback.</label
       >
-      <div class="divider">{{ t('Read probe', 'Teste de leitura') }}</div>
+      <div class="divider">Read probe</div>
       <pre v-if="driver && backup && !bad && name && store">{{ code }}</pre>
-      <p v-else>
-        {{
-          t(
-            'Complete the checks to generate the snippet.',
-            'Conclua as verificações para gerar o trecho.',
-          )
-        }}
-      </p>
+      <p v-else>Complete the checks to generate the snippet.</p>
     </div>
   </div>
 </template>

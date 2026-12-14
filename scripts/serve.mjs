@@ -38,4 +38,4 @@ createServer(async (req, res) => {
     res.writeHead(404)
     res.end('Not found')
   }
-}).listen(port, '127.0.0.1', () => console.log('http://127.0.0.1:' + port + base + 'pt/'))
+}).listen(port, '127.0.0.1', () => console.log('http://127.0.0.1:' + port + base))

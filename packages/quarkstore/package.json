@@ -3,7 +3,7 @@
   "version": "1.0.0-rc.4",
   "description": "Typed IndexedDB storage with optional microtask batching, localForage compatibility and bounded caches.",
   "license": "MIT",
-  "homepage": "https://jeeanribeiro.github.io/quarkstore/",
+  "homepage": "https://jeanribeiro.dev/quarkstore/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jeeanribeiro/quarkstore.git",

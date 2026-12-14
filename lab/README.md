@@ -39,7 +39,7 @@ npm run docs:build
 node scripts/serve.mjs
 ```
 
-Open [the English lab](http://127.0.0.1:4173/lab.html) or [o laboratório em português](http://127.0.0.1:4173/pt/lab.html). The normal docs build reads the saved snapshots and does not need Rust. For a quick local check, build the JS package first and run the following commands.
+Open [the local lab](http://127.0.0.1:4173/lab.html). The normal docs build reads the saved snapshots and does not need Rust. For a quick local check, build the JS package first and run the following commands.
 
 ```sh
 npm run build

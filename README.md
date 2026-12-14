@@ -5,11 +5,11 @@
 
 Small, typed key-value storage on IndexedDB. Zero runtime dependencies. MIT. Release candidate **1.0.0-rc.4**.
 
-[Live demo](https://jeeanribeiro.github.io/quarkstore/#playground) · [Português](https://jeeanribeiro.github.io/quarkstore/pt/) · [API](https://jeeanribeiro.github.io/quarkstore/api.html) · [Migration](https://jeeanribeiro.github.io/quarkstore/migration.html) · [Benchmarks](https://jeeanribeiro.github.io/quarkstore/benchmarks.html)
+[Live demo](https://jeanribeiro.dev/quarkstore/#playground) · [Getting started](https://jeanribeiro.dev/quarkstore/guide.html) · [API](https://jeanribeiro.dev/quarkstore/api.html) · [Migration](https://jeanribeiro.dev/quarkstore/migration.html) · [Benchmarks](https://jeanribeiro.dev/quarkstore/benchmarks.html)
 
 ## Install the candidate
 
-[Download the tarball](https://jeeanribeiro.github.io/quarkstore/quarkstore-idb-1.0.0-rc.4.tgz), then run `npm install ./quarkstore-idb-1.0.0-rc.4.tgz` in your application. The candidate is distributed directly while npm publication is pending. Requires a browser or worker with IndexedDB. Importing from an SSR process is safe. Open the database on the client.
+[Download the tarball](https://jeanribeiro.dev/quarkstore/quarkstore-idb-1.0.0-rc.4.tgz), then run `npm install ./quarkstore-idb-1.0.0-rc.4.tgz` in your application. The candidate is distributed directly while npm publication is pending. Requires a browser or worker with IndexedDB. Importing from an SSR process is safe. Open the database on the client.
 
 ```ts
 import { createStore } from 'quarkstore-idb'
@@ -57,7 +57,7 @@ Run `npm run test:random` for the seeded model, `npm run test:random:web` for Ch
 
 The repository includes a reproducible performance lab in `lab/README.md`. Large reads can skip the range check for widely spaced sequence IDs or a previously observed gap. Only a fresh range check inside the transaction can enable a bulk read. The library never caches values. The storage format and public API remain unchanged.
 
-Use Node 22.12+ and npm. Run `npm ci`, `npx playwright install chromium firefox webkit`, `npm run verify`, then `node scripts/serve.mjs`. Open http://127.0.0.1:4173/ for English or http://127.0.0.1:4173/pt/ para português. The local site includes API reference, interactive migration checks, examples and measured results.
+Use Node 22.12+ and npm. Run `npm ci`, `npx playwright install chromium firefox webkit`, `npm run verify`, then `node scripts/serve.mjs`. Open [the local site](http://127.0.0.1:4173/). The local site includes API reference, interactive migration checks, examples and measured results.
 
 Run `npm run bench -- --quick` for smoke measurements or `npm run bench:primary` for 15 measured rounds per engine. Compare independent writes against stock localForage, and atomic batches against Dexie and idb-keyval. The [weekly reports](https://github.com/jeeanribeiro/quarkstore/actions/workflows/benchmarks.yml) include raw timings. Hardware, transaction boundaries and payloads matter.
 

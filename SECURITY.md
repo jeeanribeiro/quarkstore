@@ -6,7 +6,7 @@ QuarkStore is in release candidate testing. Please reproduce issues on the lates
 
 ## Report a vulnerability privately
 
-Use [Report a vulnerability](https://github.com/jeeanribeiro/quarkstore/security/advisories/new). Reports in English or Portuguese are welcome. Keep details private while a fix is being prepared.
+Use [Report a vulnerability](https://github.com/jeeanribeiro/quarkstore/security/advisories/new). Please write the report in English. Keep details private while a fix is being prepared.
 
 Include the package version and entry point, browser and OS versions, the storage mode, the expected outcome and the observed impact. A minimal reproduction with invented data is ideal. Remove credentials, database dumps, user records and identifiable screenshots. If a report involves data loss, preserve a separate backup before reproducing it.
 

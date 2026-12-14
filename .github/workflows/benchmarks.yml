@@ -67,6 +67,7 @@ jobs:
       - run: npm run bench:vue
       - run: npm run bench:apps -- chromium --repeat
       - run: npm run bench:jupyter -- chromium firefox
+      - run: npm run bench:jupyter -- chromium --repeat
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -75,7 +76,7 @@ jobs:
             artifacts/*-sizes.json
             artifacts/wasm-roundtrip.json
             artifacts/downstream*.json
-            artifacts/jupyterlite.json
+            artifacts/jupyterlite*.json
             artifacts/*-apps.json
             artifacts/vue-todo.json
           if-no-files-found: error

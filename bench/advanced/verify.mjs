@@ -49,7 +49,8 @@ assert.equal(
   historical['idb-keyval'],
   'f5054ed2d1050552e34150d348841ce1b7941286eb05e58377b4ac7031aae9c6',
 )
-for (const pkg of ['core', 'idb', 'localforage']) assert.equal(historical[pkg], compiled[pkg])
+assert.equal(historical.localforage, '5b814aaad1fadfae8487c66fd4cb52edbd6263634f9ce313dc767ac97c7c7d57')
+for (const pkg of ['core', 'idb']) assert.equal(historical[pkg], compiled[pkg])
 for (const engine of ['chromium', 'firefox', 'webkit']) {
   assert(completeArchived(desktop.results[engine]), engine + ' combined device fixture')
   for (const [pkg, expected] of [

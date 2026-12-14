@@ -10,6 +10,48 @@ import storage, {
 
 const unique = () => crypto.randomUUID()
 const instance = () => createInstance({ name: unique(), driver: INDEXEDDB })
+
+test('sibling stores reuse a compatible connection and release it independently', async () => {
+  const name = unique()
+  const store = (storeName: string) => createInstance({ name, storeName, driver: INDEXEDDB })
+  const settings = store('settings')
+  await settings.setItem('key', 'pref')
+  const state = store('state')
+  await state.setItem('key', 'last')
+  const open = vi.spyOn(indexedDB, 'open')
+  const sibling = store('settings')
+  expect(await sibling.getItem('key')).toBe('pref')
+  expect(await settings.getItem('key')).toBe('pref')
+  expect(open).not.toHaveBeenCalled()
+  const db = sibling._dbInfo.db
+  const close = vi.spyOn(db, 'close')
+  sibling.close()
+  settings.close()
+  expect(close).not.toHaveBeenCalled()
+  expect(await state.getItem('key')).toBe('last')
+  state.close()
+  expect(close).toHaveBeenCalledTimes(1)
+  await expect(sibling.getItem('key')).resolves.toBe('pref')
+  expect(open).toHaveBeenCalledTimes(1)
+  sibling.close()
+})
+
+test('store removal retires a shared connection and enforces existingOnly on reopen', async () => {
+  const name = unique()
+  const options = { name, storeName: 'notes', driver: INDEXEDDB }
+  const owner = createInstance(options)
+  await owner.setItem('key', 1)
+  const existing = createInstance({ ...options, existingOnly: true })
+  expect(await existing.getItem('key')).toBe(1)
+  await owner.dropInstance()
+  await expect(existing.getItem('key')).rejects.toMatchObject({ name: 'NotFoundError' })
+  expect(await owner.getItem('key')).toBeNull()
+  await owner.setItem('key', 2)
+  expect(await existing.getItem('key')).toBe(2)
+  existing.close()
+  owner.close()
+})
+
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()

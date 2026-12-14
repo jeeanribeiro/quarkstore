@@ -81,6 +81,8 @@ const origin = 'http://127.0.0.1:' + server.address().port
 
 const args = process.argv.slice(2)
 const quick = args.includes('--quick')
+const repeat = args.includes('--repeat')
+if (quick && repeat) throw Error('Choose either --quick or --repeat')
 const engines = { chromium, firefox, webkit }
 const report = {
   application: 'JupyterLite 0.8.8',
@@ -89,7 +91,7 @@ const report = {
   chunks: chunks.map(hash),
   gzip: chunks.map((c) => gzipSync(c, { level: 9 }).length),
   warmups: quick ? 1 : 2,
-  rounds: quick ? 2 : 12,
+  rounds: quick ? 2 : repeat ? 60 : 12,
   engines: {},
 }
 mkdirSync('artifacts', { recursive: true })
@@ -191,7 +193,7 @@ try {
         rollback: true,
       }
       writeFileSync(
-        'artifacts/jupyterlite' + (quick ? '-quick' : '') + '.json',
+        'artifacts/jupyterlite' + (quick ? '-quick' : repeat ? '-repeat' : '') + '.json',
         JSON.stringify(report, null, 2) + '\n',
       )
     } finally {

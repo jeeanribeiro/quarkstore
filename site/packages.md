@@ -4,7 +4,7 @@ import Applications from './.vitepress/theme/Applications.vue'
 
 # Choose a package
 
-The five storage packages are local previews. Core and localForage are at `1.0.0-alpha.2`, idb-keyval at `1.0.0-alpha.4`, idb at `1.0.0-alpha.3`, and Dexie at `1.0.0-alpha.5`. Install one archive at a time in a test app. The [RC4 download](./guide) remains available separately.
+The five storage packages are local previews. Core is at `1.0.0-alpha.2`, localForage and idb at `1.0.0-alpha.3`, idb-keyval at `1.0.0-alpha.4` and Dexie at `1.0.0-alpha.5`. Install one archive at a time in a test app. The [RC4 download](./guide) remains available separately.
 
 | Starting point | Preview | Default database and store | Keys |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ npm install ./quarkstore-core-1.0.0-alpha.2.tgz
 ```
 
 ```sh [localForage]
-npm install ./quarkstore-localforage-1.0.0-alpha.2.tgz
+npm install ./quarkstore-localforage-1.0.0-alpha.3.tgz
 ```
 
 ```sh [idb-keyval]

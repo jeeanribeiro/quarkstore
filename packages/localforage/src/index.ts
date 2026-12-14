@@ -1,4 +1,4 @@
-import { idb } from './idb.js'
+import { idb, release } from './idb.js'
 import { local } from './local.js'
 import { serializer } from './serializer.js'
 
@@ -207,7 +207,7 @@ export class LocalForage {
     return callbacks((this._ready ??= this.init()), callback, callback)
   }
   private release() {
-    if (this.selected === idb) this._dbInfo?.db?.close()
+    if (this.selected === idb) release(this._dbInfo)
     this._dbInfo = undefined
   }
   close() {

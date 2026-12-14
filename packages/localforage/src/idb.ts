@@ -21,6 +21,31 @@ interface State extends Settings {
   gap?: string
 }
 
+// Adjacent instances often address different stores in one database. A weak
+// hint avoids a global registry of every name ever opened by this application.
+const recent = new WeakMap<IDBFactory, WeakRef<IDBDatabase>>()
+const owners = new WeakMap<IDBDatabase, number>()
+
+function acquire(state: State, db: IDBDatabase) {
+  owners.set(db, (owners.get(db) ?? 0) + 1)
+  if (typeof WeakRef !== 'undefined') recent.set(indexedDB, new WeakRef(db))
+  return (state.db = db)
+}
+
+function retire(db: IDBDatabase) {
+  owners.delete(db)
+  db.close()
+}
+
+export function release(state?: State) {
+  if (!state?.db) return
+  const db = state.db
+  state.db = undefined
+  const count = owners.get(db)
+  if (count === 1) retire(db)
+  else if (count) owners.set(db, count - 1)
+}
+
 function open(state: State, version?: number, remove = false) {
   return new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(state.name, version)
@@ -40,27 +65,33 @@ function open(state: State, version?: number, remove = false) {
     }
     request.onsuccess = () => {
       const db = request.result
-      db.onclose = db.onversionchange = () => {
-        if (state.db === db) state.db = undefined
-        db.close()
-      }
+      db.onclose = db.onversionchange = () => retire(db)
       resolve(db)
     }
   })
 }
 
 async function connect(state: State) {
+  const shared = recent.get(indexedDB)?.deref()
+  if (
+    shared &&
+    owners.has(shared) &&
+    shared.name === state.name &&
+    shared.version >= state.version &&
+    shared.objectStoreNames.contains(state.storeName)
+  )
+    return acquire(state, shared)
   for (let attempt = 0; attempt < 8; attempt++) {
     const db = await open(state)
     const missing = !db.objectStoreNames.contains(state.storeName)
     const version = Math.max(db.version + Number(missing), state.version)
-    if (version === db.version) return (state.db = db)
+    if (version === db.version) return acquire(state, db)
     db.close()
     if (state.existingOnly)
       throw new DOMException('Missing store or incompatible version', 'NotFoundError')
     try {
       const upgraded = await open(state, version)
-      if (upgraded.objectStoreNames.contains(state.storeName)) return (state.db = upgraded)
+      if (upgraded.objectStoreNames.contains(state.storeName)) return acquire(state, upgraded)
       upgraded.close()
     } catch (error) {
       if ((error as DOMException).name !== 'VersionError') throw error
@@ -72,10 +103,7 @@ async function connect(state: State) {
 async function drop(current: State, opts: CompatOptions = {}) {
   const name = opts.name ?? current.name
   const storeName = opts.storeName ?? (opts.name === undefined ? current.storeName : undefined)
-  if (name === current.name) {
-    current.db?.close()
-    current.db = undefined
-  }
+  if (name === current.name) release(current)
   if (storeName === undefined) {
     return new Promise<void>((resolve, reject) => {
       const request = indexedDB.deleteDatabase(name)
@@ -212,7 +240,7 @@ async function drain(state: State) {
     }
     const first = group[0]
     try {
-      let db = state.db ?? (await connect(state))
+      let db = state.db && owners.has(state.db) ? state.db : await connect(state)
       if (first.prepare) await first.prepare(db)
       const reads = first.key !== undefined && group.length > 2
       const plan = reads && planRange(state, group)
@@ -225,7 +253,7 @@ async function drain(state: State) {
         tx = db.transaction(state.storeName, first.mode)
       } catch (error) {
         if (!['InvalidStateError', 'NotFoundError'].includes((error as DOMException).name)) throw error
-        db.close()
+        retire(db)
         db = await connect(state)
         tx = db.transaction(state.storeName, first.mode)
       }
@@ -244,6 +272,19 @@ async function drain(state: State) {
       }
       try {
         const store = tx.objectStore(state.storeName)
+        // Match localForage for a single getItem. No write or second request
+        // can fail after this read, so it need not block on the complete event.
+        if (first.key !== undefined && group.length === 1) {
+          const request = store.get(first.key)
+          request.onsuccess = () => {
+            try {
+              first.resolve(decode(request.result))
+            } catch (error) {
+              first.reject(error)
+            }
+          }
+          continue
+        }
         const finish = group.map((task) => task.issue(store, fail))
         tx.oncomplete = () =>
           group.forEach((task, i) => {
@@ -293,9 +334,9 @@ export const idb: Driver = {
   async _initStorage(options) {
     const state: State = { ...options, work: [] }
     this._dbInfo = state
-    const db = await connect(state)
+    await connect(state)
     if (this._dbInfo !== state) {
-      db.close()
+      release(state)
       throw new DOMException('Driver closed during initialization', 'AbortError')
     }
   },

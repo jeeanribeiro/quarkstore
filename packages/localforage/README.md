@@ -31,7 +31,7 @@ try {
 - Default database `localforage` and store `keyvaluepairs`. Missing records read as `null`. localStorage uses the legacy key prefixes. As in localForage, the default store prefix includes other named stores under the same database when clearing localStorage. Back up before any clear or drop.
 - `getSerializer()` exposes the JSON and binary encodings. `defineDriver` accepts localForage-style driver objects with synchronous or asynchronous availability checks. Check each plugin independently.
 - Concurrent `getItem` calls on one instance may share a read transaction. Every standalone write waits for its own commit. With `batching: 'atomic'` adjacent non-Blob set and remove operations can share rollback.
-- Await pending operations before switching drivers. `close()` releases the instance's connection after accepted work. Changes from other tabs and manually closed connections are handled on subsequent operations.
+- Compatible instances may reuse the most recent live connection to the same database. Each store retains its own request queue. A single read returns at request success. Await pending operations before switching drivers. `close()` releases only the caller's handle after accepted work. Schema changes retire the shared connection and trigger a fresh check on the next operation.
 
 ## TypeScript
 
@@ -42,5 +42,5 @@ Import the types you use explicitly. For example, use `import type { LocalForage
 Run `npm ci`, `npm run build` and `npm run test:pack` in the QuarkStore checkout. Copy the tarball and SHA-256 file from `artifacts/` into the test app. Verify the hash before installing.
 
 ```sh
-npm install ./quarkstore-localforage-1.0.0-alpha.2.tgz
+npm install ./quarkstore-localforage-1.0.0-alpha.3.tgz
 ```

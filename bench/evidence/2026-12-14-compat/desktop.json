@@ -1,7 +1,7 @@
 {
   "inputs": {
     "core": "d8c8559185e0f730ae7e2b0703ece88071638646b7cf4f1fada50c64fdf8aa8a",
-    "localforage": "5b814aaad1fadfae8487c66fd4cb52edbd6263634f9ce313dc767ac97c7c7d57",
+    "localforage": "76eea5bd503264d045000165576d410fa57ec6da7a0cab1c5b3688bed1d9d545",
     "idb-keyval": "5da3521f3ccaeb3a957cbb4016c9b29bf2d4cd71a2b089636e77195ab5d79a48",
     "idb": "6b5a7aafb9349c53bc67682b8e9be62c7fdbec435bf29a3273879f160b4af5a9",
     "dexie": "6473f7997eacbab512e98fbef5c315230778fe5e2644609965e408f96675b9ee",

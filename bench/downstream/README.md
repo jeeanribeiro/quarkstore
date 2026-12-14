@@ -14,11 +14,14 @@ npm run test:upstream -- --full
 npm run bench:apps
 npm run bench:apps -- chromium
 npm run bench:jupyter -- chromium firefox
+npm run bench:jupyter -- chromium --repeat
 ```
 
 `bench:apps` defaults to all engines. `bench:jupyter` defaults to Chromium. Either takes positional engine names. Add `--quick` for a smoke test with two pairs. Full runs write `artifacts/downstream.json`, `artifacts/downstream-chromium.json` and `artifacts/jupyterlite.json` for the commands above. The reviewed [module](../../site/public/scoped/applications.json), [repeat](../../site/public/scoped/repeat.json) and [workspace](../../site/public/scoped/jupyterlite.json) samples are stored separately. Keep both sides of each pair, including slow results. Check the package hashes before comparing results to another build.
 
 ## Full JupyterLite workspace
+
+Use `--repeat` for a separate 60-pair run of the same packaged application, saved as `artifacts/jupyterlite-repeat.json`. This keeps the initial 12 pairs available for comparison. Both paths verify the persisted preference after reload and after switching back to the original application.
 
 The Python helper verifies the [0.8.8 wheel](https://pypi.org/project/jupyterlite-core/0.8.8/) and unpacks the bundled application in `.cache`. The server checks the source map and digest of the standalone localForage chunk. It returns either the stock chunk or a build containing the scoped default export in that same module. Both use the same local configuration, blank contents, translations and federated extensions, the original 90 schemas, and the exposed application handle. Each visit checks the IndexedDB driver and which provider was actually loaded.
 

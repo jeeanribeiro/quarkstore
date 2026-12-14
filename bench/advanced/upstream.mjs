@@ -253,18 +253,28 @@ async function dexieSuite(cwd, entry, modified) {
         // Preserve numeric comparisons without serializing arbitrary test objects.
         if (typeof d.actual === 'number' && typeof d.expected === 'number')
           result.push('expected ' + d.expected + ', received ' + d.actual)
-        if (d.module === 'live-query' && d.name === 'Full use case matrix' && d.expected && d.actual) {
-          const names = new Set([...Object.keys(d.expected), ...Object.keys(d.actual)])
-          result.push({
-            missing: [...names].filter((k) => !(k in d.actual)),
-            extra: [...names].filter((k) => !(k in d.expected)),
-            changed: [...names].filter(
-              (k) =>
-                k in d.expected &&
-                k in d.actual &&
-                JSON.stringify(d.expected[k]) !== JSON.stringify(d.actual[k]),
-            ),
-          })
+        if (d.module === 'live-query' && d.name === 'Full use case matrix') {
+          // Dexie's deepEqual passes JSON strings to QUnit. Never throw from a
+          // failure reporter or interrupt the remaining mutations in the test.
+          try {
+            const decode = (v) => (typeof v === 'string' ? JSON.parse(v) : v)
+            const actual = decode(d.actual)
+            const expected = decode(d.expected)
+            if (actual && expected && typeof actual === 'object' && typeof expected === 'object') {
+              const keys = Object.keys(expected)
+              result.push({
+                missing: keys.filter((k) => !Object.hasOwn(actual, k)),
+                extra: Object.keys(actual).filter((k) => !Object.hasOwn(expected, k)),
+                changed: keys.filter(
+                  (k) =>
+                    Object.hasOwn(actual, k) &&
+                    JSON.stringify(expected[k]) !== JSON.stringify(actual[k]),
+                ),
+              })
+            }
+          } catch {
+            // QUnit errors and timeouts need only the original failure message.
+          }
         }
         r.failures.push(result)
         console.log('QS: failure ' + result)

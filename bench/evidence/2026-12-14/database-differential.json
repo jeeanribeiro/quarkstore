@@ -1,0 +1,10 @@
+{
+  "seed": 604193,
+  "idb": 800,
+  "dexie": 1000,
+  "updates": 1000,
+  "inputs": {
+    "idb": "6b5a7aafb9349c53bc67682b8e9be62c7fdbec435bf29a3273879f160b4af5a9",
+    "dexie": "8aa734e5fb705b36d5d23a155760ccaec5e223d84039b4e515f8974522580222"
+  }
+}

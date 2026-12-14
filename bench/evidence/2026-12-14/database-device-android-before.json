@@ -1,0 +1,23 @@
+{
+  "inputs": {
+    "idb": "be08ce270fdebaf54e7d164889a6006ec120d0beb175b4d113988d4075e19153",
+    "dexie": "fb1a2a32bab87626a6290262bda34ebcd8728a3949fa3523fdb0f3b27097fc6b"
+  },
+  "client": [
+    "Android",
+    "Chrome/158.0.0.0",
+    "Safari/537.36"
+  ],
+  "checks": [
+    "idb-index",
+    "idb-abort",
+    "idb-cursor",
+    "idb-rollback",
+    "keys-1",
+    "keys-4",
+    "dexie-abort",
+    "react-hook",
+    "live-query",
+    "dexie-rollback"
+  ]
+}

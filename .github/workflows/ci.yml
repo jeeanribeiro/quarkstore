@@ -35,6 +35,21 @@ jobs:
       - if: runner.os != 'Linux'
         run: npx playwright install chromium firefox webkit
       - run: npm run verify
+      - if: runner.os == 'Linux'
+        run: npm run test:upstream -- --full
+      - if: runner.os == 'Linux'
+        run: |
+          npm ci --prefix bench/advanced --workspaces=false --ignore-scripts --no-audit
+          npm ci --prefix bench/editor --workspaces=false --ignore-scripts --no-audit
+          npm run test:databases
+          npm run test:hooks
+          npm run test:database-devices
+          node --test bench/advanced/device-server.test.mjs
+          node bench/advanced/differential.mjs
+          npm run test:databases -- dexie chromium --export-import
+          npm run test:databases -- dexie webkit --export-import --profile --worker
+          node bench/advanced/restore.mjs
+          node bench/advanced/verify.mjs
       - run: node --test lab/device.test.mjs
       - if: runner.os == 'Linux'
         run: npm run test:random -- --quick
@@ -48,6 +63,14 @@ jobs:
           name: quarkstore-candidate
           path: |
             artifacts/*.tgz
+            artifacts/upstream-full.json
+            artifacts/*-candidate.json
+            artifacts/database-restore.json
+            artifacts/*-export-import-profile-worker.json
+            artifacts/database-differential.json
+            artifacts/database-devices-desktop.json
+            artifacts/dexie-react-hooks.json
+            artifacts/*-export-import.json
             quick-*.json
           if-no-files-found: error
           retention-days: 7

@@ -1,0 +1,73 @@
+{
+  "hashes": {
+    "Original": "04243bd1ec4a956370aed4652e098a934d46bf05d17453940f3f955359eb0170",
+    "Preview": "8aa734e5fb705b36d5d23a155760ccaec5e223d84039b4e515f8974522580222"
+  },
+  "addon": "dexie-export-import@4.4.2",
+  "temporaryProfile": true,
+  "engines": {
+    "chromium": {
+      "version": "151.0.7922.34",
+      "results": [
+        {
+          "from": "original",
+          "rows": 1000,
+          "bytes": 20021118,
+          "restoreMs": 1230.199999988079,
+          "allKeysAndStringsEqual": true,
+          "lateConflictRolledBack": true
+        },
+        {
+          "from": "preview",
+          "rows": 1000,
+          "bytes": 20021118,
+          "restoreMs": 1243.1000000238419,
+          "allKeysAndStringsEqual": true,
+          "lateConflictRolledBack": true
+        }
+      ]
+    },
+    "firefox": {
+      "version": "153.0",
+      "results": [
+        {
+          "from": "original",
+          "rows": 1000,
+          "bytes": 20021118,
+          "restoreMs": 1361,
+          "allKeysAndStringsEqual": true,
+          "lateConflictRolledBack": true
+        },
+        {
+          "from": "preview",
+          "rows": 1000,
+          "bytes": 20021118,
+          "restoreMs": 1756,
+          "allKeysAndStringsEqual": true,
+          "lateConflictRolledBack": true
+        }
+      ]
+    },
+    "webkit": {
+      "version": "26.5",
+      "results": [
+        {
+          "from": "original",
+          "rows": 1000,
+          "bytes": 20021118,
+          "restoreMs": 16158,
+          "allKeysAndStringsEqual": true,
+          "lateConflictRolledBack": true
+        },
+        {
+          "from": "preview",
+          "rows": 1000,
+          "bytes": 20021118,
+          "restoreMs": 16737,
+          "allKeysAndStringsEqual": true,
+          "lateConflictRolledBack": true
+        }
+      ]
+    }
+  }
+}

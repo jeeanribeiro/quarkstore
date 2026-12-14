@@ -10,6 +10,12 @@ Use Node 22.12+ and npm. Run `npm ci` and `npx playwright install --with-deps ch
 
 CI runs the browser suite on Linux, Windows and macOS. Linux also checks the GitHub Pages path using `QUARKSTORE_BASE=/quarkstore/`. To reproduce that layout, set this environment variable before running `npm run verify`. WebKit under Playwright and Safari on real Apple devices are tracked separately. See the [lab guide](lab/README.md) for the optional Rust toolchain, phone checks and larger suites.
 
+## Scoped packages
+
+See the [roadmap](ROADMAP.md) and [preview guide](site/packages.md). The core shares RC4 source. Each migration package has its own driver and build entry point. Keep native idb-keyval keys and each original storage layout intact. Run `npm run test:pack` for each package in isolation and follow the [upstream test instructions](RELEASING.md#compatibility-checks) before proposing a migration.
+
+For idb and Dexie, see the [compatibility and benchmark harness](bench/advanced/README.md). The build retains upstream type declarations and notices. Dexie is an attributed modified build. Keep its source map digest pinned and review changes to the source transformation whenever upgrading.
+
 ## Invariants
 
 - Keep entry points independently importable and free of runtime dependencies. No browser globals during import. No network access in the library.

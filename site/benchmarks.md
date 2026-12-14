@@ -4,6 +4,8 @@ Compare RC4 with localForage, Dexie and idb-keyval below. The [performance lab](
 
 Compare wall time in milliseconds. Lower is better. The default keeps independent commits. Auto groups adjacent calls atomically. Many uses one explicit batch. Compare methods with the same failure semantics before drawing conclusions.
 
+For the scoped previews, explore the [JupyterLite and Excalidraw results](./packages#application-results) and the [tldraw, Workbox and LobeChat comparisons](./databases#application-measurements). The [iPhone and Android checks](./databases#physical-device-checks) cover data integrity and compatibility separately.
+
 ## Run locally
 
 <Lab :start="3"/>

@@ -1,0 +1,16 @@
+{
+  "chromium": {
+    "version": "151.0.7922.34",
+    "roundTrip": true
+  },
+  "firefox": {
+    "version": "153.0",
+    "roundTrip": true
+  },
+  "webkit": {
+    "version": "26.5",
+    "roundTrip": false,
+    "error": "UnknownError",
+    "message": "Error preparing Blob/File data to be stored in object store"
+  }
+}

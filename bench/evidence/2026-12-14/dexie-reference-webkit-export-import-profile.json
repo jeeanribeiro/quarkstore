@@ -1,0 +1,84 @@
+{
+  "commit": "da6b2b820f5514dd0ac73d773f7e99d4aeafc0a9",
+  "tag": "v4.4.7",
+  "sha256": "04243bd1ec4a956370aed4652e098a934d46bf05d17453940f3f955359eb0170",
+  "engines": {
+    "webkit": {
+      "version": "26.5",
+      "passed": 7,
+      "failed": 1,
+      "skipped": 0,
+      "assertions": 47,
+      "failures": [
+        [
+          "basic-tests",
+          "unicode-roundtrip-no-corruption",
+          "Test timed out"
+        ]
+      ],
+      "tests": [
+        {
+          "module": "basic-tests",
+          "name": "simple-import",
+          "total": 3,
+          "failed": 0,
+          "ms": 1102
+        },
+        {
+          "module": "basic-tests",
+          "name": "export-format",
+          "total": 15,
+          "failed": 0,
+          "ms": 594
+        },
+        {
+          "module": "basic-tests",
+          "name": "unicode-roundtrip-no-corruption",
+          "total": 1,
+          "failed": 1,
+          "ms": 90022
+        },
+        {
+          "module": "edge-cases",
+          "name": "chunkedExport (issue #854)",
+          "total": 11,
+          "failed": 0,
+          "ms": 534
+        },
+        {
+          "module": "edge-cases",
+          "name": "filtered-chunkedExport (issue #862)",
+          "total": 11,
+          "failed": 0,
+          "ms": 678
+        },
+        {
+          "module": "edge-cases",
+          "name": "chunkedExport does not leave a trailing comma when a later chunk is entirely filtered out (issue #1070)",
+          "total": 2,
+          "failed": 0,
+          "ms": 481
+        },
+        {
+          "module": "edge-cases",
+          "name": "importInto tolerates legacy schema:\"null\" for a hidden-primary-key table (issue #1050)",
+          "total": 3,
+          "failed": 0,
+          "ms": 287
+        },
+        {
+          "module": "edge-cases",
+          "name": "import-into (issue #1342)",
+          "total": 1,
+          "failed": 0,
+          "ms": 1076
+        }
+      ],
+      "failedAssertions": 1
+    }
+  },
+  "addon": "dexie-export-import@4.4.2",
+  "temporaryProfile": true,
+  "context": "window",
+  "watchdogMs": 90000
+}

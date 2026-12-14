@@ -1,0 +1,132 @@
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { scoped, metadata, npm } from './packages.mjs'
+
+const examples = {
+  idb: {
+    check:
+      'if (!api.openDB || !api.deleteDB || !api.wrap || !api.unwrap) throw Error("Incomplete idb exports")',
+    types: `interface Schema extends api.DBSchema {users:{key:number,value:{name:string},indexes:{byName:string}}}
+     async function read(db:api.IDBPDatabase<Schema>){
+       const first: {name:string}|undefined = await db.getFromIndex('users','byName','x')
+       const tx=db.transaction('users')
+       for await(const cursor of tx.store) { const key:number=cursor.key }
+       await tx.done
+     }`,
+  },
+  dexie: {
+    check:
+      'if(typeof api.Dexie!=="function" || api.Dexie!==api.default || typeof api.liveQuery!=="function" || new api.Dexie("smoke").verno!==0) throw Error("Incomplete Dexie exports")',
+    types: `class App extends api.Dexie { users!:api.Table<{id:number,name:string},number> }
+     const db=new App("notes")
+     const rows:Promise<{id:number,name:string}[]>=db.users.where("id").anyOf(1,2).toArray()`,
+  },
+  core: {
+    check: 'if (!api.createStore().close) throw Error("Missing createStore")',
+    types:
+      'const value: Promise<number | undefined> = api.createStore<{visits: number}>().get("visits")',
+  },
+  localforage: {
+    check:
+      'if (!api.getItem || !api.createInstance().setDriver || !api.getSerializer) throw Error("Missing driver")',
+    types:
+      'const value: Promise<string | null> = api.createInstance({existingOnly: true}).getItem<string>("theme")',
+  },
+  'idb-keyval': {
+    check:
+      'if (!api.get || !api.setMany || !api.update || typeof api.createStore("db", "kv") !== "function") throw Error("Missing functions")',
+    types: `const use: api.UseStore = api.createStore("db", "kv")
+      const value: Promise<(number | undefined)[]> = api.getMany<number>([1, new Date(), ["a", 2], new Uint8Array(1)], use)
+      const updated: Promise<void> = api.update<number>(1, n => (n ?? 0) + 1, use)`,
+  },
+}
+
+mkdirSync('artifacts', { recursive: true })
+for (const id of scoped) {
+  const { archive, dir, pkg } = metadata(id)
+  const file = resolve('artifacts', archive)
+  const [packed] = JSON.parse(
+    npm(['pack', './' + dir, '--json', '--ignore-scripts', '--pack-destination', 'artifacts']),
+  )
+  if (packed.filename !== archive || pkg.name !== '@quarkstore/' + id) throw Error('Unexpected archive')
+  const files = packed.files.map((f) => f.path)
+  for (const required of [
+    'LICENSE',
+    ...(id === 'idb' ? ['UPSTREAM-LICENSE', 'dist/umd.js', 'dist/entry.d.ts', 'dist/entry.d.cts'] : []),
+    ...(id === 'dexie'
+      ? [
+          'NOTICE',
+          'dist/dist/dexie.min.js',
+          'dist/dist/dexie.mjs',
+          'dist/dist/dexie.js',
+          'dist/dist/dexie.d.ts',
+        ]
+      : []),
+    'README.md',
+    'package.json',
+    'dist/index.js',
+    'dist/index.cjs',
+    'dist/index.d.ts',
+    'dist/index.d.cts',
+  ]) {
+    if (!files.includes(required)) throw Error(archive + ' missing ' + required)
+  }
+  if (
+    files.some(
+      (path) =>
+        !(
+          id === 'idb' &&
+          /^(UPSTREAM-LICENSE|dist\/(umd\.js|(async-iterators|database-extras|entry|util|wrap-idb-value)\.d\.(ts|cts)))$/.test(
+            path,
+          )
+        ) &&
+        !(
+          id === 'dexie' &&
+          /^(NOTICE|dist\/dist\/(dexie(\.min)?\.js|dexie\.mjs|dexie\.d\.ts|package\.json))$/.test(path)
+        ) &&
+        !/^(LICENSE|README\.md|package\.json|dist\/(index\.(js|cjs)|(index|engine|store)\.d\.(ts|cts)))$/.test(
+          path,
+        ),
+    )
+  )
+    throw Error('Unexpected file in ' + archive)
+  if (Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies, ...pkg.optionalDependencies }).length)
+    throw Error('Unexpected runtime dependency in ' + archive)
+  const digest = createHash('sha256').update(readFileSync(file)).digest('hex')
+  writeFileSync(file + '.sha256', digest + '  ' + archive + '\n')
+  const parent = resolve(tmpdir())
+  const temp = mkdtempSync(join(parent, 'quarkstore-consumer-'))
+  try {
+    writeFileSync(join(temp, 'package.json'), '{"private":true,"type":"module"}')
+    npm(['install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund', file], temp)
+    const { check, types } = examples[id]
+    const esm = 'import ' + (id === 'localforage' ? 'api' : '* as api') + ' from "' + pkg.name + '"\n'
+    const cjs = 'require("' + pkg.name + '")\n'
+    writeFileSync(join(temp, 'test.mjs'), esm + check)
+    writeFileSync(join(temp, 'test.cjs'), 'const api = ' + cjs + check)
+    writeFileSync(join(temp, 'test.mts'), esm + types)
+    writeFileSync(join(temp, 'test.cts'), 'import api = ' + cjs + types)
+    for (const args of [
+      ['test.mjs'],
+      ['test.cjs'],
+      [
+        resolve('node_modules/typescript/bin/tsc'),
+        '--noEmit',
+        '--strict',
+        '--target',
+        'es2020',
+        '--module',
+        'NodeNext',
+        'test.mts',
+        'test.cts',
+      ],
+    ])
+      execFileSync(process.execPath, args, { cwd: temp, stdio: 'inherit' })
+    console.log('Verified', archive, 'offline as ESM, CommonJS and TypeScript', digest)
+  } finally {
+    if (dirname(temp) === parent) rmSync(temp, { recursive: true, force: true })
+  }
+}

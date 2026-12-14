@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@jupyterlite/services": "0.8.8",
+    "idb-keyval": "6.3.0",
+    "localforage": "1.10.0",
+    "localforage-memoryStorageDriver": "0.9.2"
+  }
+}

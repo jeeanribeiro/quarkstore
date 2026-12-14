@@ -1,0 +1,50 @@
+{
+  "chromium": {
+    "stock": {
+      "published": [
+        2
+      ],
+      "cached": 1,
+      "has": true
+    },
+    "preview": {
+      "published": [
+        2
+      ],
+      "cached": 2,
+      "has": true
+    }
+  },
+  "firefox": {
+    "stock": {
+      "published": [
+        2
+      ],
+      "cached": 1,
+      "has": true
+    },
+    "preview": {
+      "published": [
+        2
+      ],
+      "cached": 2,
+      "has": true
+    }
+  },
+  "webkit": {
+    "stock": {
+      "published": [
+        2
+      ],
+      "cached": 1,
+      "has": true
+    },
+    "preview": {
+      "published": [
+        2
+      ],
+      "cached": 2,
+      "has": true
+    }
+  }
+}

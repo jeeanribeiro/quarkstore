@@ -22,3 +22,8 @@ lab/rust/target/
 lab/dist/
 artifacts/
 site/public/lab/
+
+# Package licenses are copied from the project root at build time.
+packages/core/LICENSE
+packages/localforage/LICENSE
+packages/idb-keyval/LICENSE

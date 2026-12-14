@@ -5,7 +5,7 @@ export default defineConfig({
     setupFiles: ['fake-indexeddb/auto'],
     coverage: {
       provider: 'v8',
-      include: ['packages/quarkstore/src/**/*.ts'],
+      include: ['packages/*/src/**/*.ts'],
       thresholds: { lines: 95, branches: 90 },
     },
   },

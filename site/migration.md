@@ -1,6 +1,6 @@
 # Migration guide
 
-QuarkStore is designed for string-keyed values in IndexedDB. Check your data model, transaction boundaries and driver before changing imports.
+This guide covers the string-keyed RC4 core and its compatibility module. For the standalone localForage preview or native idb-keyval keys, see [Choose a package](./packages). Check your data model, transaction boundaries and driver before changing imports.
 
 | Library | What carries over | What needs attention |
 | --- | --- | --- |

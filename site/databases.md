@@ -1,0 +1,134 @@
+<script setup>
+import { withBase } from 'vitepress'
+import DatabaseResults from './.vitepress/theme/DatabaseResults.vue'
+</script>
+
+# Database previews
+
+Two local packages target projects that use IndexedDB transactions and versioned schemas. Install the [matching archive](./packages#install-locally) in a test checkout. Both previews are at `1.0.0-alpha.3` and ship without runtime dependencies.
+
+| Package | API target | Original gzip | Preview gzip |
+| --- | --- | ---: | ---: |
+| `@quarkstore/idb` | idb 8.0.4 | 1,413 B | 1,347 B |
+| `@quarkstore/dexie` | Dexie 4.4.7 | 32,818 B | 31,448 B |
+
+Independent esbuild measurements of the named export surface target ES2020 with minification and gzip level 9. An application's actual imports and current dependency version can change the outcome.
+
+See the [physical device checks](#physical-device-checks) for iPhone and Android results and downloadable reports.
+
+## idb
+
+```ts
+import { openDB, type DBSchema } from '@quarkstore/idb'
+
+interface Notes extends DBSchema {
+  notes: { key: string; value: { title: string } }
+}
+const db = await openDB<Notes>('demo', 1, {
+  upgrade(db) { db.createObjectStore('notes') },
+})
+try {
+  const tx = db.transaction('notes', 'readwrite')
+  await tx.store.put({ title: 'Plan' }, 'a')
+  await tx.done
+} finally {
+  db.close()
+}
+```
+
+The runtime implements database shortcuts, wrapped requests, cursors and async iteration. It retains the original type declarations. A standalone write shortcut can request an early commit. A caller-owned transaction remains available for subsequent requests.
+
+## Dexie
+
+```ts
+import Dexie, { type Table } from '@quarkstore/dexie'
+
+const db = new Dexie('demo-dexie')
+db.version(1).stores({ notes: 'id,title' })
+const notes: Table<{ id: number; title: string }, number> = db.table('notes')
+try {
+  await notes.bulkPut([{ id: 1, title: 'Plan' }])
+  console.log(await notes.where('id').anyOf(1, 2).toArray())
+} finally {
+  db.close()
+}
+```
+
+This is an Apache-2.0 fork of Dexie 4.4.7 built for modern engines. Eligible primary-key `anyOf` queries can check the exact stored keys and read a dense range in one operation. Sparse lookups use point reads or seek directly to the next requested key. Live queries stay on the upstream cursor path for observation tracking. Secondary indexes, filters and custom middleware keep their original paths.
+
+A single update of an inline string or number primary key can check existence and fetch the row in one read. The same mutation code handles hooks, unique indexes, rollback and updates to a primary key. Caller-managed write transactions retain the original sequence.
+
+## Application measurements
+
+Choose a comparison, browser and percentile. Lower time is better. Wins count strictly faster QuarkStore samples within each pair. Median paired change compares the two times in each pair before taking their median. Negative values favor QuarkStore. Tied pairs often reflect timer resolution. The two libraries alternate order. Each measurement includes an independent data check outside the timed section.
+
+<DatabaseResults />
+
+**Editor.** A locally mounted [tldraw 5.7.0](https://github.com/tldraw/tldraw/tree/v5.7.0) React editor moved 120 shapes, committed the changes and reopened them with the next provider. We measured 12 Chromium pairs after two warm-ups. The editor's persistence delay dominates. Median edit time was 371.6 vs 372.2 ms against idb 7.1.1. The editor bundle went from 642,428 to 642,502 gzip bytes.
+
+**Vue example.** The [Dexie Vue todo application](https://github.com/dexie/Dexie.js/tree/v4.4.7/samples/vue) reopens 120 tasks, toggles the first task and sorts by newest. Results measure the time from a programmatic click to a DOM update. The original build reads back the preview's last edit. The JavaScript bundle went from 56,395 to 55,459 gzip bytes against Dexie 4.4.7, and from 46,973 to 55,459 gzip bytes against the example's locked Dexie 3.0.3. The runner omits an unavailable, unused build dependency. The Vue components and database code are unchanged.
+
+**Application modules.** The [tldraw storage class](https://github.com/tldraw/tldraw/blob/v5.7.0/packages/editor/src/lib/utils/sync/LocalIndexedDb.ts), [Workbox queue](https://github.com/GoogleChrome/workbox/blob/v7.4.1/packages/workbox-background-sync/src/lib/QueueDb.ts) and [LobeChat message model](https://github.com/lobehub/lobe-chat/blob/acfbbf25623cab2f834bb567c2c70ba5b5acb4b1/src/database/client/models/message.ts) used synthetic data. LobeChat uses the historical v1.22.0 offline model. These measurements cover the storage operations alone. Explore both the current API targets and the older versions from the apps' supported dependency ranges.
+
+The standard run uses 20 pairs after three warm-ups with 256 shapes, 64 queue entries or 384 messages. Windows WebKit uses ten pairs after two warm-ups with 16 shapes, eight queue entries or 48 messages for the storage modules. Results come from one Windows laptop. WebKit here does not establish Safari or mobile performance.
+
+### Firefox follow-up
+
+Each row uses 100 alternating pairs after five warm-ups on the current API targets. Times show original vs preview.
+
+| Operation | Median time | Median paired change |
+| --- | ---: | ---: |
+| tldraw full snapshot | 24.0 vs 24.0 ms | +1.0 ms |
+| Workbox delete 64 entries | 27.0 vs 18.0 ms | -9.0 ms |
+| LobeChat update 96 scattered messages | 36.0 vs 34.0 ms | -1.0 ms |
+| LobeChat read all messages | 3.0 vs 3.0 ms | +0.0 ms |
+| Vue toggle through DOM update | 12.0 vs 12.0 ms | -1.0 ms |
+
+In the 100-pair Windows WebKit Vue repeat, toggling a task took 26.0 vs 25.0 ms against Dexie 4.4.7. A smaller 20-pair run had measured 26.0 vs 28.0 ms.
+
+On Chromium the scattered update took 63.8 vs 37.9 ms against Dexie 4.4.7. The same integration went from 29,745 to 33,830 gzip bytes against Dexie 3.2.7. Test your actual dependency version and workload.
+
+## Compatibility results
+
+On Windows, the idb preview passed all 93 upstream cases and the Dexie fork passed all 317 in each browser. One concurrent run of stock Dexie in Firefox failed the live-query matrix. The full Firefox rerun passed. The WebKit matrix passed three isolated runs and six runs in pairs per provider without changing its 200 ms internal wait. A separate regression test checks that a canceled subscription cannot replace a newer cached result.
+
+All four [React hooks tests](https://github.com/dexie/Dexie.js/tree/v4.4.7/libs/dexie-react-hooks/test) passed in each browser. A deterministic comparison also checked 800 idb outcomes, 1,000 Dexie query outcomes and 1,000 write outcomes or post-write database snapshots.
+
+## Physical device checks
+
+On December 14, 2026, both phones passed all ten checks for `@quarkstore/idb` and `@quarkstore/dexie` at `1.0.0-alpha.3`. The checks cover indexed reads, binary data, canceled writes, cursor order, dense and sparse queries, React hooks, live updates and reopening data with the original libraries.
+
+| Phone | Browser | Passed | Report |
+| --- | --- | ---: | --- |
+| iPhone | Safari 16.6.2 | 10/10 | <a :href="withBase('/scoped/database-device-ios.json')" download>iPhone JSON</a> |
+| Android | Chrome 158 | 10/10 | <a :href="withBase('/scoped/database-device-android.json')" download>Android JSON</a> |
+
+**Did a canceled write reappear?** On both phones the key stayed absent immediately after the abort, after a second write committed and after reopening the database. Direct reads, key lists and cursors agreed across four independent databases. The reports for build `8c45a86d0cfb0ade` record this as `000|000|000`.
+
+An earlier iPhone run showed the canceled key in all three cursors over the same store. The follow-up could not reproduce that result. Its cause remains unknown.
+
+These are functional checks on two devices. The application timings above come from desktop browsers. The three key-value packages and the backup extension have separate test coverage.
+
+## Backups and recovery
+
+We tested the [export and import extension](https://github.com/dexie/Dexie.js/tree/v4.4.7/addons/dexie-export-import/test) at version 4.4.2. Keep the same Dexie implementation in the app and the add-on. Use the extension's default chunk size first. Import a trusted archive into a new, unused database name. Verify keys, values and indexes before switching any application data.
+
+| Environment | Tests passed per provider |
+| --- | ---: |
+| Chromium and Firefox, page | 8/8 each |
+| Windows WebKit, page with in-memory profile | 6/8 |
+| Windows WebKit, page with disk profile | 7/8 |
+| Chromium, Firefox and Windows WebKit, dedicated worker with disk profile | 8/8 each |
+
+The table uses a 90-second limit per test. In Windows WebKit, native IndexedDB also rejected the blob write in memory. The Unicode fixture reads a 20 MB archive in 1 KB chunks. With a separate extended deadline on disk, that test finished in 919 seconds on stock Dexie and 921 seconds on the preview. A worker can perform the same restore without blocking the page. The first preview worker run under load exceeded 90 seconds. The repeat finished in 57.5 seconds.
+
+A separate on-disk check using the default chunk size restored the same 1,000 rows in both directions across all three browsers. Every key and Unicode string matched after reopening. A conflict at the final row rolled the import back. The extension is optional and ships separately.
+
+## Before migrating
+
+The [idb fixtures](https://github.com/jakearchibald/idb/tree/v8.0.4/test) and [Dexie fixtures](https://github.com/dexie/Dexie.js/blob/v4.4.7/test/tests-all.js) cover the pinned versions. Verify your own add-ons, imports and target browsers separately. Test private mode, interruptions, quota pressure and recovery on the devices you support.
+
+1. Back up a restorable copy. Keep the origin, partition, database name, version, stores and upgrade functions identical.
+2. Change the main import or alias in a test build. Keep one provider per transaction and use matching types.
+3. Verify records and keys, failed writes, migrations, live subscriptions and cross-tab upgrades. Reopen the test data with the original package.
+4. Measure your production bundle and workload. Revert the import if any required behavior differs. A code rollback cannot reverse a destructive schema migration.

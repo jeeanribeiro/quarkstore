@@ -1,0 +1,38 @@
+{
+  "inputs": {
+    "idb": "6b5a7aafb9349c53bc67682b8e9be62c7fdbec435bf29a3273879f160b4af5a9",
+    "dexie": "8aa734e5fb705b36d5d23a155760ccaec5e223d84039b4e515f8974522580222"
+  },
+  "buildId": "8c45a86d0cfb0ade",
+  "receivedAt": "2026-12-14T20:16:22.030Z",
+  "client": [
+    "iPhone",
+    "iPhone",
+    "Version/16.6.2",
+    "Safari/604.1"
+  ],
+  "observed": {
+    "step": "dexie-rollback",
+    "native": "next,old",
+    "original": "next,old",
+    "preview": "next,old",
+    "afterWrite": "000",
+    "afterReopen": "000",
+    "raw": "000|000|000",
+    "commit": "000|000|000",
+    "idb": "000|000|000",
+    "qs": "000|000|000"
+  },
+  "checks": [
+    "idb-index",
+    "idb-abort",
+    "idb-cursor",
+    "idb-rollback",
+    "keys-1",
+    "keys-4",
+    "dexie-abort",
+    "react-hook",
+    "live-query",
+    "dexie-rollback"
+  ]
+}

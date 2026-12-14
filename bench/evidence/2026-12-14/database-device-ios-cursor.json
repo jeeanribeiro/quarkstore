@@ -1,0 +1,19 @@
+{
+  "inputs": {
+    "idb": "c9aa97aab8a3ab9c119248c85c73dd3b111129598a7ea0669d1441adb81c9d09",
+    "dexie": "cd5735db25e6b02e0e44f49b0182e265d68ed64580f19257bf520a7f04929f46"
+  },
+  "client": [
+    "iPhone",
+    "iPhone",
+    "Version/16.6.2",
+    "Safari/604.1"
+  ],
+  "observed": {
+    "step": "dexie-rollback",
+    "native": "next,old,t",
+    "original": "next,old,t",
+    "preview": "next,old,t"
+  },
+  "failed": "idb-cursor"
+}

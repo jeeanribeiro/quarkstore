@@ -1,0 +1,223 @@
+{
+  "commit": "da6b2b820f5514dd0ac73d773f7e99d4aeafc0a9",
+  "tag": "v4.4.7",
+  "sha256": "8aa734e5fb705b36d5d23a155760ccaec5e223d84039b4e515f8974522580222",
+  "engines": {
+    "chromium": {
+      "version": "151.0.7922.34",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "assertions": 48,
+      "failures": [],
+      "tests": [
+        {
+          "module": "basic-tests",
+          "name": "simple-import",
+          "total": 3,
+          "failed": 0,
+          "ms": 75
+        },
+        {
+          "module": "basic-tests",
+          "name": "export-format",
+          "total": 15,
+          "failed": 0,
+          "ms": 53
+        },
+        {
+          "module": "basic-tests",
+          "name": "unicode-roundtrip-no-corruption",
+          "total": 2,
+          "failed": 0,
+          "ms": 33865
+        },
+        {
+          "module": "edge-cases",
+          "name": "chunkedExport (issue #854)",
+          "total": 11,
+          "failed": 0,
+          "ms": 259
+        },
+        {
+          "module": "edge-cases",
+          "name": "filtered-chunkedExport (issue #862)",
+          "total": 11,
+          "failed": 0,
+          "ms": 39
+        },
+        {
+          "module": "edge-cases",
+          "name": "chunkedExport does not leave a trailing comma when a later chunk is entirely filtered out (issue #1070)",
+          "total": 2,
+          "failed": 0,
+          "ms": 31
+        },
+        {
+          "module": "edge-cases",
+          "name": "importInto tolerates legacy schema:\"null\" for a hidden-primary-key table (issue #1050)",
+          "total": 3,
+          "failed": 0,
+          "ms": 30
+        },
+        {
+          "module": "edge-cases",
+          "name": "import-into (issue #1342)",
+          "total": 1,
+          "failed": 0,
+          "ms": 53
+        }
+      ],
+      "failedAssertions": 0
+    },
+    "firefox": {
+      "version": "153.0",
+      "passed": 8,
+      "failed": 0,
+      "skipped": 0,
+      "assertions": 48,
+      "failures": [],
+      "tests": [
+        {
+          "module": "basic-tests",
+          "name": "simple-import",
+          "total": 3,
+          "failed": 0,
+          "ms": 169
+        },
+        {
+          "module": "basic-tests",
+          "name": "export-format",
+          "total": 15,
+          "failed": 0,
+          "ms": 301
+        },
+        {
+          "module": "basic-tests",
+          "name": "unicode-roundtrip-no-corruption",
+          "total": 2,
+          "failed": 0,
+          "ms": 32726
+        },
+        {
+          "module": "edge-cases",
+          "name": "chunkedExport (issue #854)",
+          "total": 11,
+          "failed": 0,
+          "ms": 111
+        },
+        {
+          "module": "edge-cases",
+          "name": "filtered-chunkedExport (issue #862)",
+          "total": 11,
+          "failed": 0,
+          "ms": 127
+        },
+        {
+          "module": "edge-cases",
+          "name": "chunkedExport does not leave a trailing comma when a later chunk is entirely filtered out (issue #1070)",
+          "total": 2,
+          "failed": 0,
+          "ms": 129
+        },
+        {
+          "module": "edge-cases",
+          "name": "importInto tolerates legacy schema:\"null\" for a hidden-primary-key table (issue #1050)",
+          "total": 3,
+          "failed": 0,
+          "ms": 91
+        },
+        {
+          "module": "edge-cases",
+          "name": "import-into (issue #1342)",
+          "total": 1,
+          "failed": 0,
+          "ms": 137
+        }
+      ],
+      "failedAssertions": 0
+    },
+    "webkit": {
+      "version": "26.5",
+      "passed": 6,
+      "failed": 2,
+      "skipped": 0,
+      "assertions": 33,
+      "failures": [
+        [
+          "basic-tests",
+          "export-format",
+          "Got error: BulkError: outbound.bulkAdd(): 1 of 3 operations failed. Errors: UnknownError: Error preparing Blob/File data to be stored in object store"
+        ],
+        [
+          "basic-tests",
+          "unicode-roundtrip-no-corruption",
+          "Test timed out"
+        ]
+      ],
+      "tests": [
+        {
+          "module": "basic-tests",
+          "name": "simple-import",
+          "total": 3,
+          "failed": 0,
+          "ms": 1046
+        },
+        {
+          "module": "basic-tests",
+          "name": "export-format",
+          "total": 1,
+          "failed": 1,
+          "ms": 124
+        },
+        {
+          "module": "basic-tests",
+          "name": "unicode-roundtrip-no-corruption",
+          "total": 1,
+          "failed": 1,
+          "ms": 90032
+        },
+        {
+          "module": "edge-cases",
+          "name": "chunkedExport (issue #854)",
+          "total": 11,
+          "failed": 0,
+          "ms": 459
+        },
+        {
+          "module": "edge-cases",
+          "name": "filtered-chunkedExport (issue #862)",
+          "total": 11,
+          "failed": 0,
+          "ms": 473
+        },
+        {
+          "module": "edge-cases",
+          "name": "chunkedExport does not leave a trailing comma when a later chunk is entirely filtered out (issue #1070)",
+          "total": 2,
+          "failed": 0,
+          "ms": 412
+        },
+        {
+          "module": "edge-cases",
+          "name": "importInto tolerates legacy schema:\"null\" for a hidden-primary-key table (issue #1050)",
+          "total": 3,
+          "failed": 0,
+          "ms": 253
+        },
+        {
+          "module": "edge-cases",
+          "name": "import-into (issue #1342)",
+          "total": 1,
+          "failed": 0,
+          "ms": 1217
+        }
+      ],
+      "failedAssertions": 2
+    }
+  },
+  "addon": "dexie-export-import@4.4.2",
+  "temporaryProfile": false,
+  "context": "window",
+  "watchdogMs": 90000
+}

@@ -1,0 +1,230 @@
+{
+  "commit": "da6b2b820f5514dd0ac73d773f7e99d4aeafc0a9",
+  "hooks": "4.4.0",
+  "reference": {
+    "sha256": "04243bd1ec4a956370aed4652e098a934d46bf05d17453940f3f955359eb0170",
+    "engines": {
+      "chromium": {
+        "version": "151.0.7922.34",
+        "tests": [
+          {
+            "name": "List component is reacting to changes",
+            "total": 4,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "ItemLoaderComponent is reacting to changes",
+            "total": 5,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "Clicking next button will update the currently viewed item",
+            "total": 4,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "Selecting invalid key trigger the err-boundrary",
+            "total": 3,
+            "failed": 0,
+            "skipped": false
+          }
+        ],
+        "failures": [],
+        "summary": {
+          "passed": 16,
+          "failed": 0,
+          "total": 16,
+          "runtime": 1008
+        }
+      },
+      "firefox": {
+        "version": "153.0",
+        "tests": [
+          {
+            "name": "List component is reacting to changes",
+            "total": 4,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "ItemLoaderComponent is reacting to changes",
+            "total": 4,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "Clicking next button will update the currently viewed item",
+            "total": 5,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "Selecting invalid key trigger the err-boundrary",
+            "total": 3,
+            "failed": 0,
+            "skipped": false
+          }
+        ],
+        "failures": [],
+        "summary": {
+          "passed": 16,
+          "failed": 0,
+          "total": 16,
+          "runtime": 969
+        }
+      },
+      "webkit": {
+        "version": "26.5",
+        "tests": [
+          {
+            "name": "List component is reacting to changes",
+            "total": 4,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "ItemLoaderComponent is reacting to changes",
+            "total": 5,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "Clicking next button will update the currently viewed item",
+            "total": 4,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "Selecting invalid key trigger the err-boundrary",
+            "total": 3,
+            "failed": 0,
+            "skipped": false
+          }
+        ],
+        "failures": [],
+        "summary": {
+          "passed": 16,
+          "failed": 0,
+          "total": 16,
+          "runtime": 2791
+        }
+      }
+    }
+  },
+  "candidate": {
+    "sha256": "8aa734e5fb705b36d5d23a155760ccaec5e223d84039b4e515f8974522580222",
+    "engines": {
+      "chromium": {
+        "version": "151.0.7922.34",
+        "tests": [
+          {
+            "name": "List component is reacting to changes",
+            "total": 4,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "ItemLoaderComponent is reacting to changes",
+            "total": 5,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "Clicking next button will update the currently viewed item",
+            "total": 4,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "Selecting invalid key trigger the err-boundrary",
+            "total": 3,
+            "failed": 0,
+            "skipped": false
+          }
+        ],
+        "failures": [],
+        "summary": {
+          "passed": 16,
+          "failed": 0,
+          "total": 16,
+          "runtime": 825
+        }
+      },
+      "firefox": {
+        "version": "153.0",
+        "tests": [
+          {
+            "name": "List component is reacting to changes",
+            "total": 4,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "ItemLoaderComponent is reacting to changes",
+            "total": 5,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "Clicking next button will update the currently viewed item",
+            "total": 4,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "Selecting invalid key trigger the err-boundrary",
+            "total": 3,
+            "failed": 0,
+            "skipped": false
+          }
+        ],
+        "failures": [],
+        "summary": {
+          "passed": 16,
+          "failed": 0,
+          "total": 16,
+          "runtime": 1006
+        }
+      },
+      "webkit": {
+        "version": "26.5",
+        "tests": [
+          {
+            "name": "List component is reacting to changes",
+            "total": 4,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "ItemLoaderComponent is reacting to changes",
+            "total": 5,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "Clicking next button will update the currently viewed item",
+            "total": 4,
+            "failed": 0,
+            "skipped": false
+          },
+          {
+            "name": "Selecting invalid key trigger the err-boundrary",
+            "total": 3,
+            "failed": 0,
+            "skipped": false
+          }
+        ],
+        "failures": [],
+        "summary": {
+          "passed": 16,
+          "failed": 0,
+          "total": 16,
+          "runtime": 2817
+        }
+      }
+    }
+  }
+}

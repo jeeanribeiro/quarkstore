@@ -136,7 +136,17 @@ test('published downloads and benchmark releases work below the site base', asyn
 })
 
 test('all public pages use English and canonical project URLs', async ({ page }) => {
-  for (const slug of ['', 'api', 'guide', 'examples', 'migration', 'benchmarks', 'lab']) {
+  for (const slug of [
+    '',
+    'api',
+    'guide',
+    'examples',
+    'migration',
+    'benchmarks',
+    'lab',
+    'packages',
+    'databases',
+  ]) {
     await page.goto(slug ? './' + slug + '.html' : './')
     await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
@@ -147,4 +157,140 @@ test('all public pages use English and canonical project URLs', async ({ page })
       page.locator('a[href*="/pt/"], [lang^="pt"], .VPNavBarTranslations, .VPNavScreenTranslations'),
     ).toHaveCount(0)
   }
+})
+
+test('package guide distinguishes the five local archives and their defaults', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 })
+  await page.goto('./guide.html')
+  await page.locator('main').getByRole('link', { name: 'Choose a package' }).click()
+  await expect(page.getByRole('heading', { name: 'Choose a package', level: 1 })).toBeVisible()
+  const table = page.locator('main table').first()
+  await expect(table.locator('tbody tr')).toHaveCount(5)
+  for (const [label, id, db] of [
+    ['Core', 'core', 'quarkstore'],
+    ['localForage', 'localforage', 'localforage'],
+    ['idb-keyval', 'idb-keyval', 'keyval-store'],
+    ['idb', 'idb', 'Caller-defined'],
+    ['Dexie', 'dexie', 'Versioned'],
+  ]) {
+    await expect(
+      table.locator('tr').filter({ has: page.getByText('@quarkstore/' + id, { exact: true }) }),
+    ).toContainText(db)
+    await page
+      .locator('.vp-code-group .tabs label')
+      .filter({ hasText: new RegExp('^' + label + '$') })
+      .click()
+    await expect(page.locator('.vp-code-group .blocks .active')).toContainText(
+      'npm install ./quarkstore-' +
+        id +
+        '-1.0.0-alpha.' +
+        (id === 'idb' || id === 'dexie' ? '3' : '2') +
+        '.tgz',
+    )
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('application evidence matches raw samples, including the slower scenarios', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 })
+  await page.goto('./packages.html#application-results')
+  const section = page.getByTestId('applications')
+  const select = section.getByLabel('Application comparison')
+  const workloads = section.locator('.workload')
+  for (const [key, engine, length] of [
+    ['applications', 'webkit', 5],
+    ['jupyterlite', 'firefox', 3],
+    ['repeat', 'chromium', 5],
+  ] as const) {
+    await expect(workloads.first()).toBeVisible()
+    await select.selectOption(key)
+    await section.getByLabel('Application engine').selectOption(engine)
+    await expect(workloads).toHaveCount(length)
+    const href = await section.getByRole('link', { name: 'Download samples' }).getAttribute('href')
+    expect(href).toBe(new URL('./scoped/' + key + '.json', page.url()).pathname)
+    const data = await (await page.request.get(new URL(href!, page.url()).href)).json()
+    const row = data.engines ? data.engines[engine].restore : data.results[engine].results.settingsSave
+    for (const metric of ['p50', 'p95']) {
+      await section.getByLabel('Application percentile').selectOption(metric)
+      await expect(workloads.first().locator('b').nth(1)).toHaveText(row[metric][1].toFixed(1))
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+})
+
+test('database previews show paired samples, versions and rollback evidence', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 })
+  await page.goto('./databases.html#application-measurements')
+  const panel = page.getByTestId('database-results')
+  const file = panel.getByLabel('Database workload')
+  for (const [name, rows] of [
+    ['idb-apps', 6],
+    ['idb-apps-legacy', 6],
+    ['idb-apps-firefox', 6],
+    ['idb-apps-firefox-snapshot', 1],
+    ['dexie-apps', 5],
+    ['dexie-apps-legacy', 5],
+    ['dexie-apps-chromium', 5],
+    ['dexie-apps-firefox', 5],
+    ['tldraw-editor', 3],
+    ['vue-todo', 2],
+    ['vue-todo-legacy', 2],
+    ['idb-apps-firefox-repeat', 6],
+    ['vue-todo-firefox-repeat', 2],
+    ['vue-todo-webkit-repeat', 2],
+    ['dexie-apps-firefox-repeat', 5],
+  ] as const) {
+    await file.selectOption(name)
+    const link = panel.getByRole('link', { name: 'Raw JSON' })
+    const target = new URL('./scoped/' + name + '.json', page.url())
+    await expect(link).toHaveAttribute('href', target.pathname)
+    await expect(panel.locator('.trial')).toHaveCount(rows)
+    const data = await (await page.request.get(target.href)).json()
+    const engine =
+      name.endsWith('apps') || name.includes('-webkit')
+        ? 'webkit'
+        : name.includes('-firefox')
+          ? 'firefox'
+          : 'chromium'
+    await panel.getByLabel('Browser engine').selectOption(engine)
+    const source = data.engines?.[engine] ?? data
+    const row = source.results[Object.keys(source.results)[0]]
+    await panel.getByLabel('Percentile').selectOption('p95')
+    await expect(panel.locator('.trial').first().locator('b').nth(1)).toHaveText(
+      row.p95[1].toFixed(1) + ' ms',
+    )
+    const pairs: number[][] = row.samples ?? row.pairs
+    const changes = pairs.map(([a, b]) => b - a).sort((a, b) => a - b)
+    const median = changes[Math.ceil(changes.length / 2) - 1]
+    const sign = median > 0 ? '+' : ''
+    await expect(panel.locator('.trial').first().locator('small')).toHaveText(
+      `Median paired change ${sign}${median.toFixed(2)} ms · ${changes.filter((t) => t === 0).length} tied · ${changes.filter((t) => t > 0).length} slower`,
+    )
+    if (name === 'tldraw-editor') expect(data.rollback).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+})
+
+test('the physical device table links to both reports under the configured base', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 })
+  await page.goto('./databases.html#physical-device-checks')
+  await expect(page.locator('#physical-device-checks')).toBeVisible()
+  for (const [device, label, browser] of [
+    ['ios', 'iPhone', 'Safari 16.6.2'],
+    ['android', 'Android', 'Chrome 158'],
+  ]) {
+    const link = page.getByRole('link', { name: label + ' JSON' })
+    const row = page.getByRole('row').filter({ has: link })
+    await expect(row).toContainText(browser)
+    const target = new URL('./scoped/database-device-' + device + '.json', page.url())
+    await expect(link).toHaveAttribute('href', target.pathname)
+    const report = await (await page.request.get(target.href)).json()
+    expect(report.client).toContain(label)
+    expect(report.checks).toHaveLength(10)
+    await expect(row).toContainText(report.checks.length + '/10')
+    for (const path of ['raw', 'commit', 'idb', 'qs']) {
+      expect(report.observed[path]).toBe('000|000|000')
+    }
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

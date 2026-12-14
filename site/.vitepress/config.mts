@@ -3,6 +3,8 @@ import { defineConfig } from 'vitepress'
 const base = process.env.QUARKSTORE_BASE || '/'
 const website = 'https://jeanribeiro.dev/quarkstore/'
 const guide = { text: 'Get started', link: '/guide' }
+const databases = { text: 'Database previews', link: '/databases' }
+const packages = { text: 'Packages', link: '/packages' }
 const api = { text: 'API', link: '/api' }
 const migration = { text: 'Migration', link: '/migration' }
 const examples = { text: 'Examples', link: '/examples' }
@@ -36,8 +38,10 @@ export default defineConfig({
     return [['link', { rel: 'canonical', href: website + path }]]
   },
   themeConfig: {
-    nav: [{ text: 'Guide', link: guide.link }, api, migration, benchmarks, lab],
-    sidebar: [{ text: 'Documentation', items: [guide, api, migration, examples, benchmarks, lab] }],
+    nav: [{ text: 'Guide', link: guide.link }, packages, api, migration, benchmarks, lab],
+    sidebar: [
+      { text: 'Documentation', items: [guide, packages, databases, api, migration, examples, benchmarks, lab] },
+    ],
     outline: { label: 'On this page', level: [2, 3] },
     logo: '/mark.svg',
     socialLinks: [{ icon: 'github', link: 'https://github.com/jeeanribeiro/quarkstore' }],

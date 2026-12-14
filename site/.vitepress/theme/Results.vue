@@ -1,30 +1,33 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
-import { useData } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 import sizes from '../../data/sizes.json'
 const { lang } = useData()
 const t = (a, b) => (lang.value === 'pt-BR' ? b : a)
 const engine = ref('chromium'),
+  release = ref('rc4'),
   results = ref(),
   id = ref(0),
   error = ref('')
 const sample = computed(() => results.value?.scenarios[id.value])
+const path = computed(() => withBase(release.value === 'rc4' ? '/rc4/' : '/'))
+const source = computed(() => path.value + engine.value + '.json')
 async function load() {
-  const target = engine.value
+  const target = source.value
   results.value = null
   error.value = ''
   id.value = 0
   try {
-    const response = await fetch('/' + target + '.json')
+    const response = await fetch(target)
     if (!response.ok) throw Error('HTTP ' + response.status)
     const json = await response.json()
-    if (target === engine.value) results.value = json
+    if (target === source.value) results.value = json
   } catch (e) {
-    if (target === engine.value) error.value = e.message
+    if (target === source.value) error.value = e.message
   }
 }
 onMounted(load)
-watch(engine, load)
+watch(source, load)
 const pct = (a, p = 0.5) => [...a].sort((a, b) => a - b)[Math.ceil(a.length * p) - 1]
 const ms = (v) => v.toFixed(2)
 const max = computed(() =>
@@ -45,6 +48,10 @@ const independent = computed(() => {
   <div class="lab">
     <div class="panel">
       <div class="buttons">
+        <select v-model="release" :aria-label="t('Release', 'Versão')">
+          <option value="rc4">RC4</option>
+          <option value="rc1">{{ t('RC1 · archive', 'RC1 · histórico') }}</option>
+        </select>
         <select v-model="engine" aria-label="Engine">
           <option v-for="n in ['chromium', 'firefox', 'webkit']">{{ n }}</option>
         </select>
@@ -64,7 +71,8 @@ const independent = computed(() => {
         <p>
           {{ sample.rounds }} {{ t('measured runs', 'rodadas medidas') }} · {{ sample.warmup }}
           {{ t('warm-up', 'aquecimento') }} ·
-          <a :href="'/' + engine + '.json'" download>{{ t('Raw JSON', 'JSON bruto') }} ↘</a>
+          <a :href="source" download>{{ t('Raw JSON', 'JSON bruto') }} ↘</a> ·
+          <a :href="path + 'results.csv'" download>{{ t('All engines', 'Todos os motores') }} CSV ↘</a>
         </p>
         <div class="divider">{{ t('Write time · median (ms)', 'Gravação · mediana (ms)') }}</div>
         <div class="bar" v-for="(v, k) in sample.samples" :key="k">
@@ -87,6 +95,22 @@ const independent = computed(() => {
             t(
               'Auto batching missed the 3× release target in this run.',
               'O agrupamento automático ficou abaixo da meta de 3× nesta medição.',
+            )
+          }}
+        </p>
+        <p
+          v-if="
+            sample.count === 1000 &&
+            !sample.serial &&
+            pct(sample.samples['QuarkStore many'].write) >
+              1.25 * pct(sample.samples['idb-keyval'].write)
+          "
+          class="error"
+        >
+          {{
+            t(
+              'setMany exceeded the target of 1.25× the idb-keyval write time.',
+              'setMany ultrapassou a meta de 1,25× o tempo de gravação do idb-keyval.',
             )
           }}
         </p>

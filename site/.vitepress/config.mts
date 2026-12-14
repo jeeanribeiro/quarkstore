@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+const base = process.env.QUARKSTORE_BASE || '/'
 function links(pt: boolean) {
   const url = pt ? '/pt/' : '/'
   const guide = { text: pt ? 'Introdução' : 'Get started', link: url + 'guide' }
@@ -20,12 +21,13 @@ function links(pt: boolean) {
   }
 }
 export default defineConfig({
+  base,
   title: 'QuarkStore',
   description: 'A small, typed IndexedDB library with opt-in atomic batches.',
   appearance: 'dark',
   lastUpdated: false,
   head: [
-    ['link', { rel: 'icon', href: '/mark.svg' }],
+    ['link', { rel: 'icon', href: base + 'mark.svg' }],
     ['meta', { name: 'theme-color', content: '#080d16' }],
   ],
   locales: {
@@ -39,8 +41,9 @@ export default defineConfig({
   },
   themeConfig: {
     logo: '/mark.svg',
+    socialLinks: [{ icon: 'github', link: 'https://github.com/jeeanribeiro/quarkstore' }],
     footer: {
-      message: 'QuarkStore · MIT · 1.0.0-rc.4 · <a href="/third-party.txt">Licenses</a>',
+      message: `QuarkStore · MIT · 1.0.0-rc.4 · <a href="${base}third-party.txt">Licenses</a>`,
       copyright: '© 2026 QuarkStore contributors',
     },
   },

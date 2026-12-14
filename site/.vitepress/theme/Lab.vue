@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, onUnmounted, computed } from 'vue'
-import { useData } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 import { createStore } from 'quarkstore-idb'
 import { createCache } from 'quarkstore-idb/cache'
 import { createSyncedStore } from 'quarkstore-idb/sync'
@@ -106,7 +106,7 @@ async function run() {
   if (!window.QuarkBench)
     await new Promise((resolve, reject) => {
       const s = document.createElement('script')
-      s.src = '/bench.js'
+      s.src = withBase('/bench.js')
       s.onload = resolve
       s.onerror = () => reject(Error('bench.js'))
       document.head.append(s)
@@ -115,7 +115,14 @@ async function run() {
     {
       count: count.value,
       rounds: 3,
-      select: ['localForage', 'idb-keyval', 'QuarkStore', 'QuarkStore auto', 'QuarkStore many'],
+      select: [
+        'localForage',
+        'idb-keyval',
+        'Dexie',
+        'QuarkStore',
+        'QuarkStore auto',
+        'QuarkStore many',
+      ],
     },
     (p) => {
       if (dead || stopping.value)

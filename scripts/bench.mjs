@@ -1,10 +1,16 @@
 import { chromium, firefox, webkit } from 'playwright'
-import { writeFileSync, readFileSync } from 'node:fs'
+import { writeFileSync, readFileSync, mkdirSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import os from 'node:os'
 import { resolve } from 'node:path'
 const args = process.argv.slice(2)
 const engines = { chromium, firefox, webkit }
 const small = args.includes('--quick')
+const primary = args.includes('--primary')
+if (primary && args.some((arg) => ['--quick', '--append-large', '--refresh-primary'].includes(arg)))
+  throw Error('Use --primary alone or with browser names')
+const quarkstore = JSON.parse(readFileSync('packages/quarkstore/package.json')).version
+const runnerSha256 = createHash('sha256').update(readFileSync('site/public/bench.js')).digest('hex')
 const profile = small
   ? [{ count: 100, rounds: 2 }]
   : [
@@ -52,6 +58,8 @@ for (const [engine, api] of Object.entries(engines)) {
     await page.goto('http://localhost/')
     await page.addScriptTag({ path: resolve('site/public/bench.js') })
     const result = {
+      quarkstore,
+      runnerSha256,
       engine,
       version: browser.version(),
       platform: os.platform(),
@@ -61,15 +69,26 @@ for (const [engine, api] of Object.entries(engines)) {
       versions,
       scenarios: [],
     }
-    const filename = 'site/public/' + engine + '.json'
+    mkdirSync('artifacts/matrix', { recursive: true })
+    const filename = 'artifacts/matrix/' + engine + '.json'
     const primaryOnly = args.includes('--refresh-primary')
-    if (primaryOnly) {
-      result.scenarios = JSON.parse(readFileSync(filename)).scenarios.filter(
-        (s) => s.count !== 1000 || s.serial || s.kind !== 'text',
+    if (primaryOnly || args.includes('--append-large')) {
+      const previous = JSON.parse(readFileSync(filename))
+      for (const key of [
+        'engine',
+        'version',
+        'platform',
+        'arch',
+        'cpu',
+        'quarkstore',
+        'runnerSha256',
+      ]) {
+        if (previous[key] !== result[key]) throw Error('Cannot combine runs with different ' + key)
+      }
+      result.scenarios = previous.scenarios.filter((s) =>
+        primaryOnly ? s.count !== 1000 || s.serial || s.kind !== 'text' : s.count !== 10000,
       )
     }
-    if (args.includes('--append-large'))
-      result.scenarios = JSON.parse(readFileSync(filename)).scenarios.filter((s) => s.count !== 10000)
     const scenarios =
       engine === 'webkit' && args.includes('--compact-webkit')
         ? [
@@ -97,7 +116,9 @@ for (const [engine, api] of Object.entries(engines)) {
             ...['json', 'binary'].map((kind) => ({ kind, count: 10, rounds: 3 })),
           ]
         : profile
-    for (const config of scenarios) {
+    const baseline = { ...profile[0] }
+    if (engine === 'webkit' && args.includes('--compact-webkit')) baseline.count = 100
+    for (const config of primary ? [baseline] : scenarios) {
       if (primaryOnly && (config.count !== 1000 || config.serial)) continue
       if (args.includes('--append-large') && config.count !== 10000) continue
       if (args.includes('--standard') && config.count === 10000) continue
@@ -112,7 +133,7 @@ for (const [engine, api] of Object.entries(engines)) {
       )
       if (primaryOnly) result.scenarios.unshift(data)
       else result.scenarios.push(data)
-      const file = (small ? 'quick-' : 'site/public/') + engine + '.json'
+      const file = small || primary ? (small ? 'quick-' : 'primary-') + engine + '.json' : filename
       writeFileSync(file, JSON.stringify(result, null, 2) + '\n')
       console.log(
         engine,

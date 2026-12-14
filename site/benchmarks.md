@@ -1,6 +1,6 @@
 # Benchmarks
 
-See [RC2, RC3 and RC4 side by side](./lab). The live test below runs RC4. The archived timing matrix was collected with RC1 and the size table follows the current build.
+Compare RC4 with localForage, Dexie and idb-keyval below. The [performance lab](./lab) also compares three QuarkStore releases. The [automated runs](https://github.com/jeeanribeiro/quarkstore/actions/workflows/benchmarks.yml) produce separate reports on Linux. The charts show reviewed samples, with the browser version and machine identified for each series.
 
 Compare wall time in milliseconds. Lower is better. The default keeps independent commits. Auto groups adjacent calls atomically. Many uses one explicit batch. Compare methods with the same failure semantics before drawing conclusions.
 
@@ -8,13 +8,11 @@ Compare wall time in milliseconds. Lower is better. The default keeps independen
 
 <Lab :start="3"/>
 
-## Recorded measurements · RC2
+## Recorded measurements
 
 W = write, R = read. Each percentile is the nearest rank across full runs, not per record. Limited samples make p95 sensitive to outliers. A ratio above 1 favors QuarkStore auto. Timer resolution varies by engine.
 
 <Results/>
-
-<a href="/results.csv" download>Download all medians and p95 as CSV ↘</a>
 
 ## Reading the comparison
 
@@ -30,7 +28,7 @@ W = write, R = read. Each percentile is the nearest rank across full runs, not p
 | QuarkStore many | setMany / getMany | Per batch |
 | QuarkStore compat auto | setItem / getItem | Per adjacent group |
 
-On Windows, the WebKit measurement uses the smaller --compact-webkit profile with 3 runs of 1,000 records after one warm-up. Chromium and Firefox use 15 after two warm-ups. The 10,000-record results cover Chromium and Firefox only. These are exploratory results on a machine running other tasks. For production decisions repeat on an idle device with representative data.
+The RC4 archive uses 15 measured rounds after two warm-ups. Chromium and Firefox use 1,000 concurrent records. Windows WebKit uses 100 because of its high per-request latency. The smaller workload is exploratory and cannot qualify a release. Select RC1 for historical scenarios, including sequential calls, JSON and binary data. These series were collected separately on a shared computer. Repeat on an idle device with representative data before making production decisions.
 
 ## Method
 
@@ -46,7 +44,7 @@ Sizes use full public entry points, minified ES2020 via esbuild, gzip level 9 an
 npm ci
 npx playwright install chromium firefox webkit
 npm run build
-npm run bench
+npm run bench:primary
 npm run test:pack
 npm run docs:build
 ```

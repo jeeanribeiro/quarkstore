@@ -1,8 +1,15 @@
 # QuarkStore
 
+[![Tests on Linux, Windows and macOS](https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml)
+[![License MIT](https://img.shields.io/badge/license-MIT-0e7668)](https://github.com/jeeanribeiro/quarkstore/blob/main/LICENSE)
+
 Small, typed key-value storage on IndexedDB. Zero runtime dependencies. MIT. Release candidate **1.0.0-rc.4**.
 
-Download the tarball, then run `npm install ./quarkstore-idb-1.0.0-rc.4.tgz` in your application. Requires a browser or worker with IndexedDB. Importing from an SSR process is safe. Open the database on the client.
+[Live demo](https://jeeanribeiro.github.io/quarkstore/#playground) · [Português](https://jeeanribeiro.github.io/quarkstore/pt/) · [API](https://jeeanribeiro.github.io/quarkstore/api.html) · [Migration](https://jeeanribeiro.github.io/quarkstore/migration.html) · [Benchmarks](https://jeeanribeiro.github.io/quarkstore/benchmarks.html)
+
+## Install the candidate
+
+[Download the tarball](https://jeeanribeiro.github.io/quarkstore/quarkstore-idb-1.0.0-rc.4.tgz), then run `npm install ./quarkstore-idb-1.0.0-rc.4.tgz` in your application. The candidate is distributed directly while npm publication is pending. Requires a browser or worker with IndexedDB. Importing from an SSR process is safe. Open the database on the client.
 
 ```ts
 import { createStore } from 'quarkstore-idb'
@@ -40,9 +47,11 @@ db.close()
 
 This is in-place access to the same origin and store. `existingOnly` blocks creation, not writes. Do not use `clear` or `dropInstance` as migration steps. Missing keys read as null in compat and undefined in core. Only the cache uses expiration or eviction. Keep the database prefix `quarkstore-cache:` reserved.
 
-### Source checkout
+### Cross-tab updates
 
 Closing a synced store stops local listeners immediately. Writes accepted before close can still notify other active instances after commit while the page is alive. Await writes before navigation or closing a tab. BroadcastChannel notifications are best effort.
+
+## Verify from source
 
 Run `npm run test:random` for the seeded model, `npm run test:random:web` for Chrome and Firefox, and `npm run test:resilience` for browser interruption, quota and concurrency checks. See `lab/README.md` for the test profiles and optional phone checks.
 
@@ -50,4 +59,8 @@ The repository includes a reproducible performance lab in `lab/README.md`. Large
 
 Use Node 22.12+ and npm. Run `npm ci`, `npx playwright install chromium firefox webkit`, `npm run verify`, then `node scripts/serve.mjs`. Open http://127.0.0.1:4173/ for English or http://127.0.0.1:4173/pt/ para português. The local site includes API reference, interactive migration checks, examples and measured results.
 
-Run `npm run bench -- --quick` for smoke measurements or `npm run bench` for the full matrix. Build the library first. Full runs update the archived samples for the site. Review the raw JSON before rebuilding docs.
+Run `npm run bench -- --quick` for smoke measurements or `npm run bench:primary` for 15 measured rounds per engine. Compare independent writes against stock localForage, and atomic batches against Dexie and idb-keyval. The [weekly reports](https://github.com/jeeanribeiro/quarkstore/actions/workflows/benchmarks.yml) include raw timings. Hardware, transaction boundaries and payloads matter.
+
+## Contribute
+
+See the [contribution guide](https://github.com/jeeanribeiro/quarkstore/blob/main/CONTRIBUTING.md) for development, benchmarks and review. Use [private security reporting](https://github.com/jeeanribeiro/quarkstore/blob/main/SECURITY.md) for vulnerabilities. The project uses the [MIT license](https://github.com/jeeanribeiro/quarkstore/blob/main/LICENSE).

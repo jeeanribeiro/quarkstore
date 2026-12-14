@@ -1,10 +1,14 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # Laboratório de desempenho
 
 Compare as três versões do núcleo com os mesmos dados sintéticos. A segunda parte mostra os experimentos de compressão e serialização da RC2. O pacote npm continua sem WebAssembly.
 
 <Experiments/>
 
-<a href="/lab/engine.csv" download>Banco reutilizado · CSV ↘</a> · <a href="/lab/fresh.csv" download>Banco novo · CSV ↘</a> · <a href="/lab/codecs.csv" download>Formatos e memória · CSV ↘</a>
+<a :href="withBase('/lab/engine.csv')" download>Banco reutilizado · CSV ↘</a> · <a :href="withBase('/lab/fresh.csv')" download>Banco novo · CSV ↘</a> · <a :href="withBase('/lab/codecs.csv')" download>Formatos e memória · CSV ↘</a>
 
 ## Como o núcleo funciona
 

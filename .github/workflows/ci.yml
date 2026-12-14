@@ -3,33 +3,89 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      QUARKSTORE_BASE: ${{ matrix.os == 'ubuntu-latest' && '/quarkstore/' || '/' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium firefox webkit
+      - if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium firefox webkit
+      - if: runner.os != 'Linux'
+        run: npx playwright install chromium firefox webkit
       - run: npm run verify
       - run: node --test lab/device.test.mjs
-      - run: npm run test:random -- --quick
-      - run: npm run test:resilience -- --quick chromium
-      - run: rustup target add wasm32-unknown-unknown
-      - run: npm run lab:build
-      - run: npm run lab:codecs -- --quick chromium
-      - run: npm run bench -- --quick
-      - uses: actions/upload-artifact@v4
+      - if: runner.os == 'Linux'
+        run: npm run test:random -- --quick
+      - if: runner.os == 'Linux'
+        run: npm run test:resilience -- --quick chromium
+      - if: runner.os == 'Linux'
+        run: npm run bench -- --quick
+      - if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: quarkstore-candidate
           path: |
             artifacts/*.tgz
-            site/.vitepress/dist
             quick-*.json
-          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+      - if: runner.os == 'Linux' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site/.vitepress/dist
+
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: rustup target add wasm32-unknown-unknown
+      - run: npm run lab:build
+      - run: npm run lab:codecs -- --quick chromium
+
+  deploy:
+    needs: [verify, wasm]
+    if: github.repository == 'jeeanribeiro/quarkstore' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Deploy the tested site
+        id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

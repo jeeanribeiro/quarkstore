@@ -6,7 +6,10 @@ playwright-report/
 .cache/
 site/.vitepress/cache/
 *.tgz
+*.tgz.sha256
 quick-*.json
+primary-*.json
+primary-results.csv
 site/public/bench.js
 site/public/third-party.txt
 packages/quarkstore/README.md

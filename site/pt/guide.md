@@ -1,10 +1,14 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # Introdução
 
 O QuarkStore guarda valores compatíveis com clonagem estruturada sob chaves de texto no IndexedDB do navegador. Ele preserva os tipos nativos. Use para rascunhos, preferências e estado offline.
 
 ## Instale a versão candidata
 
-<a href="/quarkstore-idb-1.0.0-rc.4.tgz" download>Baixe o pacote npm</a> e coloque o arquivo na pasta da aplicação. Esta versão candidata tem distribuição local.
+<a :href="withBase('/quarkstore-idb-1.0.0-rc.4.tgz')" download>Baixe o pacote npm</a> e coloque o arquivo na pasta da aplicação. Confira o <a :href="withBase('/quarkstore-idb-1.0.0-rc.4.tgz.sha256')" download>hash SHA-256</a> antes de instalar. A distribuição desta versão candidata é direta até a publicação no npm.
 
 ```sh
 npm install ./quarkstore-idb-1.0.0-rc.4.tgz

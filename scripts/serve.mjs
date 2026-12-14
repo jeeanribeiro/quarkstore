@@ -11,12 +11,17 @@ const types = {
   '.json': 'application/json',
   '.woff2': 'font/woff2',
   '.tgz': 'application/gzip',
+  '.sha256': 'text/plain',
+  '.csv': 'text/csv',
 }
 const port = Number(process.argv[2] ?? 4173)
+const base = process.env.QUARKSTORE_BASE || '/'
 createServer(async (req, res) => {
   try {
     const u = new URL(req.url, 'http://localhost')
     let path = decodeURIComponent(u.pathname)
+    if (!path.startsWith(base)) throw Error()
+    path = '/' + path.slice(base.length)
     if (path.endsWith('/')) path += 'index.html'
     if (!extname(path)) path += '.html'
     const file = resolve(root, '.' + path)
@@ -33,4 +38,4 @@ createServer(async (req, res) => {
     res.writeHead(404)
     res.end('Not found')
   }
-}).listen(port, '127.0.0.1', () => console.log('http://127.0.0.1:' + port + '/pt/'))
+}).listen(port, '127.0.0.1', () => console.log('http://127.0.0.1:' + port + base + 'pt/'))

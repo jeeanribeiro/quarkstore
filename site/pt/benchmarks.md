@@ -1,6 +1,6 @@
 # Benchmarks
 
-Veja a [comparação entre RC2, RC3 e RC4](./lab). O teste ao vivo abaixo usa a RC4. A matriz histórica de tempos foi coletada com a RC1 e a tabela de tamanhos acompanha a compilação atual.
+Compare a RC4 com localForage, Dexie e idb-keyval. O [laboratório](./lab) também compara três versões do QuarkStore. As [execuções automáticas](https://github.com/jeeanribeiro/quarkstore/actions/workflows/benchmarks.yml) geram relatórios separados em Linux. Os gráficos mostram amostras revisadas e identificam o navegador e o computador de cada série.
 
 Compare os tempos em milissegundos. Menor é melhor. O padrão mantém confirmações independentes. Auto agrupa chamadas adjacentes em uma transação atômica. Many usa um lote explícito. Compare métodos com as mesmas garantias de falha antes de tirar conclusões.
 
@@ -8,13 +8,11 @@ Compare os tempos em milissegundos. Menor é melhor. O padrão mantém confirma�
 
 <Lab :start="3"/>
 
-## Medições registradas · RC2
+## Medições registradas
 
 W = gravação, R = leitura. Os percentis usam a posição por arredondamento para cima entre rodadas inteiras. Com poucas amostras, o p95 é sensível a valores extremos. Razão acima de 1 favorece QuarkStore auto. A resolução do relógio varia conforme o motor.
 
 <Results/>
-
-<a href="/results.csv" download>Baixar todas as medianas e p95 em CSV ↘</a>
 
 ## Como ler a comparação
 
@@ -30,7 +28,7 @@ W = gravação, R = leitura. Os percentis usam a posição por arredondamento pa
 | QuarkStore many | setMany / getMany | Por lote |
 | QuarkStore compat auto | setItem / getItem | Por grupo adjacente |
 
-No Windows, a medição do WebKit usa o perfil reduzido (--compact-webkit) com 3 rodadas de 1.000 registros após um aquecimento. Chromium e Firefox usam 15 após dois aquecimentos. Os testes de 10.000 registros são exclusivos de Chromium e Firefox. Os números são experimentais. As rodadas ocorreram em um computador compartilhado com outras tarefas. Para uma decisão de produção, repita o teste com o dispositivo livre e os seus dados.
+O arquivo da RC4 inclui 15 rodadas após dois aquecimentos. Chromium e Firefox usam 1.000 registros concorrentes. No WebKit para Windows usamos 100 devido à alta latência por chamada. Esse perfil é exploratório e fica fora dos critérios para aprovar a versão estável. Selecione RC1 para ver o histórico com chamadas sequenciais, JSON e dados binários. As séries foram coletadas separadamente em um computador compartilhado. Para decidir sobre o uso em produção, repita o teste com o dispositivo livre e os seus dados.
 
 ## Método
 
@@ -46,7 +44,7 @@ Tamanhos consideram as entradas públicas completas em ES2020 minificado pelo es
 npm ci
 npx playwright install chromium firefox webkit
 npm run build
-npm run bench
+npm run bench:primary
 npm run test:pack
 npm run docs:build
 ```

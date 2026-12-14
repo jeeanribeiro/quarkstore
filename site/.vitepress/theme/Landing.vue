@@ -1,5 +1,5 @@
 <script setup>
-import { useData } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 import { ref, computed } from 'vue'
 import Orbit from './Orbit.vue'
 import sizes from '../../data/sizes.json'
@@ -7,7 +7,7 @@ const { lang } = useData(),
   pt = computed(() => lang.value === 'pt-BR')
 const t = (en, br) => (pt.value ? br : en)
 const copied = ref(false),
-  prefix = computed(() => (pt.value ? '/pt/' : '/'))
+  prefix = computed(() => withBase(pt.value ? '/pt/' : '/'))
 const install = 'npm install ./quarkstore-idb-1.0.0-rc.4.tgz'
 async function copy() {
   try {
@@ -60,7 +60,7 @@ async function copy() {
               </svg>
             </button>
           </div>
-          <a class="download" href="/quarkstore-idb-1.0.0-rc.4.tgz" download
+          <a class="download" :href="withBase('/quarkstore-idb-1.0.0-rc.4.tgz')" download
             >{{ t('Download the package first', 'Baixe o pacote antes de instalar') }} ↘</a
           >
         </div>

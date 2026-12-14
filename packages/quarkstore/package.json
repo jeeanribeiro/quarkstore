@@ -3,6 +3,15 @@
   "version": "1.0.0-rc.4",
   "description": "Typed IndexedDB storage with optional microtask batching, localForage compatibility and bounded caches.",
   "license": "MIT",
+  "homepage": "https://jeeanribeiro.github.io/quarkstore/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jeeanribeiro/quarkstore.git",
+    "directory": "packages/quarkstore"
+  },
+  "bugs": {
+    "url": "https://github.com/jeeanribeiro/quarkstore/issues"
+  },
   "keywords": [
     "indexeddb",
     "localforage",
@@ -52,6 +61,8 @@
     "CHANGELOG.md"
   ],
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "tag": "next",
+    "registry": "https://registry.npmjs.org/"
   }
 }

@@ -19,6 +19,9 @@
     "docs:build": "node lab/report.mjs && vitepress build site",
     "docs:preview": "vitepress preview site",
     "bench": "node scripts/bench.mjs",
+    "bench:primary": "node scripts/bench.mjs --primary && node scripts/report.mjs --primary",
+    "bench:archive": "node scripts/report.mjs --archive",
+    "release:check": "npm run verify && npm publish ./artifacts/quarkstore-idb-1.0.0-rc.4.tgz --dry-run --tag next --access public --ignore-scripts --registry=https://registry.npmjs.org/",
     "lab:build": "node lab/build.mjs && node lab/test.mjs",
     "lab:codecs": "node lab/run.mjs",
     "lab:engine": "node lab/compare.mjs",
@@ -32,11 +35,16 @@
     "lab": "npm run build && npm run lab:build && npm run lab:codecs && npm run lab:engine && npm run lab:fresh && npm run lab:probes && npm run lab:report",
     "verify": "npm run check && npm run build && npm run coverage && npm run test:pack && npm run docs:build && npm run test:web"
   },
+  "overrides": {
+    "vitepress": {
+      "vite": "6.4.6"
+    }
+  },
   "devDependencies": {
     "@fontsource-variable/manrope": "5.3.2",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@playwright/test": "1.62.1",
-    "@vitest/coverage-v8": "4.0.18",
+    "@vitest/coverage-v8": "4.1.12",
     "@types/node": "^22.15.0",
     "dexie": "4.4.7",
     "esbuild": "0.28.2",
@@ -47,9 +55,9 @@
     "localforage-setitems": "1.4.0",
     "prettier": "3.10.2",
     "typescript": "5.9.3",
-    "vite": "^6.4.1",
+    "vite": "6.4.6",
     "vitepress": "1.6.4",
-    "vitest": "4.0.18",
+    "vitest": "4.1.12",
     "vue": "3.5.47"
   }
 }

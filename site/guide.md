@@ -1,10 +1,14 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # Get started
 
 QuarkStore stores structured-clone values under string keys in a browser's IndexedDB. Each stored value keeps its native representation. Use it for drafts, settings and offline application state.
 
 ## Install the release candidate
 
-<a href="/quarkstore-idb-1.0.0-rc.4.tgz" download>Download the npm package</a> and place it in the application directory. The release candidate is distributed locally.
+<a :href="withBase('/quarkstore-idb-1.0.0-rc.4.tgz')" download>Download the npm package</a> and place it in your application directory. Compare its <a :href="withBase('/quarkstore-idb-1.0.0-rc.4.tgz.sha256')" download>SHA-256 digest</a> before installing. This candidate is distributed directly pending npm publication.
 
 ```sh
 npm install ./quarkstore-idb-1.0.0-rc.4.tgz

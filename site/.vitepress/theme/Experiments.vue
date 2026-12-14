@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useData } from 'vitepress'
+import { useData, withBase } from 'vitepress'
 const { lang } = useData()
 const t = (a, b) => (lang.value === 'pt-BR' ? b : a)
 const names = {
@@ -40,7 +40,7 @@ const bytes = (n) =>
         : n + ' B'
 onMounted(async () => {
   try {
-    const response = await fetch('/lab/summary.json')
+    const response = await fetch(withBase('/lab/summary.json'))
     if (!response.ok) throw Error('HTTP ' + response.status)
     state.value = await response.json()
   } catch (e) {
@@ -217,8 +217,8 @@ onMounted(async () => {
           </table>
         </div>
         <p>
-          <a :href="'/lab/engine-' + engine + '.json'" download>IndexedDB JSON ↘</a> ·
-          <a :href="'/lab/codecs-' + engine + '.json'" download>Wasm JSON ↘</a>
+          <a :href="withBase('/lab/engine-' + engine + '.json')" download>IndexedDB JSON ↘</a> ·
+          <a :href="withBase('/lab/codecs-' + engine + '.json')" download>Wasm JSON ↘</a>
         </p>
       </template>
     </div>

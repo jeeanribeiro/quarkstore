@@ -1,10 +1,14 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # Performance lab
 
 Compare three releases of the storage engine on identical synthetic data. The second section shows the compression and serialization experiments from RC2. No WebAssembly is included in the npm package.
 
 <Experiments/>
 
-<a href="/lab/engine.csv" download>Reused database · CSV ↘</a> · <a href="/lab/fresh.csv" download>Fresh database · CSV ↘</a> · <a href="/lab/codecs.csv" download>Codecs and memory · CSV ↘</a>
+<a :href="withBase('/lab/engine.csv')" download>Reused database · CSV ↘</a> · <a :href="withBase('/lab/fresh.csv')" download>Fresh database · CSV ↘</a> · <a :href="withBase('/lab/codecs.csv')" download>Codecs and memory · CSV ↘</a>
 
 ## Storage behavior
 

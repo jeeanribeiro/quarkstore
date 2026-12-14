@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdtempSync, writeFileSync, copyFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -10,6 +11,11 @@ mkdirSync('artifacts', { recursive: true })
 npm(['pack', './packages/quarkstore', '--pack-destination', 'artifacts', '--silent'])
 const archive = pkg.name + '-' + pkg.version + '.tgz'
 copyFileSync('artifacts/' + archive, 'site/public/' + archive)
+const digest = createHash('sha256')
+  .update(readFileSync('artifacts/' + archive))
+  .digest('hex')
+writeFileSync('site/public/' + archive + '.sha256', digest + '  ' + archive + '\n')
+console.log('SHA-256', digest)
 writeFileSync(join(temp, 'package.json'), '{"private":true,"type":"module"}')
 npm(
   [

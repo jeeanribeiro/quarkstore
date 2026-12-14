@@ -6,9 +6,11 @@ import Landing from './Landing.vue'
 import Lab from './Lab.vue'
 import Migration from './Migration.vue'
 import Results from './Results.vue'
+import Experiments from './Experiments.vue'
 export default {
   ...DefaultTheme,
   enhanceApp({ app }) {
-    for (const [name, c] of Object.entries({ Landing, Lab, Migration, Results })) app.component(name, c)
+    for (const [name, c] of Object.entries({ Landing, Lab, Migration, Results, Experiments }))
+      app.component(name, c)
   },
 }

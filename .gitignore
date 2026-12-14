@@ -14,3 +14,8 @@ packages/quarkstore/LICENSE
 packages/quarkstore/CHANGELOG.md
 *.log
 .DS_Store
+
+lab/rust/target/
+lab/dist/
+artifacts/
+site/public/lab/

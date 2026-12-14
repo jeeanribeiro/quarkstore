@@ -1,0 +1,376 @@
+{
+  "date": "2026-12-14T01:34:53.074Z",
+  "version": "153.0",
+  "medians": {
+    "1-sample": 12,
+    "1-count": 12,
+    "1-points": 99,
+    "1-bounded": 12,
+    "2-sample": 69,
+    "2-count": 71,
+    "2-points": 69,
+    "2-bounded": 70
+  },
+  "data": [
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 11
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 10
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 113
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 12
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 16
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 108
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 13
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 16
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 99
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 13
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 12
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 10
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 12
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 12
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 11
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 100
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 14
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 13
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 123
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 13
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 15
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 89
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 10
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 12
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 95
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 12
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 13
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 13
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 13
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 13
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 10
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 93
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 9
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 12
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 85
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 7
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 77
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 77
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 82
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 92
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 88
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 88
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 98
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 90
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 97
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 95
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 89
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 89
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 92
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 89
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 82
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 84
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 69
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 71
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 67
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 70
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 67
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 65
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 68
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 66
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 65
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 66
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 69
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 68
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 67
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 65
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 67
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 69
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 64
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 64
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 66
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 67
+    }
+  ]
+}

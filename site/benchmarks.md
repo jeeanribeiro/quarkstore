@@ -1,12 +1,14 @@
 # Benchmarks
 
+See [RC1 vs RC2 and Rust/Wasm experiments](./lab). The live test below runs RC2. The archived timing matrix was collected with RC1 and the size table follows the current build.
+
 Compare wall time in milliseconds. Lower is better. The default keeps independent commits. Auto groups adjacent calls atomically. Many uses one explicit batch. Compare methods with the same failure semantics before drawing conclusions.
 
 ## Run locally
 
 <Lab :start="3"/>
 
-## Recorded measurements
+## Recorded measurements · RC1
 
 W = write, R = read. Each percentile is the nearest rank across full runs, not per record. Limited samples make p95 sensitive to outliers. A ratio above 1 favors QuarkStore auto. Timer resolution varies by engine.
 

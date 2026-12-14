@@ -15,10 +15,16 @@
     "coverage": "vitest run --coverage",
     "test:web": "playwright test",
     "test:pack": "node scripts/pack.mjs",
-    "docs:dev": "vitepress dev site",
-    "docs:build": "vitepress build site",
+    "docs:dev": "node lab/report.mjs && vitepress dev site",
+    "docs:build": "node lab/report.mjs && vitepress build site",
     "docs:preview": "vitepress preview site",
     "bench": "node scripts/bench.mjs",
+    "lab:build": "node lab/build.mjs && node lab/test.mjs",
+    "lab:codecs": "node lab/run.mjs",
+    "lab:engine": "node lab/compare.mjs",
+    "lab:probes": "node lab/probes.mjs",
+    "lab:report": "node lab/report.mjs",
+    "lab": "npm run build && npm run lab:build && npm run lab:codecs && npm run lab:engine && npm run lab:probes && npm run lab:report",
     "verify": "npm run check && npm run build && npm run coverage && npm run test:pack && npm run docs:build && npm run test:web"
   },
   "devDependencies": {

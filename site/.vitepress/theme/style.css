@@ -170,13 +170,13 @@
   font-size: 20px;
   line-height: 1;
 }
-.main,
+.action.main,
 .lab .buttons .primary {
   background: var(--primary);
   color: #07291f;
   border: 1px solid #4cdbb5;
 }
-.alt,
+.action.alt,
 .lab .buttons button,
 .lab .buttons a {
   background: var(--panel);
@@ -189,7 +189,7 @@
   transform: translateY(-1px);
   border-color: var(--accent);
 }
-.main:hover,
+.action.main:hover,
 .lab .buttons .primary:hover {
   background: #84f6d8;
 }
@@ -488,6 +488,14 @@
 }
 .scroll {
   overflow: auto;
+}
+.lab .scroll table.data {
+  display: table;
+  width: 100%;
+  margin-block: 8px;
+}
+.lab .scroll table.data td {
+  font-variant-numeric: tabular-nums;
 }
 .data {
   border-collapse: collapse;

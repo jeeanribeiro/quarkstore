@@ -18,6 +18,9 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run verify
+      - run: rustup target add wasm32-unknown-unknown
+      - run: npm run lab:build
+      - run: npm run lab:codecs -- --quick chromium
       - run: npm run bench -- --quick
       - uses: actions/upload-artifact@v4
         with:

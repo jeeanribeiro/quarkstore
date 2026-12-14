@@ -1,8 +1,8 @@
 # QuarkStore
 
-Small, typed key-value storage on IndexedDB. Zero runtime dependencies. MIT. Release candidate **1.0.0-rc.1**.
+Small, typed key-value storage on IndexedDB. Zero runtime dependencies. MIT. Release candidate **1.0.0-rc.2**.
 
-Download the tarball, then run `npm install ./quarkstore-idb-1.0.0-rc.1.tgz` in your application. Requires a browser or worker with IndexedDB. Importing from an SSR process is safe. Open the database on the client.
+Download the tarball, then run `npm install ./quarkstore-idb-1.0.0-rc.2.tgz` in your application. Requires a browser or worker with IndexedDB. Importing from an SSR process is safe. Open the database on the client.
 
 ```ts
 import { createStore } from 'quarkstore-idb'
@@ -39,6 +39,8 @@ db.close()
 This is in-place access to the same origin and store. `existingOnly` blocks creation, not writes. Do not use `clear` or `dropInstance` as migration steps. Missing keys read as null in compat and undefined in core. Only the cache uses expiration or eviction. Keep the database prefix `quarkstore-cache:` reserved.
 
 ### Source checkout
+
+The repository includes a reproducible performance lab in `lab/README.md`. Large lists of distinct keys use a bounded range check before a bulk read. If other keys share the range, the query uses individual reads after that check. Independent writes can start committing earlier. The storage format and public API remain unchanged.
 
 Use Node 22.12+ and npm. Run `npm ci`, `npx playwright install chromium firefox webkit`, `npm run verify`, then `node scripts/serve.mjs`. Open http://127.0.0.1:4173/ for English or http://127.0.0.1:4173/pt/ para português. The local site includes API reference, interactive migration checks, examples and measured results.
 

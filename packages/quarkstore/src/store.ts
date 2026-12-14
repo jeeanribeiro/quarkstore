@@ -1,4 +1,4 @@
-import { engine } from './engine.js'
+import { engine, readBatch, valid, written as done } from './engine.js'
 export type Key<S> = Extract<keyof S, string>
 export type Pair<S> = { [K in Key<S>]: readonly [K, S[K]] }[Key<S>]
 export type Change = { type: 'set' | 'delete' | 'clear'; keys: string[] }
@@ -18,10 +18,6 @@ export interface Store<S extends object = Schema> {
   update<K extends Key<S>>(key: K, fn: (value: S[K] | undefined) => S[K]): Promise<S[K]>
   close(): void
 }
-function valid(k: string) {
-  if (typeof k !== 'string') throw new TypeError('Expected a string key')
-  return k
-}
 const ro = 'readonly',
   rw = 'readwrite'
 export function make<S extends object>(
@@ -29,14 +25,14 @@ export function make<S extends object>(
   notify?: (event: Change) => void,
 ): Store<S> {
   const run = e.submit
-  const call = <T>(type: Change['type'], keys: string[], promise: Promise<T>) =>
+  const call = <T>(type: Change['type'], keys: string[] | string, promise: Promise<T>) =>
     notify
       ? promise.then((v) => {
+          if (typeof keys === 'string') keys = [keys]
           if (keys.length || type === 'clear') notify({ type, keys })
           return v
         })
       : promise
-  const done = () => {}
   return {
     get: (key) =>
       run(
@@ -46,11 +42,13 @@ export function make<S extends object>(
           return () => r.result
         },
         true,
+        undefined,
+        key,
       ),
     set: (key, value) =>
       call(
         'set',
-        [key],
+        key,
         run<void>(
           rw,
           (s) => {
@@ -63,7 +61,7 @@ export function make<S extends object>(
     delete: (key) =>
       call(
         'delete',
-        [key],
+        key,
         run<void>(
           rw,
           (s) => {
@@ -112,16 +110,13 @@ export function make<S extends object>(
       }),
     getMany: (keys) => {
       const list = [...keys]
-      return run(ro, (s) => {
-        const requests = list.map((k) => s.get(valid(k)))
-        return () => requests.map((r) => r.result)
-      })
+      return run(ro, (s, fail) => readBatch(s, list, fail))
     },
     setMany: (entries) => {
       const pairs = entries.map(([k, v]) => [k, v] as const)
       return call(
         'set',
-        pairs.map((p) => p[0]),
+        notify ? pairs.map((p) => p[0]) : [],
         run<void>(rw, (s) => {
           for (const [k, v] of pairs) s.put(v, valid(k))
           return done
@@ -142,7 +137,7 @@ export function make<S extends object>(
     update: (key, fn) =>
       call(
         'set',
-        [key],
+        key,
         run(rw, (s, fail) => {
           const read = s.get(valid(key))
           let value: unknown

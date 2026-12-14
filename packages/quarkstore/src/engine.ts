@@ -11,6 +11,7 @@ const pool = new Map<string, Slot>()
 type Action = (store: IDBObjectStore, fail: (error: unknown) => void) => () => unknown
 type Prepare = (db: DB) => Promise<void>
 type Job = {
+  readKey?: string
   prepare?: Prepare
   action: Action
   resolve: (v: any) => void
@@ -72,6 +73,58 @@ async function ensure(slot: Slot, o: Settings) {
   throw new Error('Concurrent schema changes')
 }
 
+// The same sentinel is returned only by writes that will enqueue no more requests.
+export const written = () => {}
+export const scanThreshold = 32
+export function valid(k: string) {
+  if (typeof k !== 'string') throw new TypeError('Expected a string key')
+  return k
+}
+
+// Inspect a bounded list of keys before fetching any values. Never clone an
+// unrelated value, even if the store contains a mixture of large objects.
+export function readBatch(s: IDBObjectStore, keys: string[], fail: (e: unknown) => void) {
+  const n = keys.length
+  function points() {
+    const requests = keys.map((k) => s.get(valid(k)))
+    return () => requests.map((r) => r.result)
+  }
+  if (n < scanThreshold) return points()
+  const positions = new Map<string, number>()
+  let min = keys[0],
+    max = min
+  for (let i = 0; i < n; i++) {
+    const k = valid(keys[i])
+    // Separate requests retain independent structured clones for duplicates.
+    if (positions.has(k)) return points()
+    positions.set(k, i)
+    if (k < min) min = k
+    if (k > max) max = k
+  }
+  const range = IDBKeyRange.bound(min, max)
+  const probe = s.getAllKeys(range, n + 1)
+  let result: () => unknown[]
+  probe.onsuccess = () => {
+    try {
+      const found = probe.result as string[]
+      if (found.length > n || found.some((k) => !positions.has(k))) {
+        result = points()
+        return
+      }
+      const values = s.getAll(range, n)
+      result = () => {
+        const ordered = new Array(n).fill(undefined)
+        const rows = values.result
+        for (let i = 0; i < rows.length; i++) ordered[positions.get(found[i])!] = rows[i]
+        return ordered
+      }
+    } catch (error) {
+      fail(error)
+    }
+  }
+  return () => result()
+}
+
 function issue(db: DB, storeName: string, { jobs, mode }: Group) {
   let tx: IDBTransaction | undefined, failure: unknown
   const reject = (e: unknown) => {
@@ -86,6 +139,39 @@ function issue(db: DB, storeName: string, { jobs, mode }: Group) {
     tx = db.transaction(storeName, mode)
     tx.onabort = () => reject(failure ?? tx?.error ?? new DOMException('Aborted', 'AbortError'))
     const store = tx.objectStore(storeName)
+    if (jobs.length === 1) {
+      const job = jobs[0]
+      const result = job.action(store, fail)
+      tx.oncomplete = () => {
+        try {
+          job.resolve(result())
+        } catch (e) {
+          job.reject(e)
+        }
+      }
+      if (result === written) tx.commit?.()
+      return
+    }
+    if (
+      mode === 'readonly' &&
+      jobs.length >= scanThreshold &&
+      jobs.every((job) => typeof job.readKey === 'string')
+    ) {
+      const read = readBatch(
+        store,
+        jobs.map((job) => job.readKey!),
+        fail,
+      )
+      tx.oncomplete = () => {
+        try {
+          const values = read()
+          jobs.forEach((job, i) => job.resolve(values[i]))
+        } catch (error) {
+          reject(error)
+        }
+      }
+      return
+    }
     const results = jobs.map((job) => job.action(store, fail))
     tx.oncomplete = () => {
       jobs.forEach((job, i) => {
@@ -96,6 +182,7 @@ function issue(db: DB, storeName: string, { jobs, mode }: Group) {
         }
       })
     }
+    if (results.every((r) => r === written)) tx.commit?.()
   } catch (e) {
     fail(e)
   }
@@ -139,13 +226,19 @@ export function engine(input: Settings) {
         for (const g of work) for (const j of g.jobs) j.reject(error)
       })
   }
-  function submit<T>(mode: Mode, action: Action, atomic = false, prepare?: Prepare): Promise<T> {
+  function submit<T>(
+    mode: Mode,
+    action: Action,
+    atomic = false,
+    prepare?: Prepare,
+    readKey?: string,
+  ): Promise<T> {
     if (closed) return Promise.reject(new Error('Store closed'))
     return new Promise((resolve, reject) => {
       const ref = acquire()
       if (!groups.length || ref.last !== groups) enqueue(ref)
       const group = groups[groups.length - 1]
-      const job = { action, resolve, reject, prepare }
+      const job = { action, resolve, reject, prepare, readKey }
       if (atomic && o.batching === 'atomic' && group?.mode === mode) group.jobs.push(job)
       else groups.push({ mode, jobs: [job] })
       // Explicit batches and updates are barriers, even with auto-batching on.

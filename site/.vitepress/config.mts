@@ -6,10 +6,14 @@ function links(pt: boolean) {
   const migration = { text: pt ? 'Migração' : 'Migration', link: url + 'migration' }
   const examples = { text: pt ? 'Exemplos' : 'Examples', link: url + 'examples' }
   const perf = { text: 'Benchmarks', link: url + 'benchmarks' }
+  const lab = { text: pt ? 'Laboratório' : 'Lab', link: url + 'lab' }
   return {
-    nav: [{ text: pt ? 'Guia' : 'Guide', link: guide.link }, api, migration, perf],
+    nav: [{ text: pt ? 'Guia' : 'Guide', link: guide.link }, api, migration, perf, lab],
     sidebar: [
-      { text: pt ? 'Documentação' : 'Documentation', items: [guide, api, migration, examples, perf] },
+      {
+        text: pt ? 'Documentação' : 'Documentation',
+        items: [guide, api, migration, examples, perf, lab],
+      },
     ],
     outline: { label: pt ? 'Nesta página' : 'On this page', level: [2, 3] as [number, number] },
     docFooter: pt ? { prev: 'Anterior', next: 'Próximo' } : undefined,
@@ -36,7 +40,7 @@ export default defineConfig({
   themeConfig: {
     logo: '/mark.svg',
     footer: {
-      message: 'QuarkStore · MIT · 1.0.0-rc.1 · <a href="/third-party.txt">Licenses</a>',
+      message: 'QuarkStore · MIT · 1.0.0-rc.2 · <a href="/third-party.txt">Licenses</a>',
       copyright: '© 2026 QuarkStore contributors',
     },
   },

@@ -20,6 +20,36 @@ async function openPage(page: Page) {
     await page.addScriptTag({ path: resolve('packages/quarkstore/dist/quarkstore' + s + '.global.js') })
 }
 test.beforeEach(async ({ page }) => openPage(page))
+test('bulk reads preserve ordering, holes, clone identity, sparse keys and transaction boundaries', async ({
+  page,
+}) => {
+  const result = await page.evaluate(async () => {
+    const db = QuarkStore.createStore({ batching: 'atomic' })
+    const keys = Array.from({ length: 70 }, (_, i) => 'k' + i)
+    await db.setMany(keys.map((k, i) => [k, { i }]))
+    const shuffled = ['zzz', ...keys].reverse()
+    const read = await db.getMany(shuffled)
+    const duplicates = await db.getMany([...keys, keys[0]])
+    const before = Promise.all(keys.map((k) => db.get(k)))
+    const write = db.set('k0', { i: 100 })
+    const after = Promise.all(keys.map((k) => db.get(k)))
+    const sparse = await db.getMany(keys.filter((_, i) => i % 2 === 1))
+    const [old, _, fresh] = await Promise.all([before, write, after])
+    db.close()
+    return {
+      reversed: read.map((v) => (v as { i: number } | undefined)?.i),
+      different: duplicates[0] !== duplicates.at(-1),
+      old: old[0],
+      fresh: fresh[0],
+      sparse,
+    }
+  })
+  expect(result.reversed).toEqual([...Array.from({ length: 70 }, (_, i) => 69 - i), undefined])
+  expect(result.different).toBe(true)
+  expect(result.old).toEqual({ i: 0 })
+  expect(result.fresh).toEqual({ i: 100 })
+  expect(result.sparse).toEqual(Array.from({ length: 35 }, (_, i) => ({ i: i * 2 + 1 })))
+})
 test('global builds, default isolation, ordering, grouped failure, atomic update', async ({ page }) => {
   const result = await page.evaluate(async () => {
     const db = QuarkStore.createStore(),

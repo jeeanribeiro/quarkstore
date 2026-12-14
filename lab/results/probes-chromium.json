@@ -1,0 +1,376 @@
+{
+  "date": "2026-12-14T01:34:45.058Z",
+  "version": "151.0.7922.34",
+  "medians": {
+    "1-sample": 8.799999982118607,
+    "1-count": 9.400000005960464,
+    "1-points": 24,
+    "1-bounded": 8.5,
+    "2-sample": 25.80000001192093,
+    "2-count": 24.399999976158142,
+    "2-points": 23.30000001192093,
+    "2-bounded": 26.69999998807907
+  },
+  "data": [
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 8.599999994039536
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 9.200000017881393
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 24.399999976158142
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 8.100000023841858
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 9.400000005960464
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 24
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 8.599999994039536
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 10.400000005960464
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 22.099999994039536
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 8
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 8.800000011920929
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 8.599999994039536
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 8.300000011920929
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 8.400000005960464
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 9.099999994039536
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 22.900000005960464
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 9.100000023841858
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 10.099999994039536
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 25.19999998807907
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 10.700000017881393
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 16.200000017881393
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 27.900000005960464
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 11
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 8.5
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 22.19999998807907
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 9
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 8.799999982118607
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 10.800000011920929
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 8.299999982118607
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 11
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 21.099999994039536
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 26
+    },
+    {
+      "stride": 1,
+      "mode": "sample",
+      "ms": 8.5
+    },
+    {
+      "stride": 1,
+      "mode": "count",
+      "ms": 9.100000023841858
+    },
+    {
+      "stride": 1,
+      "mode": "points",
+      "ms": 22.099999994039536
+    },
+    {
+      "stride": 1,
+      "mode": "bounded",
+      "ms": 8.5
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 19.80000001192093
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 22.299999982118607
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 26
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 23.5
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 23.299999982118607
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 20.30000001192093
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 23.599999994039536
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 24.799999982118607
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 21.400000005960464
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 26.69999998807907
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 26.900000005960464
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 24.80000001192093
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 20.799999982118607
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 23.5
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 24.399999976158142
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 21.700000017881393
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 23.5
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 23.299999982118607
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 21.599999994039536
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 24.19999998807907
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 23.5
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 23.30000001192093
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 29.700000017881393
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 29.400000005960464
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 27.799999982118607
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 36.099999994039536
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 32
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 28.900000005960464
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 29.899999976158142
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 25.80000001192093
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 27.80000001192093
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 28.799999982118607
+    },
+    {
+      "stride": 2,
+      "mode": "sample",
+      "ms": 26.099999994039536
+    },
+    {
+      "stride": 2,
+      "mode": "count",
+      "ms": 29.099999994039536
+    },
+    {
+      "stride": 2,
+      "mode": "points",
+      "ms": 26
+    },
+    {
+      "stride": 2,
+      "mode": "bounded",
+      "ms": 31.599999994039536
+    }
+  ]
+}

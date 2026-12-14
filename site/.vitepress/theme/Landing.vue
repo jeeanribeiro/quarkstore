@@ -8,7 +8,7 @@ const { lang } = useData(),
 const t = (en, br) => (pt.value ? br : en)
 const copied = ref(false),
   prefix = computed(() => (pt.value ? '/pt/' : '/'))
-const install = 'npm install ./quarkstore-idb-1.0.0-rc.1.tgz'
+const install = 'npm install ./quarkstore-idb-1.0.0-rc.2.tgz'
 async function copy() {
   try {
     await navigator.clipboard.writeText(install)
@@ -24,7 +24,7 @@ async function copy() {
     <div class="space">
       <section class="hero wrap">
         <div class="lead">
-          <span class="chip"><i></i>v1.0.0-rc.1 <b> / </b> RELEASE CANDIDATE</span>
+          <span class="chip"><i></i>v1.0.0-rc.2 <b> / </b> RELEASE CANDIDATE</span>
           <h1>Quark<span>Store</span></h1>
           <h2>{{ t('Tiny footprint. Atomic batches.', 'Núcleo leve. Lotes atômicos.') }}</h2>
           <p>
@@ -60,7 +60,7 @@ async function copy() {
               </svg>
             </button>
           </div>
-          <a class="download" href="/quarkstore-idb-1.0.0-rc.1.tgz" download
+          <a class="download" href="/quarkstore-idb-1.0.0-rc.2.tgz" download
             >{{ t('Download the package first', 'Baixe o pacote antes de instalar') }} ↘</a
           >
         </div>

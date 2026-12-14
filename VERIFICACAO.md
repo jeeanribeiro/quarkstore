@@ -1,52 +1,73 @@
-# QuarkStore 1.0.0-rc.1
+# QuarkStore 1.0.0-rc.2
 
-Verificação local em 13 de dezembro de 2026. O pacote está disponível para teste local. Esta versão não foi publicada no npm.
+Verificação local de 13/12/2026 em Windows x64. [Abrir o laboratório local](http://127.0.0.1:4173/pt/lab.html) · [Metodologia e reprodução](lab/README.md) · [Histórico da RC1](VERIFICACAO-RC1.md)
 
-## Como usar
+## Decisão
 
-- Para abrir o site pronto, execute `node scripts/serve.mjs` na raiz deste projeto e acesse [o guia local em português](http://127.0.0.1:4173/pt/).
-- Para instalar no aplicativo, copie [o pacote](site/public/quarkstore-idb-1.0.0-rc.1.tgz) para a pasta do aplicativo e execute `npm install ./quarkstore-idb-1.0.0-rc.1.tgz`.
-- Para compilar e testar novamente, consulte [README](README.md) e [CONTRIBUTING](CONTRIBUTING.md).
+Mantivemos a API e o formato nativo dos dados. A RC2 lê conjuntos densos de chaves em bloco e inicia a confirmação de gravações síncronas assim que possível. Cada gravação independente conserva sua transação. O agrupamento atômico continua opcional. Os módulos Wasm são experimentais e ficam em `lab`, fora do pacote npm.
 
-## Verificação
+### Testes e custo do pacote
 
-| Critério | Resultado |
-| --- | --- |
-| TypeScript estrito, build e site | Aprovados |
-| Lógica com Vitest e fake-indexeddb | 17 de 17 |
-| Cobertura de linhas e ramificações | 99.27% e 96.15% |
-| Playwright em Chromium, Firefox e WebKit | 24 de 24, oito por navegador |
-| Pacote instalado em consumidor isolado | ESM, CommonJS e TypeScript |
-| Dependências de execução | Zero |
-| Núcleo minificado com gzip | 1867 bytes |
-| Núcleo com compatibilidade e gzip | 3134 bytes |
-| localForage 1.10.0 completo com gzip | 9794 bytes |
-| idb-keyval completo com gzip | 813 bytes |
+- 22 testes locais com Vitest e fake-indexeddb e 30 testes em navegadores com Playwright passaram. Cobertura de linhas de 98,92% e de ramificações de 96,51%.
+- Instalação do pacote em consumidor isolado e verificação ESM, CommonJS e TypeScript. O site foi compilado em português e inglês e conferido nas 30 combinações de dados, tamanho e motor.
+- Núcleo minificado com gzip de 2.240 bytes, aumento de 373 bytes sobre a RC1. Núcleo mais compatibilidade com 3.498 bytes. Zero dependências de execução.
+- Módulos Rust/Wasm verificados com buffers reutilizados, entradas truncadas, comprimentos incorretos, texto Unicode e cargas grandes. Dados do experimento não são um formato persistente suportado.
 
-Os testes incluem leitura e escrita cruzadas com o localForage 1.10.0, blobs, concorrência em duas abas, reversão de lotes, cota simulada, notificações e padrões de acesso inspirados em aplicações reais. Os projetos consumidores externos completos não foram executados.
+## Desempenho do núcleo
 
-## Mediana de 1.000 gravações concorrentes
+Medianas em ms por rodada. Cada célula mostra RC1 → RC2. O teste alternou as implementações no mesmo banco e conferiu os valores recuperados. A RC1 foi compilada a partir do commit `a7ce3f3`. A máquina era compartilhada, então tempos absolutos de execuções diferentes não devem ser combinados.
 
-Tempos em ms para textos de 512 caracteres ASCII. LF é o localForage padrão. Auto usa agrupamento atômico opcional e Many usa um lote explícito. Cada item gravado no modo padrão tem sua própria transação. A coluna LF/auto mede a razão de tempo entre garantias de falha diferentes. Na coluna Many/idb-keyval um número menor é melhor.
+| Operação | Chromium · 1.000 | Firefox · 1.000 | WebKit Windows · 100 |
+| --- | ---: | ---: | ---: |
+| getMany, faixa densa | 26,1 → 10,6 | 101 → 14 | 1.520 → 15 |
+| get com agrupamento | 24,2 → 9,5 | 105 → 29 | 1.519 → 16 |
+| getMany, chaves intercaladas | 23,4 → 26,8 | 76 → 77 | 1.518 → 1.521 |
+| setMany | 207 → 213,2 | 82 → 84 | 1.522 → 1.520 |
+| set com agrupamento | 462,4 → 429,5 | 94 → 94 | 1.501 → 1.502 |
+| set independente | 1.289,2 → 1.195,6 | 328 → 204 | 1.529 → 63 |
+| localForage independente | 1.249,4 | 401 | 1.527 |
 
-| Motor | Rodadas | LF | Padrão | Auto | Many | idb-keyval | LF/auto | Many/idb-keyval |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Chromium 151.0.7922.34 | 15 | 452,50 | 461,20 | 122,70 | 128,70 | 189,40 | 3.69× | 0.68× |
-| Firefox 153.0 | 15 | 677,00 | 897,00 | 138,00 | 133,00 | 109,00 | 4.91× | 1.22× |
-| WebKit 26.5 | 3 | 17784,00 | 20106,00 | 15468,00 | 15359,00 | 15349,00 | 1.15× | 1.00× |
+Chromium e Firefox tiveram duas rodadas de aquecimento e nove medidas. No WebKit para Windows foram uma e três, respectivamente. Os tempos excepcionalmente altos da RC1 nesse ambiente justificam repetir o teste no Safari real antes de generalizar.
 
-O modo padrão levou mais tempo que o localForage nos três motores para essa carga. Ele mantém o isolamento de falhas. Ative o agrupamento somente quando for aceitável que um item inválido cancele as demais gravações do grupo. O modo automático superou a meta no Chromium e no Firefox, mas ficou abaixo dela no WebKit para Windows.
+A partir de 32 chaves distintas, a RC2 examina até N + 1 chaves antes de ler os valores em bloco. Se uma chave alheia aparece no intervalo, o custo dessa consulta é somado ao das leituras pontuais. Esse é o motivo da regressão no caso esparso. Avaliamos uma contagem prévia e uma amostra de oito chaves. A contagem reduziu a mediana esparsa de 26,7 para 24,4 ms no teste isolado do Chromium, mas aumentou a densa de 8,5 para 9,4 ms e piorou a esparsa no Firefox. Mantivemos a estratégia limitada, que evita buscar valores não solicitados e dispensa uma contagem de toda a faixa.
 
-A meta é LF/auto de pelo menos 3× e Many/idb-keyval de até 1,25× em cada motor, com pelo menos 15 rodadas medidas depois de dois aquecimentos. O WebKit usa uma amostra exploratória menor no Windows e não cumpre o requisito de amostragem. Nenhum valor representa promessa de ganho em outros dispositivos ou com outros dados.
+Resultados brutos do núcleo em [Chromium](lab/results/engine-chromium.json), [Firefox](lab/results/engine-firefox.json) e [WebKit](lab/results/engine-webkit.json). Experimento de seleção em [Chromium](lab/results/probes-chromium.json) e [Firefox](lab/results/probes-firefox.json).
 
-O perfil de 10.000 registros compara dez lotes de 1.000 em Chromium e Firefox. A tentativa de 10.000 transações independentes no Chromium foi interrompida por duração excessiva. As rodadas foram executadas em uma máquina compartilhada com outras tarefas, em diferentes momentos do desenvolvimento da candidata. Os resultados devem ser reproduzidos em hardware ocioso antes de promover a versão.
+## Rust e WebAssembly
 
-[CSV com p50 e p95](site/public/results.csv) · [Chromium](site/public/chromium.json) · [Firefox](site/public/firefox.json) · [WebKit](site/public/webkit.json)
+750 ciclos medidos com verificação de conteúdo. Catálogo JSON sintético e bytes pseudoaleatórios, com 1 kB, 10 kB, 100 kB, 1 MB e 10 MB decimais. Um aquecimento por formato e cinco medições por combinação. Cada tempo inclui a conversão inicial, eventuais cópias e compressão, gravação até a confirmação, leitura e reconstrução do valor. As medições de inicialização são separadas.
 
-## Antes da versão estável
+### Catálogo de 10 MB
 
-Validar Safari no macOS, iPhone e Android físicos, cota real de armazenamento, retomada após suspensão e restauração a partir de backup. Reexecutar o perfil completo de desempenho e revisar os critérios em CONTRIBUTING. O módulo de migração atende ao driver IndexedDB. Aplicações que usam WebSQL, localStorage ou plugins precisam de uma etapa própria de exportação e importação.
+| Método | Bytes entregues em vetor no Chromium | Chromium (ms) | Firefox (ms) | WebKit (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Objeto nativo | tamanho físico desconhecido | 80,6 | 292 | 145 |
+| JSON UTF-8 | 10.000.000 | 128,7 | 202 | 98 |
+| LZ4 | 2.407.521 | 132,9 | 279 | 112 |
+| Zstandard nível 1 | 1.430.336 | 137,6 | 420 | 154 |
+| MessagePack via JSON | 8.377.215 | 287,2 | 1.286 | 346 |
+| Gzip do navegador | 1.194.543 | 263,8 | 285 | 178 |
 
-SHA-256 do pacote
+O LZ4 reduziu o vetor em 75,9% e o Zstandard em 85,7% frente ao JSON UTF-8. Nenhum módulo Wasm teve o menor tempo total desse catálogo nos três motores. O objeto nativo foi mais rápido no Chromium. JSON UTF-8 ganhou nos outros dois. Para o binário de 10 MB, todos os métodos de compressão aumentaram o tamanho e o tempo total nos três motores. Uma política automática de compressão teria custos reais para aplicações que já guardam imagens ou outros arquivos compactados.
 
-`c76182b90ad6373ccac1452b7d9f802f614a13b7bfc55190b09f98b067ed7483`
+### Inicialização e memória
+
+| Módulo | Gzip | Memória linear após catálogo de 10 MB |
+| --- | ---: | ---: |
+| LZ4 | 10.353 B | 22,15 MB |
+| Zstandard | 134.514 B | 21,82 MB |
+| MessagePack | 65.763 B | 112,20 MB |
+
+O adaptador JS comum adiciona 415 bytes com gzip. O protótipo MessagePack converte por JSON nas duas pontas. Os tempos incluem essa escolha. A memória Wasm indica capacidade linear. O heap JS é amostrado no Chromium e sofre interferência da coleta de lixo. Essas medidas não devem ser somadas nem interpretadas como pico de memória do processo. Os dados de inicialização representam uma observação por módulo e motor, sem representar o tempo de download de uma rede real.
+
+Amostras completas com inicialização, tempos por fase, tamanhos e memória em [Chromium](lab/results/codecs-chromium.json), [Firefox](lab/results/codecs-firefox.json) e [WebKit](lab/results/codecs-webkit.json).
+
+## Uso local
+
+O arquivo ZIP inclui o site compilado. Execute `node scripts/serve.mjs` a partir da pasta extraída. Para usar o pacote, rode `npm install ./quarkstore-idb-1.0.0-rc.2.tgz` na pasta do seu aplicativo após copiar o arquivo para ela. Em um clone, siga o [README](README.md).
+
+SHA-256 do pacote entregue
+
+`d1b4b521995d425f3af5fd9446e7c49b7c0decf4ac8a813bc624d9d261d5f3b4`
+
+A RC2 não foi publicada no npm. A validação de Safari, Android e iOS físicos, pressão real de cota e desempenho em máquina ociosa continua pendente para uma versão estável.

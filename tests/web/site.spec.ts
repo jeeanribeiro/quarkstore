@@ -5,7 +5,7 @@ test('the performance lab shows all three engines and switches between JSON and 
   await page.setViewportSize({ width: 375, height: 800 })
   await page.goto('/pt/lab.html')
   await expect(page.getByTestId('lab-core').locator('tbody tr')).toHaveCount(9)
-  await expect(page.getByTestId('lab-core').getByText('RC3', { exact: true })).toBeVisible()
+  await expect(page.getByTestId('lab-core').getByText('RC4', { exact: true })).toBeVisible()
   await expect(page.getByTestId('lab-core')).toContainText('setManyRepeated')
   await page.getByTestId('lab-database').selectOption({ index: 1 })
   await expect(page.getByTestId('lab-core')).toContainText('getOpaqueFirst')
@@ -76,7 +76,7 @@ test('responsive site, archived results and downloadable tarball', async ({ page
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
   await expect(page.locator('.bar').first()).toBeVisible()
-  const tar = await request.get('/quarkstore-idb-1.0.0-rc.3.tgz')
+  const tar = await request.get('/quarkstore-idb-1.0.0-rc.4.tgz')
   expect(tar.ok()).toBe(true)
   expect((await tar.body()).readUInt16BE()).toBe(0x1f8b)
 })

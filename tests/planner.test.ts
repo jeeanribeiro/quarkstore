@@ -15,6 +15,10 @@ test('strided requests skip the range probe on first use and preserve caller ord
     expect(await db.getMany(even)).toEqual(even)
     const reverse = [...even].reverse()
     expect(await Promise.all(reverse.map((k) => db.get(k)))).toEqual(reverse)
+    const suffixed = even.map((k) => k + '.json')
+    await db.setMany(suffixed.map((k) => [k, k]))
+    expect(await db.getMany(suffixed)).toEqual(suffixed)
+    await db.deleteMany(suffixed)
     expect(probe).not.toHaveBeenCalled()
     expect(bulk).not.toHaveBeenCalled()
     await expect(
@@ -33,7 +37,7 @@ test('a gap only changes query choice, expires and never caches a value or hides
   const options = fresh()
   const db = createStore(options),
     peer = createStore(options)
-  const keys = series.map((k) => k + '-x')
+  const keys = series.map((_, i) => 'letter-' + String.fromCharCode(0x400 + i))
   const gap = keys[3] + '!'
   await peer.setMany([...keys, gap].map((k) => [k, k]))
   const probe = vi.spyOn(IDBObjectStore.prototype, 'getAllKeys')

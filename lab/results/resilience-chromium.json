@@ -1,0 +1,74 @@
+{
+  "version": "1.0.0-rc.4",
+  "digest": "52470b23cf098e1180e2a8583ac57ade2630fe27ecba207dfc4e6afc1d23df10",
+  "engine": "chromium",
+  "browser": "151.0.7922.34",
+  "os": "win32",
+  "date": "2026-12-14T13:50:01.112Z",
+  "quota": {
+    "limitBytes": 1048576,
+    "attemptedBytes": 5242880,
+    "error": "QuotaExceededError",
+    "rollback": true,
+    "recovered": true
+  },
+  "device": {
+    "checks": [
+      "sparse",
+      "binary",
+      "rollback",
+      "isolation",
+      "counter",
+      "sync-close",
+      "reopen"
+    ],
+    "ms": 79
+  },
+  "interruption": {
+    "before": [
+      [
+        "after",
+        4
+      ],
+      [
+        "before",
+        2
+      ],
+      [
+        "middle",
+        {
+          "x": 3
+        }
+      ]
+    ],
+    "after": [
+      [
+        "after",
+        4
+      ],
+      [
+        "before",
+        2
+      ],
+      [
+        "middle",
+        {
+          "x": 3
+        }
+      ],
+      [
+        "recovery",
+        true
+      ]
+    ],
+    "rollback": true,
+    "worker": "new"
+  },
+  "concurrency": {
+    "tabs": 8,
+    "updates": 2048,
+    "otherKeys": 2048,
+    "aborted": 8,
+    "missing": 0
+  }
+}

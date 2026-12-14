@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc.4 · 2026-12-14
+
+- Fix a missed cross-tab notification when closing a synced store while a write is pending. The local handle closes immediately. Its channel drains accepted writes and releases on completion or rollback.
+- Recognize spaced sequence IDs with a common text suffix before probing a range. Reuse a known gap before constructing a key map when possible.
+- Snapshot batches into flat arrays. Bypass duplicate tracking for strictly increasing string keys. Preserve independent transactions, validation, atomic rollback and the original data format.
+- Add reproducible randomized workloads, quota and interruption tests, cross-tab contention checks and a temporary device test page.
+
 ## 1.0.0-rc.3 · 2026-12-14
 
 - Prefer direct gets for widely spaced sequence IDs and recurring sparse ranges. Keep one short-lived key hint per handle and always verify a range before fetching its values.

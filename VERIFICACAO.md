@@ -1,57 +1,63 @@
-# QuarkStore 1.0.0-rc.3
+# QuarkStore 1.0.0-rc.4
 
-Verificação de 14/12/2026 em Windows x64. [Laboratório local](http://127.0.0.1:4173/pt/lab.html) · [Reprodução](lab/README.md) · [RC2 e Rust/Wasm](VERIFICACAO-RC2.md) · [RC1](VERIFICACAO-RC1.md)
+Verificação em 14/12/2026. [Laboratório local](http://127.0.0.1:4173/pt/lab.html) · [Como reproduzir](lab/README.md) · [RC3](VERIFICACAO-RC3.md) · [RC2](VERIFICACAO-RC2.md)
 
-## O que mudou
+## Fechamento e sincronização
 
-- A API, o formato dos dados e a durabilidade padrão do navegador continuam iguais. Cada `set` independente abre sua própria transação. A promessa aguarda a confirmação.
-- A partir de 32 chaves, a leitura pode evitar a consulta adicional de chaves quando as extremidades sugerem IDs numéricos espaçados de largura fixa. Nas demais faixas, se a consulta encontrar uma chave alheia ao pedido, a instância pode guardar uma dessas chaves de até 128 caracteres. Até 31 consultas que ainda a excluam podem ir direto às leituras individuais. Para ler valores em bloco, a biblioteca sempre valida a faixa na transação atual. Uma mudança em outra aba pode afetar o custo da estratégia. Todos os valores são lidos do banco.
-- Em `setMany` e sequências atômicas formadas apenas por `set`, gravações posteriores na mesma chave podem substituir gravações de números, booleanos, null, undefined e textos de até 65.536 unidades UTF-16. Essa otimização exige chaves externas e ausência de índices secundários. Objetos e valores potencialmente inválidos ainda passam pela clonagem do IndexedDB. Os observadores continuam recebendo as chaves originais após a confirmação.
-- `deleteMany` elimina chaves repetidas. `update` e a gravação de Blob pela compatibilidade podem iniciar a confirmação assim que enviam a última operação.
-- Nos testes, 1.000 atualizações de 100 chaves com valores simples exigiram 100 chamadas a `put` no lote. A contagem se refere à API do IndexedDB. O navegador administra as escritas em disco.
+A RC3 fechava o BroadcastChannel antes de terminar uma gravação pendente. O valor podia estar confirmado no banco sem que outra aba recebesse o aviso. A RC4 desativa os ouvintes locais e recusa novos pedidos imediatamente. Mantém o canal de saída até as gravações já aceitas terminarem e envia avisos apenas das confirmadas. Uma operação rejeitada também libera o canal. O teste entre duas abas passou no Chromium, Firefox e WebKit.
 
-## Banco novo por rodada
+O conserto cobre `store.close()` com a página ativa. Ao encerrar uma aba, matar o processo ou desligar o aparelho, o navegador pode interromper o código. Aguarde a gravação antes de navegar e releia o banco ao retomar a aplicação. BroadcastChannel não fornece entrega garantida.
 
-Medianas de 15 rodadas em milissegundos, após dois aquecimentos. Cada célula mostra RC2 → RC3. Cada versão abre um contexto independente a cada rodada. A ordem alterna. São 1.000 operações por medição, com textos de 512 caracteres. As leituras selecionam metade dos 2.000 registros. Os cenários com repetição atualizam 100 chaves dez vezes cada.
+## Verificação de integridade
+
+| Ambiente | Verificações | Resultado |
+| --- | --- | --- |
+| [Modelo determinístico](lab/results/random.json) | Quatro sementes com 500 mil chamadas por semente, usando fake-indexeddb | 2 milhões de chamadas, 468 conferências completas do estado, 273 lotes cancelados como esperado |
+| [Chrome instalado](lab/results/random-chrome.json) | 250 grupos de 4.000 chamadas, com outra instância conferindo cada grupo | 1 milhão de chamadas, 15 lotes cancelados como esperado |
+| [Firefox do Playwright](lab/results/random-firefox.json) | Mesma carga, semente independente | 1 milhão de chamadas, 15 lotes cancelados como esperado |
+| Testes locais | 29 de lógica e 36 de navegador | 65 aprovados, cobertura de 99,06% das linhas e 96,61% das ramificações da suíte de lógica |
+| [Android físico](lab/results/device-android.json) | Chrome 158, página temporária na rede local | 7 verificações aprovadas |
+| iPhone | Página para Safari disponível por QR na rede local | Sem resultado recebido até o fechamento do relatório |
+
+As 4 milhões de chamadas incluem falhas intencionais. Uma transação pode conter várias chamadas. A referência foi um Map independente. Testamos leituras, gravações, exclusões, lotes, substituições, retornos e falhas de clonagem. A bateria simulada também incluiu atualizações, limpeza e consultas de presença. Nenhuma divergência foi observada. Os testes de celular cobrem leituras esparsas, binários, cancelamento atômico, isolamento, incrementos, sincronização ao fechar e reabertura na mesma página. Não cobrem reiniciar o sistema ou suspender o aplicativo.
+
+## Pressão de armazenamento, interrupção e concorrência
+
+| Navegador no Windows | Abas | Incrementos conferidos | Estado após pedido de interrupção do worker | Cota de 1 MiB |
+| --- | ---: | ---: | --- | --- |
+| [Chrome 159](lab/results/resilience-chrome.json) | 8 | 2.048 | Novo completo | Rejeitou e recuperou |
+| [Edge 159](lab/results/resilience-msedge.json) | 8 | 2.048 | Novo completo | Rejeitou e recuperou |
+| [Chromium 151](lab/results/resilience-chromium.json) | 8 | 2.048 | Novo completo | Rejeitou e recuperou |
+| [Firefox 153](lab/results/resilience-firefox.json) | 8 | 2.048 | Anterior completo | Sem simulação de cota |
+| [WebKit 26.5](lab/results/resilience-webkit.json) | 4 | 240 | Anterior completo | Sem simulação de cota |
+
+Foram 8.432 incrementos concorrentes e outras 8.432 chaves individuais conferidas. Todos os números apareceram exatamente uma vez em cada teste. Cada aba também tentou um lote inválido. Uma exceção durante a clonagem do segundo item reverteu o primeiro. Em outro teste, solicitamos o encerramento de um worker durante a gravação. O navegador podia confirmar o lote antes de encerrar ou descartá-lo inteiro. Não houve estado parcial. A próxima gravação funcionou.
+
+A cota foi limitada por origem pelo protocolo de desenvolvimento do navegador em perfis isolados. Um lote com 5 MiB de bytes aleatórios provocou `QuotaExceededError`. O valor anterior permaneceu intacto. Após restaurar o limite e recarregar a página, o banco aceitou uma nova gravação. O disco do notebook não foi preenchido.
+
+## Desempenho
+
+A RC4 reconhece IDs numéricos espaçados com sufixo comum e usa a indicação de uma lacuna antes de construir o mapa de chaves quando possível. Mantém as leituras na transação atual. Em `setMany`, captura chaves e valores em dois vetores e detecta chaves estritamente crescentes na mesma passagem. A API, a durabilidade padrão e o isolamento das gravações avulsas foram preservados.
+
+Cada célula mostra as medianas RC3 → RC4 em ms e, entre parênteses, a mediana das diferenças pareadas RC4 menos RC3. Uma diferença negativa indica menor latência na RC4. Foram duas séries de 15 pares com ordem inicial invertida, 1.000 operações por rodada e bancos novos. As diferenças pareadas podem divergir da subtração das duas medianas.
 
 | Operação | Chromium | Firefox |
 | --- | ---: | ---: |
-| Leitura esparsa, IDs numéricos | 36,5 → 35,5 | 72 → 70 |
-| Sufixo de texto, primeira consulta | 36,5 → 36,1 | 72 → 74 |
-| Sufixo de texto, consulta repetida | 34,9 → 33,9 | 73 → 74 |
-| setMany, chaves únicas | 53 → 54,3 | 78 → 78 |
-| set agrupado, chaves únicas | 64,2 → 68,3 | 84 → 84 |
-| setMany, chaves repetidas | 89,2 → 7,2 | 85 → 10 |
-| set agrupado, chaves repetidas | 111,3 → 8,5 | 94 → 16 |
-| set independente ao fim da sequência | 183,4 → 199 | 238 → 239 |
+| Primeira leitura com sufixo | 41,2 → 35,9 (−4,8) | 80,5 → 79 (−1) |
+| Outra leitura com sufixo | 35,7 → 35,35 (−0,75) | 77,5 → 77 (−2,5) |
+| IDs numéricos espaçados | 36 → 36,25 (+0,7) | 77,5 → 78,5 (+0,5) |
+| setMany, chaves únicas | 62,6 → 57 (−0,3) | 83 → 84,5 (+1,5) |
+| set agrupado, chaves únicas | 75,8 → 68,7 (−1,2) | 93 → 95 (+1,5) |
+| setMany, repetidas | 8,05 → 7,1 (−0,9) | 10 → 10 (0) |
+| set agrupado, repetidas | 9,4 → 9,4 (+0,25) | 18 → 18 (−0,5) |
+| set independente | 222,45 → 217,9 (+2,5) | 271 → 267 (−5,5) |
 
-As gravações independentes variaram com o histórico do banco. No [controle isolado do Chromium](lab/results/independent-chromium.json), 1.000 gravações independentes em banco vazio passaram de 188,9 para 185,5 ms. A mediana das razões entre rodadas pareadas foi 1,002×. Esses dados não estabelecem um ganho geral nessa operação. Os maiores ganhos foram nas atualizações repetidas dentro do mesmo lote atômico.
+O ganho mais consistente foi a primeira leitura com sufixo no Chromium, em 23 dos 30 pares. Ainda há regressões pequenas nos IDs numéricos e nas gravações únicas do Firefox. No banco reutilizado houve variações maiores. No Chromium a mediana do setMany de chaves únicas passou de 402,3 para 429 ms. A máquina foi compartilhada com outras verificações durante parte dessa bateria. Os resultados não demonstram ganho universal.
 
-Dados brutos em [Chromium](lab/results/fresh-chromium.json) e [Firefox](lab/results/fresh-firefox.json).
+Dados com banco novo em [Chromium](lab/results/fresh-chromium.json), [repetição no Chromium](lab/results/repeat-chromium.json), [Firefox](lab/results/fresh-firefox.json) e [repetição no Firefox](lab/results/repeat-firefox.json). A página do laboratório mostra a primeira série e a comparação com banco reutilizado em [Chromium](lab/results/engine-chromium.json), [Firefox](lab/results/engine-firefox.json) e [WebKit](lab/results/engine-webkit.json). Execute `node lab/audit.mjs` após a compilação para conferir os hashes e os 30 pares por motor.
 
-## Banco reutilizado
+## Entrega
 
-Medianas em ms, com RC1 → RC2 → RC3. Nove rodadas de 1.000 operações no Chromium e Firefox e três de 100 no WebKit para Windows. A máquina estava em uso. A bateria usa outra distribuição de chaves e tamanhos e alterna as versões sobre o mesmo banco.
+Núcleo de 2.804 bytes em gzip, 120 bytes acima da RC3. Com a compatibilidade são 4.065 bytes. Zero dependências de execução. Tarball local instalado em consumidor isolado com verificação de ESM, CommonJS e TypeScript. Para abrir o site no ZIP, execute `node scripts/serve.mjs` na pasta QuarkStore extraída. Para instalar a biblioteca, copie o tarball para o aplicativo e execute `npm install ./quarkstore-idb-1.0.0-rc.4.tgz`.
 
-| Operação | Chromium | Firefox | WebKit Windows |
-| --- | ---: | ---: | ---: |
-| getMany, faixa densa | 24,6 → 8,9 → 9 | 89 → 13 → 13 | 1.515 → 17 → 16 |
-| getMany, IDs numéricos intercalados | 19,9 → 22,1 → 19,8 | 86 → 90 → 88 | 1.518 → 1.516 → 1.516 |
-| getMany, sufixo de texto | 19,4 → 21,8 → 19,5 | 87 → 92 → 92 | 1.517 → 1.516 → 1.521 |
-| setMany, chaves únicas | 337 → 289,9 → 370,9 | 90 → 92 → 93 | 1.521 → 1.517 → 1.518 |
-| set agrupado, chaves únicas | 803 → 781,7 → 812 | 101 → 92 → 96 | 1.517 → 1.519 → 1.519 |
-| setMany, chaves repetidas | 1.681 → 1.648,6 → 257,9 | 101 → 96 → 11 | 1.521 → 1.513 → 151 |
-| set agrupado, chaves repetidas | 1.007,8 → 1.118 → 53 | 98 → 102 → 18 | 1.517 → 1.516 → 151 |
-| set independente | 2.253,3 → 2.241,9 → 2.117,8 | 590 → 310 → 311 | 1.573 → 47 → 49 |
-
-A RC3 eliminou a consulta adicional no caso numérico testado e recuperou o tempo da RC1 no Chromium. O Firefox permaneceu 2 ms acima da RC1. Para chaves arbitrárias, a primeira consulta ainda pode pagar a verificação de faixa. Na bateria reutilizada, o tempo de setMany com chaves únicas cresceu durante as rodadas do Chromium nas três versões. A mediana da RC3 foi 28% maior que a da RC2. No teste com banco novo, a diferença foi de 2,5%. O custo das gravações únicas continua sendo uma limitação.
-
-Dados brutos em [Chromium](lab/results/engine-chromium.json), [Firefox](lab/results/engine-firefox.json) e [WebKit](lab/results/engine-webkit.json).
-
-## Verificação e entrega
-
-- 28 testes de lógica e 33 de navegador. Cobertura de 99,01% das linhas e 96,63% das ramificações.
-- Núcleo com 2.684 bytes em gzip, acréscimo de 444 bytes sobre a RC2. Núcleo com compatibilidade de 3.948 bytes. Zero dependências de execução. Pacote instalado em consumidor isolado e conferido como ESM, CommonJS e TypeScript.
-- O ZIP inclui o site compilado. Execute `node scripts/serve.mjs` na pasta extraída. Para instalar o pacote, copie o tarball para o aplicativo e execute `npm install ./quarkstore-idb-1.0.0-rc.3.tgz`.
-- SHA-256 do tarball local `be163dd4efda0ff66115c1378053f01674e6c313a5057ee016f61a0cbedecbde`.
-- A RC3 não foi publicada no npm. Safari e celulares físicos continuam pendentes. Os testes no WebKit para Windows têm amostra menor e não permitem estimar o desempenho no Safari.
+SHA-256 do pacote local `3976595cce48849e918369fc7b902b917930204768c66a42aa3ff1ab27b14a6e`. A RC4 não foi publicada no npm. Safari em macOS, reinício real de dispositivos e pressão física de disco seguem sem validação.

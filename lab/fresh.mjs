@@ -7,12 +7,13 @@ import os from 'node:os'
 export async function fresh(browser, engine, variants, baselines) {
   const quick = process.argv.includes('--quick')
   const standalone = process.argv.includes('--independent')
+  const repeat = process.argv.includes('--repeat')
   const config = quick ? { n: 80, rounds: 2, warmup: 1 } : { n: 1000, rounds: 15, warmup: 2 }
   const rows = []
-  const ids = ['rc2', 'candidate']
+  const ids = ['rc3', 'candidate']
   for (let round = -config.warmup; round < config.rounds; round++) {
     for (let j = 0; j < 2; j++) {
-      const index = (round + j) & 1
+      const index = (round + j + Number(repeat)) & 1
       const context = await browser.newContext()
       try {
         const page = await context.newPage()
@@ -101,7 +102,7 @@ export async function fresh(browser, engine, variants, baselines) {
     cpu: os.cpus()[0].model,
     date: new Date().toISOString(),
     config,
-    baseline: baselines.rc2,
+    baseline: baselines.rc3,
     packageVersion: JSON.parse(readFileSync('packages/quarkstore/package.json')).version,
     hash: variants.slice(1).map((s) => createHash('sha256').update(s).digest('hex')),
     rows,
@@ -109,7 +110,7 @@ export async function fresh(browser, engine, variants, baselines) {
   const dest = quick ? 'lab/dist' : 'lab/results'
   mkdirSync(dest, { recursive: true })
   writeFileSync(
-    dest + (standalone ? '/independent-' : '/fresh-') + engine + '.json',
+    dest + (standalone ? '/independent-' : repeat ? '/repeat-' : '/fresh-') + engine + '.json',
     JSON.stringify(data, null, 2) + '\n',
   )
   for (const name of Object.keys(rows[0]).slice(2)) {

@@ -67,6 +67,8 @@ preferences.close()
 
 Use `watch(null, fn)` for all keys. Committed operations send `{ type, keys }` locally and via BroadcastChannel to matching instances. Clear reaches all watchers. Notifications exclude values. Re-read the key for current state. This is best-effort invalidation for active listeners. Native IndexedDB, core-only writers and other libraries cannot send these events.
 
+Calling `close()` stops local listeners immediately. While the page stays alive, notifications for previously accepted writes can still reach other instances after commit. Aborted transactions send no notifications. Await pending writes before closing a tab or navigating away.
+
 ## /devtools
 
 ```js

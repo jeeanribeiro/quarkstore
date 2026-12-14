@@ -4,10 +4,10 @@ O QuarkStore guarda valores compatíveis com clonagem estruturada sob chaves de 
 
 ## Instale a versão candidata
 
-<a href="/quarkstore-idb-1.0.0-rc.3.tgz" download>Baixe o pacote npm</a> e coloque o arquivo na pasta da aplicação. Esta versão candidata tem distribuição local.
+<a href="/quarkstore-idb-1.0.0-rc.4.tgz" download>Baixe o pacote npm</a> e coloque o arquivo na pasta da aplicação. Esta versão candidata tem distribuição local.
 
 ```sh
-npm install ./quarkstore-idb-1.0.0-rc.3.tgz
+npm install ./quarkstore-idb-1.0.0-rc.4.tgz
 ```
 
 Em JavaScript, omita o tipo e use `createStore({ name: 'notebook' })`. Com TypeScript, valide chaves e valores antes de executar o app.

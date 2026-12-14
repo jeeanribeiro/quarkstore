@@ -1,0 +1,17 @@
+{
+  "version": "1.0.0-rc.4",
+  "engine": "chrome",
+  "browser": "159.0.8154.58",
+  "date": "2026-12-14T13:51:16.765Z",
+  "sha256": "a3d7f21c33e8f5738fb03bfff64b3c8a62b6c783b935c70fcbd73c391769e0e6",
+  "seed": 738127,
+  "bursts": 250,
+  "size": 4000,
+  "operations": {
+    "get": 180000,
+    "set": 808175,
+    "delete": 11825
+  },
+  "rollback": 15,
+  "total": 1000000
+}

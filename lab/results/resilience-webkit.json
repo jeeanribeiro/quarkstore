@@ -1,0 +1,47 @@
+{
+  "version": "1.0.0-rc.4",
+  "digest": "52470b23cf098e1180e2a8583ac57ade2630fe27ecba207dfc4e6afc1d23df10",
+  "engine": "webkit",
+  "browser": "26.5",
+  "os": "win32",
+  "date": "2026-12-14T13:50:24.571Z",
+  "device": {
+    "checks": [
+      "sparse",
+      "binary",
+      "rollback",
+      "isolation",
+      "counter",
+      "sync-close",
+      "reopen"
+    ],
+    "ms": 3501
+  },
+  "interruption": {
+    "before": [
+      [
+        "before",
+        1
+      ]
+    ],
+    "after": [
+      [
+        "before",
+        1
+      ],
+      [
+        "recovery",
+        true
+      ]
+    ],
+    "rollback": true,
+    "worker": "old"
+  },
+  "concurrency": {
+    "tabs": 4,
+    "updates": 240,
+    "otherKeys": 240,
+    "aborted": 4,
+    "missing": 0
+  }
+}

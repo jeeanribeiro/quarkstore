@@ -10,7 +10,7 @@ Compare three releases of the storage engine on identical synthetic data. The se
 
 Use `getMany(keys)` for a list or `batching: "atomic"` for adjacent calls. For 32 or more distinct keys, QuarkStore can check up to N + 1 keys in the requested range. If the range contains only requested keys, one bulk read returns the values. Results are put back into input order, with undefined for absent keys. Duplicate keys still get separate object clones.
 
-RC3 goes straight to individual reads when the endpoints suggest widely spaced sequence IDs. For other keys, a handle can remember one short key that fell between the requested keys. If that key is still excluded, the query can skip the probe up to 31 times. Only a fresh check inside the current transaction can authorize a bulk read. A wrong prediction can cost time. Values always come from the database.
+RC4 goes straight to individual reads when the endpoints suggest widely spaced sequence IDs, including IDs with a shared suffix like .json. For other keys, a handle can remember one short key that fell between the requested keys. If that key is still excluded, the query can skip the probe up to 31 times. Only a fresh check inside the current transaction can authorize a bulk read. A wrong prediction can cost time. Values always come from the database.
 
 Read and write tests rotate implementations against the same database. getSparse and getOpaque select even IDs from two interleaved series, one numeric and one with a text suffix. The first call on an unfamiliar range can incur a probe during warm-up.
 
@@ -18,7 +18,7 @@ getAuto and setAuto group concurrent calls. setIndependent uses a separate trans
 
 With a reused database, Chromium and Firefox use 1,000 operations, two warm-ups and nine measured rounds. WebKit on Windows uses 100 operations, one warm-up and three rounds. This result does not predict Safari performance.
 
-In **New per run** mode each version starts in its own isolated browser context. RC2 and RC3 alternate order across 15 measured rounds after two warm-ups. Reads select 1,000 out of 2,000 strings of 512 characters. getOpaqueFirst includes the first check for a range with a text suffix. getOpaqueWarm repeats the same query. Compare versions within one mode because the fixtures and database history differ between tests.
+In **New per run** mode each version starts in its own isolated browser context. RC3 and RC4 alternate order across 15 measured rounds after two warm-ups. Reads select 1,000 out of 2,000 strings of 512 characters. getOpaqueFirst measures the first call on keys with a text suffix. getOpaqueWarm repeats the same query. Compare versions within one mode because the fixtures and database history differ between tests.
 
 ## What the codec test includes
 

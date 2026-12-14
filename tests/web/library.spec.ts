@@ -239,6 +239,34 @@ test('two tabs observe commits once, unsubscribe and upgrade without blocking', 
       }),
     ).toEqual(['set'])
 })
+test('close immediately after submission sends only committed notifications across tabs', async ({
+  page,
+  context,
+}) => {
+  const peer = await context.newPage()
+  await openPage(peer)
+  await peer.evaluate(() => {
+    window.events = []
+    window.shared = QuarkStoreSync.createSyncedStore({ name: 'close-drain' })
+    window.shared.watch(null, (e) => window.events.push(e.keys.join(',')))
+  })
+  expect(
+    await page.evaluate(async () => {
+      const a = QuarkStoreSync.createSyncedStore({ name: 'close-drain' })
+      const writes = Promise.allSettled([
+        a.set('pending', 1),
+        a.set('bad', () => {}),
+        a.update('pending', () => 2),
+      ])
+      a.close()
+      return (await writes).map((r) => r.status)
+    }),
+  ).toEqual(['fulfilled', 'rejected', 'fulfilled'])
+  await expect.poll(() => peer.evaluate(() => window.events)).toEqual(['pending', 'pending'])
+  expect(await peer.evaluate(() => window.shared.get('pending'))).toBe(2)
+  await peer.evaluate(() => window.shared.close())
+  await peer.close()
+})
 test('native cache expiry and rollback', async ({ page }) => {
   expect(
     await page.evaluate(async () => {

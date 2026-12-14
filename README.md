@@ -1,8 +1,8 @@
 # QuarkStore
 
-Small, typed key-value storage on IndexedDB. Zero runtime dependencies. MIT. Release candidate **1.0.0-rc.3**.
+Small, typed key-value storage on IndexedDB. Zero runtime dependencies. MIT. Release candidate **1.0.0-rc.4**.
 
-Download the tarball, then run `npm install ./quarkstore-idb-1.0.0-rc.3.tgz` in your application. Requires a browser or worker with IndexedDB. Importing from an SSR process is safe. Open the database on the client.
+Download the tarball, then run `npm install ./quarkstore-idb-1.0.0-rc.4.tgz` in your application. Requires a browser or worker with IndexedDB. Importing from an SSR process is safe. Open the database on the client.
 
 ```ts
 import { createStore } from 'quarkstore-idb'
@@ -41,6 +41,10 @@ db.close()
 This is in-place access to the same origin and store. `existingOnly` blocks creation, not writes. Do not use `clear` or `dropInstance` as migration steps. Missing keys read as null in compat and undefined in core. Only the cache uses expiration or eviction. Keep the database prefix `quarkstore-cache:` reserved.
 
 ### Source checkout
+
+Closing a synced store stops local listeners immediately. Writes accepted before close can still notify other active instances after commit while the page is alive. Await writes before navigation or closing a tab. BroadcastChannel notifications are best effort.
+
+Run `npm run test:random` for the seeded model, `npm run test:random:web` for Chrome and Firefox, and `npm run test:resilience` for browser interruption, quota and concurrency checks. See `lab/README.md` for the test profiles and optional phone checks.
 
 The repository includes a reproducible performance lab in `lab/README.md`. Large reads can skip the range check for widely spaced sequence IDs or a previously observed gap. Only a fresh range check inside the transaction can enable a bulk read. The library never caches values. The storage format and public API remain unchanged.
 

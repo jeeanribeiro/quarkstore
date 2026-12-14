@@ -1,6 +1,6 @@
 # Benchmarks
 
-See [RC1, RC2 and RC3 side by side](./lab). The live test below runs RC3. The archived timing matrix was collected with RC1 and the size table follows the current build.
+See [RC2, RC3 and RC4 side by side](./lab). The live test below runs RC4. The archived timing matrix was collected with RC1 and the size table follows the current build.
 
 Compare wall time in milliseconds. Lower is better. The default keeps independent commits. Auto groups adjacent calls atomically. Many uses one explicit batch. Compare methods with the same failure semantics before drawing conclusions.
 
@@ -8,7 +8,7 @@ Compare wall time in milliseconds. Lower is better. The default keeps independen
 
 <Lab :start="3"/>
 
-## Recorded measurements · RC1
+## Recorded measurements · RC2
 
 W = write, R = read. Each percentile is the nearest rank across full runs, not per record. Limited samples make p95 sensitive to outliers. A ratio above 1 favors QuarkStore auto. Timer resolution varies by engine.
 

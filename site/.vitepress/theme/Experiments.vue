@@ -83,20 +83,20 @@ onMounted(async () => {
             <thead>
               <tr>
                 <th>{{ t('Operation', 'Operação') }}</th>
-                <th v-if="!fresh">RC1</th>
-                <th>RC2</th>
+                <th v-if="!fresh">RC2</th>
                 <th>RC3</th>
-                <th>RC2 / RC3</th>
+                <th>RC4</th>
+                <th>RC3 / RC4</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="r in storage.timings" :key="r.scenario">
                 <td>{{ r.scenario }}</td>
-                <td v-if="!fresh">{{ fmt(r.rc1.p50) }}</td>
-                <td>{{ fmt(r.rc2.p50) }}</td>
+                <td v-if="!fresh">{{ fmt(r.rc2.p50) }}</td>
+                <td>{{ fmt(r.rc3.p50) }}</td>
                 <td>{{ fmt(r.candidate.p50) }}</td>
-                <td :class="r.rc2.p50 > r.candidate.p50 ? 'gain' : 'cost'">
-                  {{ r.candidate.p50 ? fmt(r.rc2.p50 / r.candidate.p50) + '×' : '—' }}
+                <td :class="r.rc3.p50 > r.candidate.p50 ? 'gain' : 'cost'">
+                  {{ r.candidate.p50 ? fmt(r.rc3.p50 / r.candidate.p50) + '×' : '—' }}
                 </td>
               </tr>
             </tbody>
@@ -105,8 +105,8 @@ onMounted(async () => {
         <p>
           {{
             t(
-              'Above 1× favors RC3. Repeated writes cycle through one key per ten operations.',
-              'Acima de 1× favorece a RC3. Nos lotes com repetição, cada chave recebe dez gravações.',
+              'Above 1× favors RC4. Repeated writes cycle through one key per ten operations.',
+              'Acima de 1× favorece a RC4. Nos lotes com repetição, cada chave recebe dez gravações.',
             )
           }}
         </p>

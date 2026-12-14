@@ -4,10 +4,10 @@ QuarkStore stores structured-clone values under string keys in a browser's Index
 
 ## Install the release candidate
 
-<a href="/quarkstore-idb-1.0.0-rc.3.tgz" download>Download the npm package</a> and place it in the application directory. The release candidate is distributed locally.
+<a href="/quarkstore-idb-1.0.0-rc.4.tgz" download>Download the npm package</a> and place it in the application directory. The release candidate is distributed locally.
 
 ```sh
-npm install ./quarkstore-idb-1.0.0-rc.3.tgz
+npm install ./quarkstore-idb-1.0.0-rc.4.tgz
 ```
 
 For JavaScript, omit the schema and call `createStore({ name: 'notebook' })`. TypeScript can check keys and values before you run the app.

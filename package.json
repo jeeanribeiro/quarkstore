@@ -25,6 +25,10 @@
     "lab:fresh": "node lab/compare.mjs --fresh chromium firefox",
     "lab:probes": "node lab/probes.mjs",
     "lab:report": "node lab/report.mjs",
+    "test:random": "node lab/random.mjs",
+    "test:random:web": "node lab/random-browser.mjs",
+    "test:resilience": "node lab/resilience.mjs",
+    "test:device": "node lab/device.mjs",
     "lab": "npm run build && npm run lab:build && npm run lab:codecs && npm run lab:engine && npm run lab:fresh && npm run lab:probes && npm run lab:report",
     "verify": "npm run check && npm run build && npm run coverage && npm run test:pack && npm run docs:build && npm run test:web"
   },

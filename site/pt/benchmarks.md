@@ -1,6 +1,6 @@
 # Benchmarks
 
-Veja a [comparação entre RC1, RC2 e RC3](./lab). O teste ao vivo abaixo usa a RC3. A matriz histórica de tempos foi coletada com a RC1 e a tabela de tamanhos acompanha a compilação atual.
+Veja a [comparação entre RC2, RC3 e RC4](./lab). O teste ao vivo abaixo usa a RC4. A matriz histórica de tempos foi coletada com a RC1 e a tabela de tamanhos acompanha a compilação atual.
 
 Compare os tempos em milissegundos. Menor é melhor. O padrão mantém confirmações independentes. Auto agrupa chamadas adjacentes em uma transação atômica. Many usa um lote explícito. Compare métodos com as mesmas garantias de falha antes de tirar conclusões.
 
@@ -8,7 +8,7 @@ Compare os tempos em milissegundos. Menor é melhor. O padrão mantém confirma�
 
 <Lab :start="3"/>
 
-## Medições registradas · RC1
+## Medições registradas · RC2
 
 W = gravação, R = leitura. Os percentis usam a posição por arredondamento para cima entre rodadas inteiras. Com poucas amostras, o p95 é sensível a valores extremos. Razão acima de 1 favorece QuarkStore auto. A resolução do relógio varia conforme o motor.
 

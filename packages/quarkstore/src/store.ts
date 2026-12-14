@@ -1,4 +1,4 @@
-import { engine, putBatch, readBatch, valid, written as done } from './engine.js'
+import { engine, batch, readBatch, valid, written as done } from './engine.js'
 export type Key<S> = Extract<keyof S, string>
 export type Pair<S> = { [K in Key<S>]: readonly [K, S[K]] }[Key<S>]
 export type Change = { type: 'set' | 'delete' | 'clear'; keys: string[] }
@@ -22,17 +22,11 @@ const ro = 'readonly',
   rw = 'readwrite'
 export function make<S extends object>(
   e: ReturnType<typeof engine>,
-  notify?: (event: Change) => void,
+  notify?: <T>(type: Change['type'], keys: string[] | string, promise: Promise<T>) => Promise<T>,
 ): Store<S> {
   const run = e.submit
-  const call = <T>(type: Change['type'], keys: string[] | string, promise: Promise<T>) =>
-    notify
-      ? promise.then((v) => {
-          if (typeof keys === 'string') keys = [keys]
-          if (keys.length || type === 'clear') notify({ type, keys })
-          return v
-        })
-      : promise
+  const call =
+    notify ?? (<T>(_type: Change['type'], _keys: string[] | string, promise: Promise<T>) => promise)
   return {
     get: (key) =>
       run(
@@ -101,12 +95,8 @@ export function make<S extends object>(
       return run(ro, (s, fail) => readBatch(s, list, fail, e.plan))
     },
     setMany: (entries) => {
-      const pairs = entries.map((pair) => [pair[0], pair[1]] as const)
-      return call(
-        'set',
-        notify ? pairs.map((p) => p[0]) : [],
-        run<void>(rw, (s) => putBatch(s, pairs)),
-      )
+      const { keys, put } = batch(entries)
+      return call('set', keys, run<void>(rw, put))
     },
     deleteMany: (keys) => {
       const list = [...keys]

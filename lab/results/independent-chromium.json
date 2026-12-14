@@ -3,168 +3,168 @@
   "version": "151.0.7922.34",
   "platform": "win32",
   "cpu": "Intel(R) Core(TM) i7-8565U CPU @ 1.80GHz",
-  "date": "2026-12-14T03:33:24.466Z",
+  "date": "2026-12-14T13:46:26.696Z",
   "config": {
     "n": 1000,
     "rounds": 15,
     "warmup": 2
   },
-  "baseline": "415aca3ce19b4ba31494b88c78c993f31e8bf65a",
-  "packageVersion": "1.0.0-rc.3",
+  "baseline": "267e36d10e3e8284dccca53aa110fc57668bb5d1",
+  "packageVersion": "1.0.0-rc.4",
   "hash": [
-    "802008ea704cc36b2ae0b351cd41ffbda1a2c8d08c0ab87fdc1a30915131fa16",
-    "c3c7fbcb592d9d04202098cc040e042a6d6d7b17b25606dc45e3e925bf67f1cc"
+    "d7514e2a10edd34b65c409856a02798aeacd6b239139a533814a4f3ed0c66b42",
+    "c53ded12e8e1230c7b92d24f1b43fbeaeb4c1351560f358ec3806ef073286641"
   ],
   "rows": [
     {
       "round": 0,
-      "variant": "rc2",
-      "setIndependent": 195.90000000596046
+      "variant": "rc3",
+      "setIndependent": 190.40000000596046
     },
     {
       "round": 0,
       "variant": "candidate",
-      "setIndependent": 186.59999999403954
+      "setIndependent": 198.40000000596046
     },
     {
       "round": 1,
-      "variant": "candidate",
-      "setIndependent": 185.5
-    },
-    {
-      "round": 1,
-      "variant": "rc2",
-      "setIndependent": 182.39999997615814
-    },
-    {
-      "round": 2,
-      "variant": "rc2",
-      "setIndependent": 190.5
-    },
-    {
-      "round": 2,
-      "variant": "candidate",
-      "setIndependent": 181.69999998807907
-    },
-    {
-      "round": 3,
-      "variant": "candidate",
-      "setIndependent": 185.59999999403954
-    },
-    {
-      "round": 3,
-      "variant": "rc2",
-      "setIndependent": 188.40000000596046
-    },
-    {
-      "round": 4,
-      "variant": "rc2",
-      "setIndependent": 193.5
-    },
-    {
-      "round": 4,
-      "variant": "candidate",
-      "setIndependent": 182.09999999403954
-    },
-    {
-      "round": 5,
-      "variant": "candidate",
-      "setIndependent": 183.40000000596046
-    },
-    {
-      "round": 5,
-      "variant": "rc2",
-      "setIndependent": 179
-    },
-    {
-      "round": 6,
-      "variant": "rc2",
-      "setIndependent": 189.5
-    },
-    {
-      "round": 6,
-      "variant": "candidate",
-      "setIndependent": 181.7000000178814
-    },
-    {
-      "round": 7,
       "variant": "candidate",
       "setIndependent": 197
     },
     {
+      "round": 1,
+      "variant": "rc3",
+      "setIndependent": 185.5
+    },
+    {
+      "round": 2,
+      "variant": "rc3",
+      "setIndependent": 198
+    },
+    {
+      "round": 2,
+      "variant": "candidate",
+      "setIndependent": 184.69999998807907
+    },
+    {
+      "round": 3,
+      "variant": "candidate",
+      "setIndependent": 199.30000001192093
+    },
+    {
+      "round": 3,
+      "variant": "rc3",
+      "setIndependent": 195.09999999403954
+    },
+    {
+      "round": 4,
+      "variant": "rc3",
+      "setIndependent": 197.89999997615814
+    },
+    {
+      "round": 4,
+      "variant": "candidate",
+      "setIndependent": 196
+    },
+    {
+      "round": 5,
+      "variant": "candidate",
+      "setIndependent": 191
+    },
+    {
+      "round": 5,
+      "variant": "rc3",
+      "setIndependent": 196.09999999403954
+    },
+    {
+      "round": 6,
+      "variant": "rc3",
+      "setIndependent": 194
+    },
+    {
+      "round": 6,
+      "variant": "candidate",
+      "setIndependent": 196.09999999403954
+    },
+    {
       "round": 7,
-      "variant": "rc2",
-      "setIndependent": 184.80000001192093
+      "variant": "candidate",
+      "setIndependent": 199.69999998807907
+    },
+    {
+      "round": 7,
+      "variant": "rc3",
+      "setIndependent": 195.69999998807907
     },
     {
       "round": 8,
-      "variant": "rc2",
-      "setIndependent": 185.30000001192093
+      "variant": "rc3",
+      "setIndependent": 195.69999998807907
     },
     {
       "round": 8,
       "variant": "candidate",
-      "setIndependent": 187.5
+      "setIndependent": 188.7999999821186
     },
     {
       "round": 9,
       "variant": "candidate",
-      "setIndependent": 180.2000000178814
+      "setIndependent": 188.40000000596046
     },
     {
       "round": 9,
-      "variant": "rc2",
-      "setIndependent": 183.80000001192093
+      "variant": "rc3",
+      "setIndependent": 192.5
     },
     {
       "round": 10,
-      "variant": "rc2",
-      "setIndependent": 189.2999999821186
+      "variant": "rc3",
+      "setIndependent": 203.2000000178814
     },
     {
       "round": 10,
       "variant": "candidate",
-      "setIndependent": 214.19999998807907
+      "setIndependent": 188.09999999403954
     },
     {
       "round": 11,
       "variant": "candidate",
-      "setIndependent": 245.69999998807907
+      "setIndependent": 196.90000000596046
     },
     {
       "round": 11,
-      "variant": "rc2",
-      "setIndependent": 233.89999997615814
+      "variant": "rc3",
+      "setIndependent": 200.09999999403954
     },
     {
       "round": 12,
-      "variant": "rc2",
-      "setIndependent": 203.10000002384186
+      "variant": "rc3",
+      "setIndependent": 193.39999997615814
     },
     {
       "round": 12,
       "variant": "candidate",
-      "setIndependent": 181.90000000596046
+      "setIndependent": 190.69999998807907
     },
     {
       "round": 13,
       "variant": "candidate",
-      "setIndependent": 184.7999999821186
+      "setIndependent": 189.19999998807907
     },
     {
       "round": 13,
-      "variant": "rc2",
-      "setIndependent": 185.09999999403954
+      "variant": "rc3",
+      "setIndependent": 197.90000000596046
     },
     {
       "round": 14,
-      "variant": "rc2",
-      "setIndependent": 188.89999997615814
+      "variant": "rc3",
+      "setIndependent": 197.5
     },
     {
       "round": 14,
       "variant": "candidate",
-      "setIndependent": 193.59999999403954
+      "setIndependent": 205.69999998807907
     }
   ]
 }

@@ -1,0 +1,17 @@
+{
+  "version": "1.0.0-rc.4",
+  "engine": "firefox",
+  "browser": "153.0",
+  "date": "2026-12-14T13:52:04.190Z",
+  "sha256": "a3d7f21c33e8f5738fb03bfff64b3c8a62b6c783b935c70fcbd73c391769e0e6",
+  "seed": 455601,
+  "bursts": 250,
+  "size": 4000,
+  "operations": {
+    "get": 216000,
+    "set": 775978,
+    "delete": 8022
+  },
+  "rollback": 15,
+  "total": 1000000
+}

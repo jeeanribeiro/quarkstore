@@ -102,13 +102,27 @@ export function readBatch(s: IDBObjectStore, keys: string[], fail: (e: unknown) 
   const first = valid(keys[0]),
     last = valid(keys[n - 1])
   if (first.length <= 128 && first.length === last.length) {
-    const prefix = first.search(/\d+$/)
-    if (
-      prefix >= 0 &&
-      last.startsWith(first.slice(0, prefix)) &&
-      Math.abs(+last.slice(prefix) - +first.slice(prefix)) >= n * 1.5
-    )
-      return points()
+    // Allow an identical text suffix (e.g. "file-0012.jpg").
+    const id = /\d+(?=\D*$)/.exec(first)
+    if (id) {
+      const end = id.index + id[0].length
+      if (
+        last.startsWith(first.slice(0, id.index)) &&
+        last.endsWith(first.slice(end)) &&
+        Math.abs(+last.slice(id.index, end) - +id[0]) >= n * 1.5
+      )
+        return points()
+    }
+  }
+  const gap = plan.gap
+  if (
+    gap !== undefined &&
+    plan.skips < 31 &&
+    ((first < gap && gap < last) || (last < gap && gap < first)) &&
+    !keys.includes(gap)
+  ) {
+    plan.skips++
+    return points()
   }
   const positions = new Map<string, number>()
   let min = keys[0],
@@ -121,7 +135,6 @@ export function readBatch(s: IDBObjectStore, keys: string[], fail: (e: unknown) 
     if (k < min) min = k
     if (k > max) max = k
   }
-  const gap = plan.gap
   if (gap !== undefined && min < gap && gap < max && !positions.has(gap)) {
     // Periodically reconsider the range if a writer removed the skipped key.
     if (++plan.skips < 32) return points()
@@ -156,37 +169,49 @@ export function readBatch(s: IDBObjectStore, keys: string[], fail: (e: unknown) 
   return () => result()
 }
 
-// In an atomic batch on a plain key/value store, only the last put for a
-// given key is observable. Never elide a value that might fail to clone,
-// run a getter, or violate a constraint in a user-supplied secondary index.
-export function putBatch(s: IDBObjectStore, pairs: readonly Put[]) {
-  let last: Map<string, number> | undefined
-  if (pairs.length > 1 && !s.indexNames.length && s.keyPath === null) {
-    // Strictly increasing keys need no hash table.
-    for (let i = 1; i < pairs.length; i++) {
-      if (valid(pairs[i][0]) <= valid(pairs[i - 1][0])) {
-        last = new Map()
-        for (let j = 0; j < pairs.length; j++) last.set(pairs[j][0], j)
-        break
+// Snapshot keys and references in two flat arrays, detecting strictly increasing
+// keys in the same pass. Validation stays inside the transaction.
+export function batch(pairs: readonly Put[]) {
+  const n = pairs.length,
+    keys = new Array<string>(n),
+    values = new Array<unknown>(n)
+  let ordered = true
+  for (let i = 0; i < n; i++) {
+    const k = (keys[i] = pairs[i][0])
+    values[i] = pairs[i][1]
+    if (ordered && (typeof k !== 'string' || (i && k <= keys[i - 1]))) ordered = false
+  }
+  return {
+    keys,
+    put(s: IDBObjectStore) {
+      if (ordered) {
+        for (let i = 0; i < n; i++) s.put(values[i], keys[i])
+        return written
       }
-    }
+      // Don't skip values with possible clone errors, getters or indexed constraints.
+      let last: Map<string, number> | undefined
+      if (!s.indexNames.length && s.keyPath === null) {
+        last = new Map()
+        for (let i = 0; i < n; i++) last.set(keys[i], i)
+      }
+      for (let i = 0; i < n; i++) {
+        const k = valid(keys[i]),
+          v = values[i]
+        if (
+          last &&
+          last.get(k) !== i &&
+          (v === null ||
+            v === undefined ||
+            typeof v === 'number' ||
+            typeof v === 'boolean' ||
+            (typeof v === 'string' && v.length <= 65536))
+        )
+          continue
+        s.put(v, k)
+      }
+      return written
+    },
   }
-  for (let i = 0; i < pairs.length; i++) {
-    const k = valid(pairs[i][0]),
-      v = pairs[i][1]
-    if (
-      last &&
-      last.get(k) !== i &&
-      (v === null ||
-        v === undefined ||
-        typeof v === 'number' ||
-        typeof v === 'boolean' ||
-        (typeof v === 'string' && v.length <= 65536))
-    )
-      continue
-    s.put(v, k)
-  }
-  return written
 }
 
 function issue(db: DB, storeName: string, { jobs, mode }: Group, plan: Plan) {
@@ -226,10 +251,19 @@ function issue(db: DB, storeName: string, { jobs, mode }: Group, plan: Plan) {
       return
     }
     if (mode === 'readwrite' && jobs.every((job) => typeof job.action !== 'function')) {
-      putBatch(
-        store,
-        jobs.map((job) => job.action as Put),
-      )
+      let sorted = true
+      for (let i = 1; i < jobs.length; i++) {
+        if (valid((jobs[i].action as Put)[0]) <= valid((jobs[i - 1].action as Put)[0])) {
+          sorted = false
+          break
+        }
+      }
+      if (sorted) {
+        for (const job of jobs) {
+          const put = job.action as Put
+          store.put(put[1], put[0])
+        }
+      } else batch(jobs.map((job) => job.action as Put)).put(store)
       tx.oncomplete = () => {
         for (const job of jobs) job.resolve(undefined)
       }

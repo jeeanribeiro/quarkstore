@@ -65,8 +65,8 @@ for (const browser of ['chromium', 'firefox', 'webkit']) {
   ]) {
     const variants = {}
     for (const variant of scenario === 'setIndependent'
-      ? ['rc1', 'rc2', 'candidate', 'localForage']
-      : ['rc1', 'rc2', 'candidate']) {
+      ? ['rc2', 'rc3', 'candidate', 'localForage']
+      : ['rc2', 'rc3', 'candidate']) {
       const data = engine.rows
         .filter((r) => r.scenario === scenario && r.variant === variant)
         .map((r) => r.ms)
@@ -106,7 +106,7 @@ for (const browser of ['chromium', 'firefox', 'webkit']) {
       'setIndependent',
     ]) {
       const variants = {}
-      for (const id of ['rc2', 'candidate']) {
+      for (const id of ['rc3', 'candidate']) {
         const records = isolated.rows.filter((r) => r.variant === id)
         const times = records.map((r) => r[scenario])
         assert.equal(times.length, isolated.config.rounds)

@@ -67,6 +67,8 @@ preferences.close()
 
 Use `watch(null, fn)` para todas as chaves. Operações confirmadas enviam `{ type, keys }` localmente e pelo BroadcastChannel a instâncias correspondentes. Clear alcança todos. Os valores ficam no banco. Releia a chave para obter o estado atual. Os avisos servem para invalidar dados em ouvintes ativos e podem ser perdidos. Escritas diretas, pelo núcleo ou por outras bibliotecas não geram esses eventos.
 
+Ao chamar `close()`, os ouvintes locais param imediatamente. Enquanto a página permanecer aberta, a instância termina de enviar os avisos das gravações já aceitas que forem confirmadas. Operações canceladas não enviam avisos. Aguarde a conclusão das gravações antes de fechar a aba ou navegar.
+
 ## /devtools
 
 ```js

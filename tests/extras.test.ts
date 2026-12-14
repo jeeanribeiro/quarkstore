@@ -86,6 +86,58 @@ test('watch after commit, filter, unsubscribe, rollback and errors from listener
   }
   expect(() => a.watch(null, spy)).toThrow()
 })
+test('close drains committed sends and releases the channel even when a pending write fails', async () => {
+  const opt = { name: crypto.randomUUID() }
+  const sender = createSyncedStore(opt)
+  const peer = createSyncedStore(opt)
+  const local = vi.fn()
+  const remote = vi.fn()
+  sender.watch(null, local)
+  peer.watch(null, remote)
+  const close = vi.spyOn(BroadcastChannel.prototype, 'close')
+  try {
+    const pending = Promise.allSettled([
+      sender.set('a', 1),
+      sender.set('bad', () => {}),
+      sender.update('a', () => 2),
+      sender.setMany([]),
+      sender.deleteMany(['b']),
+      sender.clear(),
+    ])
+    sender.close()
+    sender.close()
+    expect(close).not.toHaveBeenCalled()
+    await expect(sender.set('later', 1)).rejects.toThrow('closed')
+    expect((await pending).map((r) => r.status)).toEqual([
+      'fulfilled',
+      'rejected',
+      'fulfilled',
+      'fulfilled',
+      'fulfilled',
+      'fulfilled',
+    ])
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(local).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(remote).toHaveBeenCalledTimes(4))
+    expect(remote.mock.calls.map(([change]) => change)).toEqual([
+      { type: 'set', keys: ['a'] },
+      { type: 'set', keys: ['a'] },
+      { type: 'delete', keys: ['b'] },
+      { type: 'clear', keys: [] },
+    ])
+    expect(await peer.count()).toBe(0)
+    const rejected = createSyncedStore(opt)
+    const failure = rejected.set('bad', Symbol())
+    rejected.close()
+    await expect(failure).rejects.toMatchObject({ name: 'DataCloneError' })
+    expect(close).toHaveBeenCalledTimes(2)
+  } finally {
+    close.mockRestore()
+    sender.close()
+    peer.close()
+  }
+})
+
 test('local diagnostics omit values and preserve errors', async () => {
   const c = createCache({ name: crypto.randomUUID() })
   const tools = instrument({

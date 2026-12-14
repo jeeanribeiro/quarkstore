@@ -6,15 +6,15 @@ import { createHash } from 'node:crypto'
 import os from 'node:os'
 import { resolve } from 'node:path'
 const baselines = {
-  rc1: 'a7ce3f380b87a7fe72dae780362e7edb290c8259',
   rc2: '415aca3ce19b4ba31494b88c78c993f31e8bf65a',
+  rc3: '267e36d10e3e8284dccca53aa110fc57668bb5d1',
 }
 mkdirSync('lab/results', { recursive: true })
 const sources = {
-  rc1: {
-    engine: 'c4aaf0effa367793290e88cca97c2ca5ce018d8fcc61e12ad4a4547ae6dc6851',
+  rc3: {
+    engine: 'f984b778eefd12cb211c91b7c5b32a83844795434c51ce866b51c579fef25fc1',
     index: '9b94ac71a4b097fa70dbd294dae867fa2cd93911724c9b1528b6e431850e21e6',
-    store: 'cc23f260c36345888ad554e94f12ee277785d50c7eee8fa4814e49ea0063bc72',
+    store: '20a6ac95ddb8031735ac38008fc59b27e31cc2b16a1e8ac6d588a4dffb6e2b03',
   },
   rc2: {
     engine: '1b0cbcfeb8bd6ea280efe4632c39f3b3b409f59c939748b68abae2eae7cfa6dc',
@@ -38,8 +38,8 @@ for (const [id, baseline] of Object.entries(baselines)) {
 }
 const variants = []
 for (const [name, src] of [
-  ['Original', 'lab/dist/rc1'],
-  ['Previous', 'lab/dist/rc2'],
+  ['Original', 'lab/dist/rc2'],
+  ['Previous', 'lab/dist/rc3'],
   ['Current', 'packages/quarkstore/src'],
 ]) {
   const code = await build({
@@ -121,7 +121,7 @@ for (const [engine, driver] of Object.entries(engines)) {
           console.log(scenario)
           const write = scenario.startsWith('set')
           const repeated = scenario.endsWith('Repeated')
-          const names = ['rc1', 'rc2', 'candidate']
+          const names = ['rc2', 'rc3', 'candidate']
           if (scenario === 'setIndependent') names.push('localForage')
           for (let r = 0; r < rounds + warmup; r++)
             for (let j = 0; j < names.length; j++) {
@@ -214,7 +214,7 @@ for (const [engine, driver] of Object.entries(engines)) {
       console.log(
         engine,
         key,
-        ...['rc1', 'rc2', 'candidate', 'localForage'].map((v) => med(v)?.toFixed(2) ?? ''),
+        ...['rc2', 'rc3', 'candidate', 'localForage'].map((v) => med(v)?.toFixed(2) ?? ''),
       )
     }
   } finally {

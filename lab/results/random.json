@@ -1,0 +1,70 @@
+{
+  "version": "1.0.0-rc.4",
+  "backend": "fake-indexeddb",
+  "node": "v22.15.0",
+  "hash": "e6b9d3d2116edf158340648a2ba4b485293ca876dd88bdf813403470bde61a4b",
+  "date": "2026-12-14T13:47:12.411Z",
+  "records": [
+    {
+      "seed": 2520409899,
+      "processed": 500000,
+      "bursts": 4943,
+      "checks": 116,
+      "counts": {
+        "get": 188465,
+        "has": 33401,
+        "set": 238275,
+        "delete": 39608,
+        "update": 230,
+        "clear": 21,
+        "rollback": 66
+      }
+    },
+    {
+      "seed": 276578130,
+      "processed": 500000,
+      "bursts": 4792,
+      "checks": 122,
+      "counts": {
+        "get": 198255,
+        "has": 33417,
+        "set": 229783,
+        "delete": 38302,
+        "update": 225,
+        "clear": 18,
+        "rollback": 74
+      }
+    },
+    {
+      "seed": 498672810,
+      "processed": 500000,
+      "bursts": 4864,
+      "checks": 105,
+      "counts": {
+        "get": 190528,
+        "has": 34812,
+        "set": 234831,
+        "delete": 39561,
+        "update": 251,
+        "clear": 17,
+        "rollback": 56
+      }
+    },
+    {
+      "seed": 2173160282,
+      "processed": 500000,
+      "bursts": 4798,
+      "checks": 125,
+      "counts": {
+        "get": 182059,
+        "has": 30468,
+        "set": 246314,
+        "delete": 40923,
+        "update": 213,
+        "clear": 23,
+        "rollback": 77
+      }
+    }
+  ],
+  "total": 2000000
+}

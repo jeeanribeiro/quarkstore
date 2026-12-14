@@ -1,0 +1,28 @@
+engine,version,kind,count,serial,chunk,method,rounds,write_p50_ms,write_p95_ms,read_p50_ms,read_p95_ms
+chromium,151.0.7922.34,text,1000,false,1000,localForage,15,370.200,622.900,78.200,313.200
+chromium,151.0.7922.34,text,1000,false,1000,localForage + plugins,15,129.200,197.200,27.200,44.000
+chromium,151.0.7922.34,text,1000,false,1000,idb-keyval,15,147.000,210.000,50.000,70.000
+chromium,151.0.7922.34,text,1000,false,1000,Dexie,15,158.000,209.500,47.200,119.700
+chromium,151.0.7922.34,text,1000,false,1000,IndexedDB,15,164.700,427.900,48.300,111.300
+chromium,151.0.7922.34,text,1000,false,1000,QuarkStore,15,292.900,459.400,125.600,193.700
+chromium,151.0.7922.34,text,1000,false,1000,QuarkStore auto,15,98.700,224.100,21.500,30.800
+chromium,151.0.7922.34,text,1000,false,1000,QuarkStore many,15,91.300,204.000,22.400,38.400
+chromium,151.0.7922.34,text,1000,false,1000,QuarkStore compat auto,15,99.700,211.500,23.400,67.900
+firefox,153.0,text,1000,false,1000,localForage,15,541.000,1918.000,137.000,209.000
+firefox,153.0,text,1000,false,1000,localForage + plugins,15,90.000,146.000,27.000,284.000
+firefox,153.0,text,1000,false,1000,idb-keyval,15,78.000,98.000,72.000,96.000
+firefox,153.0,text,1000,false,1000,Dexie,15,80.000,102.000,71.000,96.000
+firefox,153.0,text,1000,false,1000,IndexedDB,15,81.000,107.000,78.000,93.000
+firefox,153.0,text,1000,false,1000,QuarkStore,15,249.000,339.000,90.000,125.000
+firefox,153.0,text,1000,false,1000,QuarkStore auto,15,99.000,118.000,18.000,53.000
+firefox,153.0,text,1000,false,1000,QuarkStore many,15,90.000,109.000,11.000,25.000
+firefox,153.0,text,1000,false,1000,QuarkStore compat auto,15,111.000,181.000,29.000,50.000
+webkit,26.5,text,100,false,100,localForage,15,1588.000,1710.000,27.000,49.000
+webkit,26.5,text,100,false,100,localForage + plugins,15,1501.000,1518.000,1388.000,1446.000
+webkit,26.5,text,100,false,100,idb-keyval,15,1503.000,1627.000,1502.000,1898.000
+webkit,26.5,text,100,false,100,Dexie,15,1504.000,1573.000,1509.000,2321.000
+webkit,26.5,text,100,false,100,IndexedDB,15,1505.000,1533.000,1502.000,1659.000
+webkit,26.5,text,100,false,100,QuarkStore,15,96.000,916.000,32.000,322.000
+webkit,26.5,text,100,false,100,QuarkStore auto,15,1505.000,1667.000,18.000,111.000
+webkit,26.5,text,100,false,100,QuarkStore many,15,1503.000,1698.000,18.000,27.000
+webkit,26.5,text,100,false,100,QuarkStore compat auto,15,1502.000,1612.000,19.000,161.000

@@ -1,0 +1,1536 @@
+{
+  "engine": "firefox",
+  "version": "153.0",
+  "platform": "win32",
+  "cpu": "Intel(R) Core(TM) i7-8565U CPU @ 1.80GHz",
+  "date": "2026-12-14T13:50:30.773Z",
+  "baselines": {
+    "rc2": "415aca3ce19b4ba31494b88c78c993f31e8bf65a",
+    "rc3": "267e36d10e3e8284dccca53aa110fc57668bb5d1"
+  },
+  "packageVersion": "1.0.0-rc.4",
+  "hash": [
+    "c768f2630da0b742b55e6af6327666f96af936a92a54d57b8502a65ebc4c5cea",
+    "d7514e2a10edd34b65c409856a02798aeacd6b239139a533814a4f3ed0c66b42",
+    "c53ded12e8e1230c7b92d24f1b43fbeaeb4c1351560f358ec3806ef073286641"
+  ],
+  "config": {
+    "n": 1000,
+    "rounds": 9,
+    "warmup": 2
+  },
+  "rows": [
+    {
+      "scenario": "getMany",
+      "variant": "candidate",
+      "round": 0,
+      "ms": 14
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc2",
+      "round": 0,
+      "ms": 13
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc3",
+      "round": 0,
+      "ms": 13
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc2",
+      "round": 1,
+      "ms": 15
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc3",
+      "round": 1,
+      "ms": 17
+    },
+    {
+      "scenario": "getMany",
+      "variant": "candidate",
+      "round": 1,
+      "ms": 17
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc3",
+      "round": 2,
+      "ms": 15
+    },
+    {
+      "scenario": "getMany",
+      "variant": "candidate",
+      "round": 2,
+      "ms": 11
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc2",
+      "round": 2,
+      "ms": 12
+    },
+    {
+      "scenario": "getMany",
+      "variant": "candidate",
+      "round": 3,
+      "ms": 22
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc2",
+      "round": 3,
+      "ms": 11
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc3",
+      "round": 3,
+      "ms": 24
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc2",
+      "round": 4,
+      "ms": 27
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc3",
+      "round": 4,
+      "ms": 23
+    },
+    {
+      "scenario": "getMany",
+      "variant": "candidate",
+      "round": 4,
+      "ms": 24
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc3",
+      "round": 5,
+      "ms": 14
+    },
+    {
+      "scenario": "getMany",
+      "variant": "candidate",
+      "round": 5,
+      "ms": 32
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc2",
+      "round": 5,
+      "ms": 17
+    },
+    {
+      "scenario": "getMany",
+      "variant": "candidate",
+      "round": 6,
+      "ms": 17
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc2",
+      "round": 6,
+      "ms": 39
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc3",
+      "round": 6,
+      "ms": 14
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc2",
+      "round": 7,
+      "ms": 21
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc3",
+      "round": 7,
+      "ms": 36
+    },
+    {
+      "scenario": "getMany",
+      "variant": "candidate",
+      "round": 7,
+      "ms": 15
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc3",
+      "round": 8,
+      "ms": 21
+    },
+    {
+      "scenario": "getMany",
+      "variant": "candidate",
+      "round": 8,
+      "ms": 15
+    },
+    {
+      "scenario": "getMany",
+      "variant": "rc2",
+      "round": 8,
+      "ms": 33
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "candidate",
+      "round": 0,
+      "ms": 42
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc2",
+      "round": 0,
+      "ms": 43
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc3",
+      "round": 0,
+      "ms": 101
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc2",
+      "round": 1,
+      "ms": 29
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc3",
+      "round": 1,
+      "ms": 27
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "candidate",
+      "round": 1,
+      "ms": 35
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc3",
+      "round": 2,
+      "ms": 46
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "candidate",
+      "round": 2,
+      "ms": 32
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc2",
+      "round": 2,
+      "ms": 30
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "candidate",
+      "round": 3,
+      "ms": 60
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc2",
+      "round": 3,
+      "ms": 29
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc3",
+      "round": 3,
+      "ms": 28
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc2",
+      "round": 4,
+      "ms": 49
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc3",
+      "round": 4,
+      "ms": 77
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "candidate",
+      "round": 4,
+      "ms": 33
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc3",
+      "round": 5,
+      "ms": 33
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "candidate",
+      "round": 5,
+      "ms": 49
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc2",
+      "round": 5,
+      "ms": 55
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "candidate",
+      "round": 6,
+      "ms": 44
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc2",
+      "round": 6,
+      "ms": 59
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc3",
+      "round": 6,
+      "ms": 39
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc2",
+      "round": 7,
+      "ms": 44
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc3",
+      "round": 7,
+      "ms": 43
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "candidate",
+      "round": 7,
+      "ms": 51
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc3",
+      "round": 8,
+      "ms": 67
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "candidate",
+      "round": 8,
+      "ms": 62
+    },
+    {
+      "scenario": "getAuto",
+      "variant": "rc2",
+      "round": 8,
+      "ms": 51
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "candidate",
+      "round": 0,
+      "ms": 119
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc2",
+      "round": 0,
+      "ms": 113
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc3",
+      "round": 0,
+      "ms": 119
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc2",
+      "round": 1,
+      "ms": 120
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc3",
+      "round": 1,
+      "ms": 111
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "candidate",
+      "round": 1,
+      "ms": 102
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc3",
+      "round": 2,
+      "ms": 98
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "candidate",
+      "round": 2,
+      "ms": 97
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc2",
+      "round": 2,
+      "ms": 117
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "candidate",
+      "round": 3,
+      "ms": 113
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc2",
+      "round": 3,
+      "ms": 109
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc3",
+      "round": 3,
+      "ms": 114
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc2",
+      "round": 4,
+      "ms": 108
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc3",
+      "round": 4,
+      "ms": 108
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "candidate",
+      "round": 4,
+      "ms": 98
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc3",
+      "round": 5,
+      "ms": 90
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "candidate",
+      "round": 5,
+      "ms": 88
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc2",
+      "round": 5,
+      "ms": 92
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "candidate",
+      "round": 6,
+      "ms": 121
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc2",
+      "round": 6,
+      "ms": 140
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc3",
+      "round": 6,
+      "ms": 105
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc2",
+      "round": 7,
+      "ms": 121
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc3",
+      "round": 7,
+      "ms": 90
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "candidate",
+      "round": 7,
+      "ms": 103
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc3",
+      "round": 8,
+      "ms": 96
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "candidate",
+      "round": 8,
+      "ms": 88
+    },
+    {
+      "scenario": "getSparse",
+      "variant": "rc2",
+      "round": 8,
+      "ms": 88
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "candidate",
+      "round": 0,
+      "ms": 85
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc2",
+      "round": 0,
+      "ms": 92
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc3",
+      "round": 0,
+      "ms": 90
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc2",
+      "round": 1,
+      "ms": 90
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc3",
+      "round": 1,
+      "ms": 92
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "candidate",
+      "round": 1,
+      "ms": 89
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc3",
+      "round": 2,
+      "ms": 144
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "candidate",
+      "round": 2,
+      "ms": 88
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc2",
+      "round": 2,
+      "ms": 98
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "candidate",
+      "round": 3,
+      "ms": 88
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc2",
+      "round": 3,
+      "ms": 86
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc3",
+      "round": 3,
+      "ms": 80
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc2",
+      "round": 4,
+      "ms": 81
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc3",
+      "round": 4,
+      "ms": 90
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "candidate",
+      "round": 4,
+      "ms": 92
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc3",
+      "round": 5,
+      "ms": 104
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "candidate",
+      "round": 5,
+      "ms": 222
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc2",
+      "round": 5,
+      "ms": 247
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "candidate",
+      "round": 6,
+      "ms": 180
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc2",
+      "round": 6,
+      "ms": 173
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc3",
+      "round": 6,
+      "ms": 212
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc2",
+      "round": 7,
+      "ms": 134
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc3",
+      "round": 7,
+      "ms": 150
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "candidate",
+      "round": 7,
+      "ms": 111
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc3",
+      "round": 8,
+      "ms": 109
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "candidate",
+      "round": 8,
+      "ms": 110
+    },
+    {
+      "scenario": "getOpaque",
+      "variant": "rc2",
+      "round": 8,
+      "ms": 96
+    },
+    {
+      "scenario": "setMany",
+      "variant": "candidate",
+      "round": 0,
+      "ms": 126
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc2",
+      "round": 0,
+      "ms": 124
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc3",
+      "round": 0,
+      "ms": 132
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc2",
+      "round": 1,
+      "ms": 197
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc3",
+      "round": 1,
+      "ms": 297
+    },
+    {
+      "scenario": "setMany",
+      "variant": "candidate",
+      "round": 1,
+      "ms": 118
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc3",
+      "round": 2,
+      "ms": 119
+    },
+    {
+      "scenario": "setMany",
+      "variant": "candidate",
+      "round": 2,
+      "ms": 118
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc2",
+      "round": 2,
+      "ms": 116
+    },
+    {
+      "scenario": "setMany",
+      "variant": "candidate",
+      "round": 3,
+      "ms": 119
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc2",
+      "round": 3,
+      "ms": 111
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc3",
+      "round": 3,
+      "ms": 106
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc2",
+      "round": 4,
+      "ms": 110
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc3",
+      "round": 4,
+      "ms": 117
+    },
+    {
+      "scenario": "setMany",
+      "variant": "candidate",
+      "round": 4,
+      "ms": 112
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc3",
+      "round": 5,
+      "ms": 114
+    },
+    {
+      "scenario": "setMany",
+      "variant": "candidate",
+      "round": 5,
+      "ms": 113
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc2",
+      "round": 5,
+      "ms": 105
+    },
+    {
+      "scenario": "setMany",
+      "variant": "candidate",
+      "round": 6,
+      "ms": 97
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc2",
+      "round": 6,
+      "ms": 119
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc3",
+      "round": 6,
+      "ms": 134
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc2",
+      "round": 7,
+      "ms": 128
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc3",
+      "round": 7,
+      "ms": 116
+    },
+    {
+      "scenario": "setMany",
+      "variant": "candidate",
+      "round": 7,
+      "ms": 111
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc3",
+      "round": 8,
+      "ms": 116
+    },
+    {
+      "scenario": "setMany",
+      "variant": "candidate",
+      "round": 8,
+      "ms": 113
+    },
+    {
+      "scenario": "setMany",
+      "variant": "rc2",
+      "round": 8,
+      "ms": 110
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "candidate",
+      "round": 0,
+      "ms": 121
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc2",
+      "round": 0,
+      "ms": 110
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc3",
+      "round": 0,
+      "ms": 112
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc2",
+      "round": 1,
+      "ms": 120
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc3",
+      "round": 1,
+      "ms": 130
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "candidate",
+      "round": 1,
+      "ms": 157
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc3",
+      "round": 2,
+      "ms": 130
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "candidate",
+      "round": 2,
+      "ms": 126
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc2",
+      "round": 2,
+      "ms": 113
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "candidate",
+      "round": 3,
+      "ms": 113
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc2",
+      "round": 3,
+      "ms": 129
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc3",
+      "round": 3,
+      "ms": 120
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc2",
+      "round": 4,
+      "ms": 123
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc3",
+      "round": 4,
+      "ms": 117
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "candidate",
+      "round": 4,
+      "ms": 127
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc3",
+      "round": 5,
+      "ms": 116
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "candidate",
+      "round": 5,
+      "ms": 121
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc2",
+      "round": 5,
+      "ms": 117
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "candidate",
+      "round": 6,
+      "ms": 121
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc2",
+      "round": 6,
+      "ms": 118
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc3",
+      "round": 6,
+      "ms": 107
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc2",
+      "round": 7,
+      "ms": 120
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc3",
+      "round": 7,
+      "ms": 116
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "candidate",
+      "round": 7,
+      "ms": 128
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc3",
+      "round": 8,
+      "ms": 157
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "candidate",
+      "round": 8,
+      "ms": 121
+    },
+    {
+      "scenario": "setAuto",
+      "variant": "rc2",
+      "round": 8,
+      "ms": 130
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "candidate",
+      "round": 0,
+      "ms": 14
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc2",
+      "round": 0,
+      "ms": 129
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc3",
+      "round": 0,
+      "ms": 13
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc2",
+      "round": 1,
+      "ms": 125
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc3",
+      "round": 1,
+      "ms": 14
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "candidate",
+      "round": 1,
+      "ms": 12
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc3",
+      "round": 2,
+      "ms": 13
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "candidate",
+      "round": 2,
+      "ms": 12
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc2",
+      "round": 2,
+      "ms": 129
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "candidate",
+      "round": 3,
+      "ms": 14
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc2",
+      "round": 3,
+      "ms": 139
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc3",
+      "round": 3,
+      "ms": 14
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc2",
+      "round": 4,
+      "ms": 142
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc3",
+      "round": 4,
+      "ms": 13
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "candidate",
+      "round": 4,
+      "ms": 13
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc3",
+      "round": 5,
+      "ms": 14
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "candidate",
+      "round": 5,
+      "ms": 15
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc2",
+      "round": 5,
+      "ms": 154
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "candidate",
+      "round": 6,
+      "ms": 15
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc2",
+      "round": 6,
+      "ms": 137
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc3",
+      "round": 6,
+      "ms": 13
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc2",
+      "round": 7,
+      "ms": 115
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc3",
+      "round": 7,
+      "ms": 14
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "candidate",
+      "round": 7,
+      "ms": 13
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc3",
+      "round": 8,
+      "ms": 13
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "candidate",
+      "round": 8,
+      "ms": 12
+    },
+    {
+      "scenario": "setManyRepeated",
+      "variant": "rc2",
+      "round": 8,
+      "ms": 120
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "candidate",
+      "round": 0,
+      "ms": 19
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc2",
+      "round": 0,
+      "ms": 123
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc3",
+      "round": 0,
+      "ms": 19
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc2",
+      "round": 1,
+      "ms": 115
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc3",
+      "round": 1,
+      "ms": 18
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "candidate",
+      "round": 1,
+      "ms": 18
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc3",
+      "round": 2,
+      "ms": 19
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "candidate",
+      "round": 2,
+      "ms": 21
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc2",
+      "round": 2,
+      "ms": 108
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "candidate",
+      "round": 3,
+      "ms": 18
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc2",
+      "round": 3,
+      "ms": 117
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc3",
+      "round": 3,
+      "ms": 22
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc2",
+      "round": 4,
+      "ms": 113
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc3",
+      "round": 4,
+      "ms": 21
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "candidate",
+      "round": 4,
+      "ms": 23
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc3",
+      "round": 5,
+      "ms": 17
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "candidate",
+      "round": 5,
+      "ms": 24
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc2",
+      "round": 5,
+      "ms": 116
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "candidate",
+      "round": 6,
+      "ms": 24
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc2",
+      "round": 6,
+      "ms": 122
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc3",
+      "round": 6,
+      "ms": 22
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc2",
+      "round": 7,
+      "ms": 119
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc3",
+      "round": 7,
+      "ms": 25
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "candidate",
+      "round": 7,
+      "ms": 18
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc3",
+      "round": 8,
+      "ms": 21
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "candidate",
+      "round": 8,
+      "ms": 17
+    },
+    {
+      "scenario": "setAutoRepeated",
+      "variant": "rc2",
+      "round": 8,
+      "ms": 126
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "candidate",
+      "round": 0,
+      "ms": 380
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "localForage",
+      "round": 0,
+      "ms": 635
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc2",
+      "round": 0,
+      "ms": 352
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc3",
+      "round": 0,
+      "ms": 372
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "localForage",
+      "round": 1,
+      "ms": 754
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc2",
+      "round": 1,
+      "ms": 332
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc3",
+      "round": 1,
+      "ms": 387
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "candidate",
+      "round": 1,
+      "ms": 364
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc2",
+      "round": 2,
+      "ms": 369
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc3",
+      "round": 2,
+      "ms": 429
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "candidate",
+      "round": 2,
+      "ms": 596
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "localForage",
+      "round": 2,
+      "ms": 1281
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc3",
+      "round": 3,
+      "ms": 350
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "candidate",
+      "round": 3,
+      "ms": 309
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "localForage",
+      "round": 3,
+      "ms": 718
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc2",
+      "round": 3,
+      "ms": 346
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "candidate",
+      "round": 4,
+      "ms": 409
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "localForage",
+      "round": 4,
+      "ms": 734
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc2",
+      "round": 4,
+      "ms": 346
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc3",
+      "round": 4,
+      "ms": 599
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "localForage",
+      "round": 5,
+      "ms": 1188
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc2",
+      "round": 5,
+      "ms": 387
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc3",
+      "round": 5,
+      "ms": 613
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "candidate",
+      "round": 5,
+      "ms": 244
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc2",
+      "round": 6,
+      "ms": 259
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc3",
+      "round": 6,
+      "ms": 279
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "candidate",
+      "round": 6,
+      "ms": 321
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "localForage",
+      "round": 6,
+      "ms": 511
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc3",
+      "round": 7,
+      "ms": 315
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "candidate",
+      "round": 7,
+      "ms": 340
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "localForage",
+      "round": 7,
+      "ms": 1184
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc2",
+      "round": 7,
+      "ms": 313
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "candidate",
+      "round": 8,
+      "ms": 293
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "localForage",
+      "round": 8,
+      "ms": 594
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc2",
+      "round": 8,
+      "ms": 347
+    },
+    {
+      "scenario": "setIndependent",
+      "variant": "rc3",
+      "round": 8,
+      "ms": 311
+    }
+  ]
+}

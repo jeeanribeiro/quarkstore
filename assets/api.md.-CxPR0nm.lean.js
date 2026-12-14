@@ -1,0 +1,1 @@
+import{_ as i,o as a,c as t,ai as e}from"./chunks/framework.CgG7PVWL.js";const E=JSON.parse('{"title":"API","description":"","frontmatter":{},"headers":[],"relativePath":"api.md","filePath":"api.md"}'),n={name:"api.md"};function h(l,s,k,p,r,d){return a(),t("div",null,[...s[0]||(s[0]=[e("",19)])])}const c=i(n,[["render",h]]);export{E as __pageData,c as default};

@@ -1,0 +1,921 @@
+{
+  "engine": "webkit",
+  "version": "26.5",
+  "platform": "win32",
+  "arch": "x64",
+  "cpu": "Intel(R) Core(TM) i7-8565U CPU @ 1.80GHz",
+  "date": "2026-12-14T00:00:26.309Z",
+  "versions": {
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@playwright/test": "1.62.1",
+    "@vitest/coverage-v8": "4.0.18",
+    "@types/node": "^22.15.0",
+    "dexie": "4.4.7",
+    "esbuild": "0.28.2",
+    "fake-indexeddb": "6.2.9",
+    "idb-keyval": "6.3.0",
+    "localforage": "1.10.0",
+    "localforage-getitems": "1.4.2",
+    "localforage-setitems": "1.4.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "vite": "^6.4.1",
+    "vitepress": "1.6.4",
+    "vitest": "4.0.18",
+    "vue": "3.5.47"
+  },
+  "scenarios": [
+    {
+      "kind": "text",
+      "count": 1000,
+      "rounds": 3,
+      "warmup": 1,
+      "serial": false,
+      "chunk": 1000,
+      "cold": 22,
+      "warm": 16,
+      "samples": {
+        "localForage": {
+          "write": [
+            20367,
+            17784,
+            15848
+          ],
+          "read": [
+            2176,
+            570,
+            546
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "idb-keyval": {
+          "write": [
+            15189,
+            15475,
+            15349
+          ],
+          "read": [
+            15626,
+            15557,
+            15500
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore": {
+          "write": [
+            20106,
+            20695,
+            16053
+          ],
+          "read": [
+            506,
+            1453,
+            546
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore auto": {
+          "write": [
+            15457,
+            15468,
+            15509
+          ],
+          "read": [
+            15621,
+            15544,
+            15354
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore many": {
+          "write": [
+            15864,
+            15359,
+            15288
+          ],
+          "read": [
+            15568,
+            15289,
+            15289
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore compat auto": {
+          "write": [
+            15451,
+            15306,
+            15314
+          ],
+          "read": [
+            15532,
+            15406,
+            15355
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        }
+      }
+    },
+    {
+      "kind": "text",
+      "count": 1,
+      "rounds": 5,
+      "warmup": 1,
+      "serial": false,
+      "chunk": 1,
+      "cold": 31,
+      "warm": 15,
+      "samples": {
+        "localForage": {
+          "write": [
+            16,
+            17,
+            18,
+            16,
+            15
+          ],
+          "read": [
+            15,
+            16,
+            11,
+            14,
+            13
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "localForage + plugins": {
+          "write": [
+            14,
+            15,
+            15,
+            15,
+            16
+          ],
+          "read": [
+            16,
+            15,
+            19,
+            15,
+            16
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "idb-keyval": {
+          "write": [
+            15,
+            17,
+            16,
+            16,
+            16
+          ],
+          "read": [
+            14,
+            15,
+            15,
+            15,
+            19
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "Dexie": {
+          "write": [
+            15,
+            15,
+            16,
+            16,
+            17
+          ],
+          "read": [
+            15,
+            16,
+            11,
+            15,
+            15
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "IndexedDB": {
+          "write": [
+            15,
+            15,
+            15,
+            15,
+            14
+          ],
+          "read": [
+            16,
+            17,
+            16,
+            16,
+            15
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore": {
+          "write": [
+            16,
+            17,
+            16,
+            16,
+            15
+          ],
+          "read": [
+            16,
+            16,
+            16,
+            17,
+            16
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore auto": {
+          "write": [
+            16,
+            18,
+            16,
+            16,
+            16
+          ],
+          "read": [
+            15,
+            13,
+            16,
+            17,
+            16
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore many": {
+          "write": [
+            16,
+            12,
+            15,
+            17,
+            17
+          ],
+          "read": [
+            15,
+            17,
+            16,
+            15,
+            16
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore compat auto": {
+          "write": [
+            17,
+            15,
+            17,
+            16,
+            15
+          ],
+          "read": [
+            15,
+            16,
+            16,
+            17,
+            17
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        }
+      }
+    },
+    {
+      "kind": "text",
+      "count": 100,
+      "rounds": 3,
+      "warmup": 1,
+      "serial": false,
+      "chunk": 100,
+      "cold": 66,
+      "warm": 33,
+      "samples": {
+        "localForage": {
+          "write": [
+            1565,
+            1567,
+            1596
+          ],
+          "read": [
+            50,
+            29,
+            39
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "localForage + plugins": {
+          "write": [
+            1533,
+            1536,
+            1535
+          ],
+          "read": [
+            1422,
+            1416,
+            1422
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "idb-keyval": {
+          "write": [
+            1529,
+            1530,
+            1544
+          ],
+          "read": [
+            1530,
+            1543,
+            1546
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "Dexie": {
+          "write": [
+            1531,
+            1536,
+            1531
+          ],
+          "read": [
+            1539,
+            1531,
+            1526
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "IndexedDB": {
+          "write": [
+            1530,
+            1519,
+            1531
+          ],
+          "read": [
+            1535,
+            1530,
+            1526
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore": {
+          "write": [
+            1564,
+            1749,
+            1561
+          ],
+          "read": [
+            30,
+            136,
+            33
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore auto": {
+          "write": [
+            1529,
+            1548,
+            1527
+          ],
+          "read": [
+            1527,
+            1540,
+            1530
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore many": {
+          "write": [
+            1528,
+            1529,
+            1541
+          ],
+          "read": [
+            1530,
+            1528,
+            1637
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore compat auto": {
+          "write": [
+            1528,
+            1528,
+            1540
+          ],
+          "read": [
+            1530,
+            1528,
+            1551
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        }
+      }
+    },
+    {
+      "kind": "text",
+      "count": 100,
+      "rounds": 3,
+      "warmup": 1,
+      "serial": true,
+      "chunk": 100,
+      "cold": 38,
+      "warm": 13,
+      "samples": {
+        "localForage": {
+          "write": [
+            1571,
+            1563,
+            1569
+          ],
+          "read": [
+            1538,
+            1542,
+            1541
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore": {
+          "write": [
+            1576,
+            1557,
+            1560
+          ],
+          "read": [
+            1583,
+            1560,
+            1582
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore auto": {
+          "write": [
+            1586,
+            1578,
+            1570
+          ],
+          "read": [
+            1581,
+            1747,
+            1589
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        }
+      }
+    },
+    {
+      "kind": "json",
+      "count": 10,
+      "rounds": 3,
+      "warmup": 1,
+      "serial": false,
+      "chunk": 10,
+      "cold": 35,
+      "warm": 16,
+      "samples": {
+        "localForage": {
+          "write": [
+            163,
+            156,
+            157
+          ],
+          "read": [
+            18,
+            18,
+            17
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "localForage + plugins": {
+          "write": [
+            153,
+            152,
+            149
+          ],
+          "read": [
+            95,
+            93,
+            94
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "idb-keyval": {
+          "write": [
+            151,
+            151,
+            154
+          ],
+          "read": [
+            153,
+            153,
+            149
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "Dexie": {
+          "write": [
+            154,
+            153,
+            156
+          ],
+          "read": [
+            153,
+            156,
+            150
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "IndexedDB": {
+          "write": [
+            154,
+            150,
+            154
+          ],
+          "read": [
+            152,
+            152,
+            154
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore": {
+          "write": [
+            157,
+            154,
+            159
+          ],
+          "read": [
+            31,
+            31,
+            30
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore auto": {
+          "write": [
+            155,
+            156,
+            153
+          ],
+          "read": [
+            154,
+            155,
+            154
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore many": {
+          "write": [
+            156,
+            155,
+            154
+          ],
+          "read": [
+            150,
+            151,
+            152
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore compat auto": {
+          "write": [
+            152,
+            156,
+            151
+          ],
+          "read": [
+            157,
+            157,
+            154
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        }
+      }
+    },
+    {
+      "kind": "binary",
+      "count": 10,
+      "rounds": 3,
+      "warmup": 1,
+      "serial": false,
+      "chunk": 10,
+      "cold": 38,
+      "warm": 16,
+      "samples": {
+        "localForage": {
+          "write": [
+            156,
+            155,
+            156
+          ],
+          "read": [
+            16,
+            16,
+            17
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "localForage + plugins": {
+          "write": [
+            154,
+            153,
+            154
+          ],
+          "read": [
+            94,
+            94,
+            94
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "idb-keyval": {
+          "write": [
+            153,
+            152,
+            150
+          ],
+          "read": [
+            155,
+            154,
+            152
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "Dexie": {
+          "write": [
+            152,
+            150,
+            153
+          ],
+          "read": [
+            153,
+            153,
+            152
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "IndexedDB": {
+          "write": [
+            150,
+            151,
+            153
+          ],
+          "read": [
+            151,
+            154,
+            151
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore": {
+          "write": [
+            156,
+            159,
+            157
+          ],
+          "read": [
+            16,
+            31,
+            17
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore auto": {
+          "write": [
+            154,
+            152,
+            151
+          ],
+          "read": [
+            154,
+            152,
+            152
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore many": {
+          "write": [
+            154,
+            153,
+            153
+          ],
+          "read": [
+            153,
+            150,
+            152
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        },
+        "QuarkStore compat auto": {
+          "write": [
+            151,
+            154,
+            152
+          ],
+          "read": [
+            155,
+            153,
+            153
+          ],
+          "heapDelta": [
+            null,
+            null,
+            null
+          ]
+        }
+      }
+    }
+  ]
+}

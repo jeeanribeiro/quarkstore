@@ -4,7 +4,7 @@ import Applications from './.vitepress/theme/Applications.vue'
 
 # Choose a package
 
-The five storage packages are local previews. Core and localForage are at `1.0.0-alpha.2`, idb-keyval and idb at `1.0.0-alpha.3`, and Dexie at `1.0.0-alpha.4`. Install one archive at a time in a test app. The [RC4 download](./guide) remains available separately.
+The five storage packages are local previews. Core and localForage are at `1.0.0-alpha.2`, idb-keyval at `1.0.0-alpha.4`, idb at `1.0.0-alpha.3`, and Dexie at `1.0.0-alpha.5`. Install one archive at a time in a test app. The [RC4 download](./guide) remains available separately.
 
 | Starting point | Preview | Default database and store | Keys |
 | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ npm install ./quarkstore-localforage-1.0.0-alpha.2.tgz
 ```
 
 ```sh [idb-keyval]
-npm install ./quarkstore-idb-keyval-1.0.0-alpha.3.tgz
+npm install ./quarkstore-idb-keyval-1.0.0-alpha.4.tgz
 ```
 
 ```sh [idb]
@@ -43,7 +43,7 @@ npm install ./quarkstore-idb-1.0.0-alpha.3.tgz
 ```
 
 ```sh [Dexie]
-npm install ./quarkstore-dexie-1.0.0-alpha.4.tgz
+npm install ./quarkstore-dexie-1.0.0-alpha.5.tgz
 ```
 
 :::
@@ -87,7 +87,7 @@ Concurrent `getItem` calls on the same instance can share a read transaction. Wr
 
 ## idb-keyval
 
-The full alpha.3 export surface measures 1,729 minified bytes and **801 gzip bytes** versus 2,085 and 813 for idb-keyval 6.3.0. Both go through the same ES2020 esbuild configuration and gzip level 9. This comparison includes all 13 functions. A production build that imports just a few functions may differ. The default store can request an early commit. Custom providers retain control over their transactions.
+The full alpha.4 export surface measures 1,716 minified bytes and **811 gzip bytes** versus 2,085 and 813 for idb-keyval 6.3.0. Both go through the same ES2020 esbuild configuration and gzip level 9. This comparison includes all 13 functions. A production build that imports just a few functions may differ. The default store can request an early commit. Custom providers retain control over their transactions.
 
 The scoped package implements the 13 named functions in the [idb-keyval 6.3.0 main entry point](https://github.com/jakearchibald/idb-keyval/tree/v6.3.0). Existing custom store providers can be passed as the final argument. Check the values on the original application origin.
 

@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/idb-keyval",
-  "version": "1.0.0-alpha.3",
+  "version": "1.0.0-alpha.4",
   "description": "QuarkStore key-value functions for IndexedDB with native keys and atomic batches.",
   "license": "MIT",
   "homepage": "https://jeanribeiro.dev/quarkstore/",

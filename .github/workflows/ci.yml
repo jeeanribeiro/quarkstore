@@ -63,7 +63,11 @@ jobs:
           npm run test:databases -- dexie chromium --export-import
           npm run test:databases -- dexie webkit --export-import --profile --worker
           node bench/advanced/restore.mjs
-          node bench/advanced/verify.mjs
+          npm run test:databases -- dexie --export-import --profile --buffered
+          npm run test:databases -- dexie webkit --export-import --portable --buffered
+          npm run test:databases -- dexie webkit --export-import --profile --worker --buffered
+          node bench/advanced/restore.mjs --buffered
+          node bench/advanced/verify.mjs --current
       - run: node --test lab/device.test.mjs
       - if: runner.os == 'Linux'
         run: npm run test:random -- --quick
@@ -79,7 +83,9 @@ jobs:
             artifacts/*.tgz
             artifacts/upstream-full.json
             artifacts/*-candidate.json
-            artifacts/database-restore.json
+            artifacts/database-restore*.json
+            artifacts/*-buffered*.json
+            artifacts/all-devices-desktop.json
             artifacts/*-export-import-profile-worker.json
             artifacts/database-differential.json
             artifacts/database-devices-desktop.json

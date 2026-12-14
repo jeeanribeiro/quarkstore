@@ -33,11 +33,25 @@ const additional = [
   'max-connections',
 ]
 
-export function completeAll({ checks, observed }) {
+export function completeArchived({ checks, observed }) {
   return (
     Array.isArray(checks) &&
     additional.every((name, i) => checks[i] === name) &&
     complete({ checks: checks.slice(additional.length), observed })
+  )
+}
+
+export function completeAll({ checks, observed }) {
+  const current = ['live-cancel', 'portable-rollback', 'unicode-import', 'portable-blob']
+  return (
+    Array.isArray(checks) &&
+    current.every((key, i) => checks[additional.length + i] === key) &&
+    completeArchived({
+      checks: checks
+        .slice(0, additional.length)
+        .concat(checks.slice(additional.length + current.length)),
+      observed,
+    })
   )
 }
 

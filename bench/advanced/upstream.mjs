@@ -12,6 +12,10 @@ const workerMode = args.includes('--worker')
 if (workerMode && !addon) throw Error('Use --worker with --export-import')
 const complete = args.includes('--complete-io')
 const profile = args.includes('--profile')
+const buffered = args.includes('--buffered')
+const portable = args.includes('--portable')
+if ((portable && !buffered) || (buffered && !addon))
+  throw Error('Use --export-import --buffered [--portable]')
 if (profile && !addon) throw Error('Use --profile with --export-import')
 const extended = args.includes('--extended-io')
 if (complete && (!profile || extended || workerMode))
@@ -114,7 +118,13 @@ for (const id of targets) {
       out.context = workerMode ? 'worker' : 'window'
       out.watchdogMs = complete ? 1800000 : extended ? 600000 : 90000
     } else types(id, cwd, entry)
-    const suite = await (id === 'idb' ? idbSuite : dexieSuite)(cwd, entry)
+    const modified = !baseline && buffered
+    if (modified) {
+      out.addon = '@quarkstore/dexie/export-import'
+      out.extensionSha256 = sha(readFileSync(dirname(entry) + '/export-import.js'))
+      if (portable) out.portable = sha(readFileSync(dirname(entry) + '/portable-blobs.js'))
+    }
+    const suite = await (id === 'idb' ? idbSuite : dexieSuite)(cwd, entry, modified)
     for (let round = 1; round <= (matrix ? 3 : 1); round++) {
       for (const name of engines) {
         console.log('Testing', label, name)
@@ -158,6 +168,8 @@ for (const id of targets) {
           label +
             (engines.length === 3 ? '' : '-' + engines.join('-')) +
             (paired ? '-matrix-paired' : matrix ? '-matrix' : addon ? '-export-import' : '') +
+            (modified ? '-buffered' : '') +
+            (modified && portable ? '-portable' : '') +
             (profile ? '-profile' : '') +
             (extended ? '-extended' : complete ? '-complete' : workerMode ? '-worker' : ''),
           out,
@@ -167,8 +179,8 @@ for (const id of targets) {
   }
 }
 
-async function dexieSuite(cwd, entry) {
-  const extension = addon && (await exportImport())
+async function dexieSuite(cwd, entry, modified) {
+  const extension = addon && (modified ? dirname(entry) + '/export-import.js' : await exportImport())
   const read = (path) => readFileSync(cwd + '/test/' + path, 'utf8')
   const bundle = await build({
     entryPoints: [cwd + (addon ? '/addons/dexie-export-import/test/index.ts' : '/test/tests-all.js')],
@@ -178,10 +190,18 @@ async function dexieSuite(cwd, entry) {
     target: 'es2020',
     nodePaths: [fixtures],
     alias: { dexie: entry },
+
     plugins: [
       {
         name: 'qunit-tests',
         setup(b) {
+          if (modified && portable) {
+            b.onLoad({ filter: /export-import\.js$/ }, ({ path }) => ({
+              contents:
+                "import { portableBlobs } from './portable-blobs.js'; import DB from './index.js'; DB.addons.push(portableBlobs);\n" +
+                readFileSync(path, 'utf8'),
+            }))
+          }
           if (addon)
             b.onResolve({ filter: /^(dexie-export-import|\.\.\/src)$/ }, () => ({ path: extension }))
           // Match the original test/tsconfig.json. Some test files rely on ES5
@@ -233,6 +253,19 @@ async function dexieSuite(cwd, entry) {
         // Preserve numeric comparisons without serializing arbitrary test objects.
         if (typeof d.actual === 'number' && typeof d.expected === 'number')
           result.push('expected ' + d.expected + ', received ' + d.actual)
+        if (d.module === 'live-query' && d.name === 'Full use case matrix' && d.expected && d.actual) {
+          const names = new Set([...Object.keys(d.expected), ...Object.keys(d.actual)])
+          result.push({
+            missing: [...names].filter((k) => !(k in d.actual)),
+            extra: [...names].filter((k) => !(k in d.expected)),
+            changed: [...names].filter(
+              (k) =>
+                k in d.expected &&
+                k in d.actual &&
+                JSON.stringify(d.expected[k]) !== JSON.stringify(d.actual[k]),
+            ),
+          })
+        }
         r.failures.push(result)
         console.log('QS: failure ' + result)
       }

@@ -59,6 +59,9 @@ for (const id of scoped) {
     ...(id === 'dexie'
       ? [
           'NOTICE',
+          ...['export-import', 'portable-blobs'].flatMap((name) =>
+            ['js', 'cjs', 'd.ts', 'd.cts'].map((ext) => 'dist/' + name + '.' + ext),
+          ),
           'dist/dist/dexie.min.js',
           'dist/dist/dexie.mjs',
           'dist/dist/dexie.js',
@@ -85,7 +88,9 @@ for (const id of scoped) {
         ) &&
         !(
           id === 'dexie' &&
-          /^(NOTICE|dist\/dist\/(dexie(\.min)?\.js|dexie\.mjs|dexie\.d\.ts|package\.json))$/.test(path)
+          /^(NOTICE|dist\/(export-import|portable-blobs)\.(js|cjs|d\.ts|d\.cts)|dist\/dist\/(dexie(\.min)?\.js|dexie\.mjs|dexie\.d\.ts|package\.json))$/.test(
+            path,
+          )
         ) &&
         !/^(LICENSE|README\.md|package\.json|dist\/(index\.(js|cjs)|(index|engine|store)\.d\.(ts|cts)))$/.test(
           path,
@@ -109,6 +114,49 @@ for (const id of scoped) {
     writeFileSync(join(temp, 'test.cjs'), 'const api = ' + cjs + check)
     writeFileSync(join(temp, 'test.mts'), esm + types)
     writeFileSync(join(temp, 'test.cts'), 'import api = ' + cjs + types)
+    if (id === 'dexie') {
+      for (const [ext, head] of [
+        ['mts', esm],
+        ['cts', 'import api = ' + cjs],
+      ]) {
+        writeFileSync(
+          join(temp, 'test.' + ext),
+          head +
+            types +
+            `
+          import { exportDB, importDB, importInto, peakImportFile } from '@quarkstore/dexie/export-import'
+          import { portableBlobs } from '@quarkstore/dexie/portable-blobs'
+          api.Dexie.addons.push(portableBlobs)
+          const file: Promise<Blob> = db.export()
+          async function check(blob: Blob) {
+            const copy = await api.Dexie.import(blob)
+            await importInto(copy,await exportDB(db))
+            await db.import(blob)
+            await peakImportFile(blob)
+          }`,
+        )
+      }
+      writeFileSync(
+        join(temp, 'extension.mjs'),
+        `
+        import {Dexie} from '@quarkstore/dexie'
+        import {exportDB} from '@quarkstore/dexie/export-import'
+        import {portableBlobs} from '@quarkstore/dexie/portable-blobs'
+        if (![Dexie.import,Dexie.prototype.export,exportDB,portableBlobs].every(x=>typeof x==='function')) throw Error('Missing extension')
+      `,
+      )
+      writeFileSync(
+        join(temp, 'extension.cjs'),
+        `
+        const Dexie=require('@quarkstore/dexie')
+        const {importDB}=require('@quarkstore/dexie/export-import')
+        const {portableBlobs}=require('@quarkstore/dexie/portable-blobs')
+        if (![Dexie.import,Dexie.prototype.export,importDB,portableBlobs].every(x=>typeof x==='function')) throw Error('Missing extension')
+      `,
+      )
+      for (const ext of ['mjs', 'cjs'])
+        execFileSync(process.execPath, ['extension.' + ext], { cwd: temp, stdio: 'inherit' })
+    }
     for (const args of [
       ['test.mjs'],
       ['test.cjs'],

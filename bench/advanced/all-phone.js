@@ -4,7 +4,9 @@ import lf from '@quarkstore/localforage'
 import previous from 'localforage'
 import * as kv from '@quarkstore/idb-keyval'
 import * as original from 'idb-keyval'
-import Dexie from '@quarkstore/dexie'
+import Dexie, { liveQuery } from '@quarkstore/dexie'
+import { exportDB, importInto } from '@quarkstore/dexie/export-import'
+import { portableBlobs } from '@quarkstore/dexie/portable-blobs'
 
 const rejected = (promise) =>
   promise.then(
@@ -133,6 +135,49 @@ export async function check(observed) {
   } finally {
     handles.forEach((h) => h.close())
     await Dexie.delete(prefix + '-connections')
+  }
+  const make = (suffix) => {
+    const transferDB = new Dexie(prefix + suffix, { addons: [portableBlobs] })
+    transferDB.version(1).stores({ rows: 'id' })
+    return transferDB
+  }
+  const transferDB = make('-portable')
+  const copy = make('-import')
+  try {
+    let calls = 0
+    const early = liveQuery(() => ++calls).subscribe({ start: (s) => s.unsubscribe() })
+    const failure = await new Promise((resolve) => {
+      const subscription = liveQuery(() => {
+        throw Error('expected')
+      }).subscribe({
+        error(error) {
+          subscription.unsubscribe()
+          resolve(error.message)
+        },
+      })
+    })
+    assert(early.closed && calls === 0 && failure === 'expected', 'live-cancel')
+    const text = 'Data \u2603 \u{1F4BE}'.repeat(2500)
+    const rows = transferDB.table('rows')
+    await rows.put({ id: 1, text, blob: new Blob(['abc'], { type: 'text/plain' }) })
+    await transferDB
+      .transaction('rw', rows, async () => {
+        await rows.add({ id: 2, blob: new Blob(['discard']) })
+        await rows.add({ id: 1 })
+      })
+      .catch((error) => {
+        if (error.name !== 'ConstraintError') throw error
+      })
+    assert((await rows.count()) === 1, 'portable-rollback')
+    await copy.open()
+    await importInto(copy, await exportDB(transferDB), { acceptNameDiff: true, chunkSizeBytes: 127 })
+    copy.close()
+    await copy.open()
+    const item = await copy.table('rows').get(1)
+    assert(item.text === text, 'unicode-import')
+    assert(item.blob.type === 'text/plain' && (await item.blob.text()) === 'abc', 'portable-blob')
+  } finally {
+    await Promise.all([transferDB.delete(), copy.delete()])
   }
   return checks.concat(await databases(observed))
 }

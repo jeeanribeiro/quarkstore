@@ -3,6 +3,7 @@ import { build } from 'esbuild'
 import { createHash } from 'node:crypto'
 import { readFileSync, mkdirSync, writeFileSync, copyFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
+import { buildExtension } from './export-import.mjs'
 import { optimize } from './optimize.mjs'
 
 export async function dexieBuild() {
@@ -86,10 +87,11 @@ function createDexie(){
     `
  return QuarkDexie;
 }
-const key=Symbol.for('@quarkstore/dexie/1.0.0-alpha.3')
+const key=Symbol.for('@quarkstore/dexie/${JSON.parse(readFileSync('packages/dexie/package.json', 'utf8')).version}')
 const Dexie=globalThis[key]||(globalThis[key]=createDexie())
 `
   mkdirSync(dest + '/dist', { recursive: true })
+  await buildExtension(dest)
   const writeDist = (name, code) => writeFileSync(dest + '/' + name, notice + '\n' + code + '\n')
   const exports = `
 const {liveQuery,mergeRanges,rangesOverlap,RangeSet,cmp,Entity,PropModification,replacePrefix,add,remove,DexieYProvider}=Dexie

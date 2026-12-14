@@ -7,7 +7,9 @@ import { checkout, run, engines, save, sha, pathFor } from './tools.mjs'
 import { exportImport } from './extension.mjs'
 
 checkout('dexie')
+const buffered = process.argv.includes('--buffered')
 const addon = await exportImport()
+const optimized = resolve('packages/dexie/dist/export-import.js')
 const scripts = []
 const hashes = {}
 for (const label of ['Original', 'Preview']) {
@@ -19,7 +21,7 @@ for (const label of ['Original', 'Preview']) {
         "export {default as Dexie} from 'dexie';export {importDB,exportDB,importInto} from 'dexie-export-import'",
       resolveDir: resolve('.'),
     },
-    alias: { dexie: entry, 'dexie-export-import': addon },
+    alias: { dexie: entry, 'dexie-export-import': buffered && label === 'Preview' ? optimized : addon },
     bundle: true,
     write: false,
     target: 'es2020',
@@ -94,6 +96,7 @@ async function test() {
 }
 
 const report = { hashes, addon: 'dexie-export-import@4.4.2', temporaryProfile: true, engines: {} }
+if (buffered) report.previewExtension = sha(readFileSync(optimized))
 for (const engine of engines) {
   report.engines[engine] = await run(
     engine,
@@ -105,5 +108,10 @@ for (const engine of engines) {
     true,
   )
   console.log(engine, report.engines[engine].results)
-  save('database-restore' + (engines.length === 3 ? '' : '-' + engines.join('-')), report)
+  save(
+    'database-restore' +
+      (buffered ? '-buffered' : '') +
+      (engines.length === 3 ? '' : '-' + engines.join('-')),
+    report,
+  )
 }

@@ -184,7 +184,7 @@ test('package guide distinguishes the five local archives and their defaults', a
       'npm install ./quarkstore-' +
         id +
         '-1.0.0-alpha.' +
-        (id === 'dexie' ? '4' : id === 'idb' || id === 'idb-keyval' ? '3' : '2') +
+        (id === 'dexie' ? '5' : id === 'idb-keyval' ? '4' : id === 'idb' ? '3' : '2') +
         '.tgz',
     )
   }

@@ -102,3 +102,19 @@ Each fresh page loads the compiled app and 120 tasks from the same IndexedDB. Th
 ## Interpretation
 
 Pairs alternate execution order. Arrays are original then candidate. Percentiles use nearest rank. Wins count strictly shorter durations. A win count is descriptive and provides no statistical guarantee. Small browser timings can tie at clock resolution. A single slower result can affect p95 for small samples. Check the raw samples and run your own production build. Never infer mobile Safari behavior from the Windows WebKit run.
+
+## Buffered extension and live-query diagnostics
+
+Run the original add-on tests against the independent package entry points. The default invocation without `--buffered` continues to load the pinned upstream extension.
+
+```sh
+npm run test:databases -- dexie --export-import --profile --buffered
+npm run test:databases -- dexie --export-import --profile --worker --buffered
+npm run test:databases -- dexie webkit --export-import --buffered --portable
+node bench/advanced/restore.mjs --buffered
+npm run test:databases -- dexie firefox --both --matrix
+npm run test:databases -- dexie firefox --both --matrix --paired
+npm run bench:apps -- chromium --repeat
+```
+
+The portable mode explicitly registers the Blob adapter on new databases. It is a separate on-disk representation. The 90-second add-on deadline and 200 ms live-query deadline remain unchanged. For the full live-query matrix, failures list missing, extra and changed query names. The application repeat uses 100 pairs. JupyterLite exercises settingsSave and settingsList. Excalidraw exercises filesSave, filesLoad and libraryRoundTrip. Run `node bench/advanced/verify.mjs --current` after generating the desktop reports and `--fresh` after the full application matrix.

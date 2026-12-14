@@ -138,7 +138,47 @@ export function optimize(name, code) {
       ` +
       code.slice(at)
   }
+  if (name === 'live-query/cache/signalSubscribers.ts') {
+    // Keep a task boundary for optimistic updates and batch all synchronous
+    // invalidations. Timer clamping can postpone a burst behind unrelated work.
+    code = patch(code, '    setTimeout(() => {', '    const notify = () => {')
+    code = patch(code, '    }, 0);', `    };
+    if (typeof MessageChannel === 'undefined') {
+      setTimeout(notify, 0);
+    } else {
+      const {port1, port2} = new MessageChannel();
+      port1.onmessage = () => {
+        port1.close();
+        port2.close();
+        notify();
+      };
+      port2.postMessage(0);
+    }`)
+  }
   if (name === 'live-query/live-query.ts') {
+    // start() may synchronously unsubscribe. Register before executing the
+    // querier so that even a synchronous mutation or unsubscribe is observed.
+    code = patch(code, '    let startedListening = false;', '')
+    code = patch(
+      code,
+      '    observer.start &&',
+      '    let startedListening = false;\n    observer.start &&',
+    )
+    code = patch(code, '      const ret = execute(ctx);', '')
+    code = patch(
+      code,
+      '      Promise.resolve(ret).then(',
+      `      let ret;
+      try { ret = execute(ctx); }
+      catch (error) { ret = Promise.reject(error); }
+      Promise.resolve(ret).then(`,
+    )
+    // An abort handler can itself cancel a subscription. Do not run a dead query.
+    code = patch(
+      code,
+      '      abortController = new AbortController();',
+      '      if (closed) return;\n      abortController = new AbortController();',
+    )
     // A superseded or unsubscribed async run must never replace the last
     // published value. Check the signal AND the final observation set first.
     code = patch(code, 'hasValue = true;\n          currentValue = result;', '')

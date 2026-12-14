@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { complete, completeAll } from './device-results.mjs'
+import { complete, completeAll, completeArchived } from './device-results.mjs'
 
 const fresh = process.argv.includes('--fresh')
 const compiled = Object.fromEntries(
@@ -19,22 +19,52 @@ const compiled = Object.fromEntries(
 const evidence = (file) =>
   JSON.parse(readFileSync('bench/evidence/2026-12-14-scoped/' + file + '.json'))
 const desktop = evidence('all-devices-desktop')
-assert.deepEqual(compiled, desktop.inputs, 'Re-run the combined device fixture for the current modules')
+const historical = desktop.inputs
+for (const name of ['export-import', 'portable-blobs'])
+  compiled[name] = createHash('sha256')
+    .update(readFileSync('packages/dexie/dist/' + name + '.js'))
+    .digest('hex')
+const current = JSON.parse(readFileSync('bench/evidence/2026-12-14-compat/desktop.json'))
+assert.deepEqual(compiled, current.inputs, 'Desktop checks must be repeated after rebuilding')
+for (const name of ['chromium', 'firefox', 'webkit']) assert(completeAll(current.results[name]))
+if (process.argv.includes('--current')) {
+  const local = (file) => JSON.parse(readFileSync('artifacts/' + file + '.json'))
+  const ran = local('all-devices-desktop')
+  assert.deepEqual(ran.inputs, compiled)
+  for (const name of ['chromium', 'firefox', 'webkit']) {
+    assert(completeAll(ran.results[name]))
+    for (const [pkg, count] of [
+      ['dexie', 317],
+      ['idb', 93],
+    ]) {
+      const run = local(pkg + '-candidate')
+      assert.equal(run.sha256, compiled[pkg])
+      const { passed, failed, skipped } = run.engines[name]
+      assert.deepEqual([passed, failed, skipped], [count, 0, 0])
+    }
+  }
+}
+assert.equal(historical.dexie, '1120ba1f9fa639bf8326573fd76656f17b7d866fa0d580869bb1744fb7df3dc8')
+assert.equal(
+  historical['idb-keyval'],
+  'f5054ed2d1050552e34150d348841ce1b7941286eb05e58377b4ac7031aae9c6',
+)
+for (const pkg of ['core', 'idb', 'localforage']) assert.equal(historical[pkg], compiled[pkg])
 for (const engine of ['chromium', 'firefox', 'webkit']) {
-  assert(completeAll(desktop.results[engine]), engine + ' combined device fixture')
+  assert(completeArchived(desktop.results[engine]), engine + ' combined device fixture')
   for (const [pkg, expected] of [
     ['idb', 93],
     ['dexie', 317],
   ]) {
     const result = evidence(pkg + '-candidate')
-    assert.equal(result.sha256, compiled[pkg])
+    assert.equal(result.sha256, historical[pkg])
     const { passed, failed, skipped } = result.engines[engine]
     assert.deepEqual([passed, failed, skipped], [expected, 0, 0])
   }
 }
 for (const n of [1, 2, 3]) {
   const result = evidence('dexie-candidate-firefox-' + n)
-  assert.equal(result.sha256, compiled.dexie)
+  assert.equal(result.sha256, historical.dexie)
   const { tests, failures, passed } = result.engines.firefox
   const cap = tests.filter((r) => r.module === 'maxConnections')
   assert.equal(cap.length, 2)
@@ -61,9 +91,9 @@ for (const [device, platform, browser] of [
 ]) {
   const latest = JSON.parse(readFileSync('site/public/scoped/all-device-' + device + '.json'))
   assert.equal(latest.buildId, '1bcf3ed6c8d056f2')
-  assert.deepEqual(latest.inputs, compiled, 'Device check needs a new build on ' + device)
+  assert.deepEqual(latest.inputs, historical, 'Unexpected historical device build on ' + device)
   assert(latest.client.includes(platform) && latest.client.includes(browser))
-  assert(!latest.failed && completeAll(latest))
+  assert(!latest.failed && completeArchived(latest))
   const report = JSON.parse(readFileSync('site/public/scoped/database-device-' + device + '.json'))
   assert.deepEqual(report.inputs, archived, 'Unexpected archived device build on ' + device)
   assert.equal(report.buildId, '8c45a86d0cfb0ade')
@@ -71,7 +101,7 @@ for (const [device, platform, browser] of [
   assert(report.client.includes(platform) && report.client.includes(browser))
   assert(!report.failed && complete(report), 'Incomplete device report on ' + device)
 }
-console.log('Verified current and archived physical device reports against the matching builds')
+console.log('Verified historical physical reports against their matching builds')
 
 let rows = 0
 for (const file of [

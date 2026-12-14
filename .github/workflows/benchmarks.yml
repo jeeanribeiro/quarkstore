@@ -6,6 +6,10 @@ on:
         type: boolean
         description: Compare scoped storage packages and the optional Wasm codec
         default: false
+      extended:
+        type: boolean
+        description: Include editor, legacy adapters, precision runs and Firefox live-query stress
+        default: false
   schedule:
     - cron: '23 6 * * 1'
 
@@ -61,6 +65,8 @@ jobs:
       - run: npm ci --prefix bench/advanced --workspaces=false --ignore-scripts --no-audit
       - run: npm run bench:databases
       - run: npm run bench:vue
+      - run: npm run bench:apps -- chromium --repeat
+      - run: npm run bench:jupyter -- chromium firefox
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -68,8 +74,59 @@ jobs:
           path: |
             artifacts/*-sizes.json
             artifacts/wasm-roundtrip.json
-            artifacts/downstream.json
+            artifacts/downstream*.json
+            artifacts/jupyterlite.json
             artifacts/*-apps.json
             artifacts/vue-todo.json
+          if-no-files-found: error
+          retention-days: 30
+
+  extended:
+    if: github.event_name == 'workflow_dispatch' && inputs.extended
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run build
+      - run: npm ci --prefix bench/advanced --workspaces=false --ignore-scripts --no-audit
+      - run: npm ci --prefix bench/editor --workspaces=false --ignore-scripts --no-audit
+      - name: Compare live queries in isolated and overlapping sessions
+        run: |
+          node bench/advanced/upstream.mjs dexie firefox --both --matrix
+          node bench/advanced/upstream.mjs dexie firefox --both --matrix --paired
+          node bench/advanced/upstream.mjs dexie webkit --both --matrix
+          node bench/advanced/upstream.mjs dexie webkit --both --matrix --paired
+      - name: Verify current and legacy application workloads
+        if: ${{ !cancelled() }}
+        run: |
+          npm run bench:databases
+          npm run bench:databases -- --legacy
+          npm run bench:databases -- dexie chromium
+          npm run bench:databases -- dexie firefox
+          npm run bench:databases -- idb firefox
+          npm run bench:databases -- idb firefox --snapshot
+          npm run bench:databases -- idb firefox --snapshot --control
+          npm run bench:databases -- idb firefox --snapshot --reversed
+          npm run bench:databases -- dexie firefox --repeat
+          npm run bench:databases -- idb firefox --repeat
+          npm run bench:editor
+          npm run bench:vue
+          npm run bench:vue -- --legacy
+          npm run bench:vue -- firefox --repeat
+          npm run bench:vue -- webkit --repeat
+          node bench/advanced/verify.mjs --fresh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: extended-timings-${{ github.sha }}
+          path: artifacts/*.json
           if-no-files-found: error
           retention-days: 30

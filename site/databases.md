@@ -5,16 +5,46 @@ import DatabaseResults from './.vitepress/theme/DatabaseResults.vue'
 
 # Database previews
 
-Two local packages target projects that use IndexedDB transactions and versioned schemas. Install the [matching archive](./packages#install-locally) in a test checkout. The idb preview is at `1.0.0-alpha.3` and Dexie is at `1.0.0-alpha.4`. Both ship without runtime dependencies.
+Two local packages target projects that use IndexedDB transactions and versioned schemas. Install the [matching archive](./packages#install-locally) in a test checkout. The idb preview is at `1.0.0-alpha.3` and Dexie is at `1.0.0-alpha.5`. Both ship without runtime dependencies.
 
 | Package | API target | Original gzip | Preview gzip |
 | --- | --- | ---: | ---: |
 | `@quarkstore/idb` | idb 8.0.4 | 1,413 B | 1,347 B |
-| `@quarkstore/dexie` | Dexie 4.4.7 | 32,818 B | 31,492 B |
+| `@quarkstore/dexie` | Dexie 4.4.7 | 32,818 B | 31,571 B |
 
 Independent esbuild measurements of the named export surface target ES2020 with minification and gzip level 9. An application's actual imports and current dependency version can change the outcome.
 
 See the [physical device checks](#physical-device-checks) for iPhone and Android results and downloadable reports.
+
+## Exporting and importing databases
+
+Import the optional extension once before creating or importing a database. It uses the dexie-export-import 4.4.2 archive format. Importing the main entry alone leaves this extension out of the bundle.
+
+```js
+import Dexie from '@quarkstore/dexie'
+import { exportDB, importDB } from '@quarkstore/dexie/export-import'
+
+const db = new Dexie('notes')
+db.version(1).stores({ notes: 'id' })
+const archive = await exportDB(db)
+const copy = await importDB(archive, { name: 'notes-copy', chunkSizeBytes: 1024 })
+```
+
+The extension reads ahead up to 256 KiB for small requests. The streaming decoder and parser still process the requested logical chunks. This avoids opening a FileReader for every tiny slice. The original progress callbacks and import transaction remain active.
+
+### Browsers that reject native Blob writes
+
+Only enable this adapter for a separate database when native Blob writes fail. It changes the stored representation of binary objects. Use the same adapter on every reader and writer. Raw IndexedDB and stock Dexie will see tagged maps. For migration, export through the adapter and import on a browser that supports native Blob storage.
+
+```js
+import { portableBlobs } from '@quarkstore/dexie/portable-blobs'
+
+const cache = new Dexie('portable-cache', { addons: [portableBlobs] })
+cache.version(1).stores({ attachments: 'id' })
+await cache.table('attachments').put({ id: 1, data: new Blob(['example']) })
+```
+
+Pass `portableBlobs` alongside any other per-instance add-ons. For a restore, create the destination with the same add-ons, open it and use `importInto`. Use this mode for structured records with blobs or files, arrays, plain objects, sets and maps. The adapter buffers each blob in memory. Large files can run into browser memory or IndexedDB limits. Neither the default database format nor the original extension is patched globally.
 
 ## idb
 

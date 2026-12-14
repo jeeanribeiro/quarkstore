@@ -60,6 +60,7 @@
     "@types/node": "^22.15.0",
     "@vitest/coverage-v8": "4.1.12",
     "dexie": "4.4.7",
+    "dexie-export-import": "4.4.2",
     "esbuild": "0.28.2",
     "fake-indexeddb": "6.2.9",
     "idb": "8.0.4",

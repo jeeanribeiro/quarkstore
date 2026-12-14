@@ -14,9 +14,10 @@ const cache = resolve('.cache/downstream')
 const engines = { chromium, firefox, webkit }
 const args = process.argv.slice(2)
 const quick = args.includes('--quick')
+const repeat = args.includes('--repeat')
 const selected = Object.keys(engines).filter((name) => args.includes(name))
 const settings = {
-  rounds: quick ? 2 : 20,
+  rounds: quick ? 2 : repeat ? 100 : 20,
   warmups: quick ? 1 : 3,
   plugins: 96,
   files: 48,
@@ -207,7 +208,7 @@ try {
       writeFileSync(
         'artifacts/downstream' +
           (selected.length ? '-' + selected.join('-') : '') +
-          (quick ? '-quick' : '') +
+          (quick ? '-quick' : repeat ? '-repeat' : '') +
           '.json',
         JSON.stringify(output, null, 2) + '\n',
       )

@@ -183,3 +183,26 @@ test('a failed read inside an update does not run the updater or trap later work
   await kv.set('ok', 'yes', use)
   expect(await old.get('ok', use)).toBe('yes')
 })
+
+test('direct createStore writes commit early while decorated providers keep ownership', async () => {
+  const use = kv.createStore(crypto.randomUUID(), 'attachments')
+  await use('readonly', () => undefined)
+  const commit = vi.spyOn(IDBTransaction.prototype, 'commit')
+  try {
+    await kv.set(1, 'first', use)
+    expect(commit).toHaveBeenCalledOnce()
+    const wrapper: kv.UseStore = (mode, run) =>
+      use(mode, (store) => {
+        const result = run(store)
+        store.put('extra', 3)
+        return result
+      })
+    // Forwarding or decorating a store does not grant commit permission.
+    Object.assign(wrapper, use)
+    await kv.set(2, 'second', wrapper)
+    expect(commit).toHaveBeenCalledOnce()
+    expect(await kv.getMany([1, 2, 3], use)).toEqual(['first', 'second', 'extra'])
+  } finally {
+    commit.mockRestore()
+  }
+})

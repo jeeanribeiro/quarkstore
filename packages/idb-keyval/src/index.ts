@@ -13,9 +13,11 @@ export function promisifyRequest<T = undefined>(target: IDBRequest<T> | IDBTrans
   })
 }
 
+const owned = new WeakSet<UseStore>()
+
 export function createStore(dbName: string, storeName: string): UseStore {
   let connection: Promise<IDBDatabase> | undefined
-  return async (mode, run) => {
+  const use: UseStore = async (mode, run) => {
     if (!connection) {
       const request = indexedDB.open(dbName)
       request.onupgradeneeded = () => request.result.createObjectStore(storeName)
@@ -30,6 +32,9 @@ export function createStore(dbName: string, storeName: string): UseStore {
     }
     return run((await connection).transaction(storeName, mode).objectStore(storeName))
   }
+  // A wrapped provider does not own the entire transaction, even when it copies the properties.
+  owned.add(use)
+  return use
 }
 
 // Creating this function is safe on the server. Only an operation opens IndexedDB.
@@ -43,12 +48,9 @@ export function getMany<T = any>(
   keys: readonly IDBValidKey[],
   use: UseStore = standard,
 ): Promise<(T | undefined)[]> {
-  return use('readonly', async (store) => {
-    // One completion listener for the batch. Duplicate keys still yield separate clones.
-    const requests = keys.map((key) => store.get(key))
-    await promisifyRequest(store.transaction)
-    return requests.map((request) => request.result)
-  })
+  // Resolve on request success. Waiting for transaction completion also
+  // waits for unrelated requests queued by the caller's provider.
+  return use('readonly', (store) => Promise.all(keys.map((key) => promisifyRequest(store.get(key)))))
 }
 
 type Write = (store: IDBObjectStore, current: any) => void
@@ -59,8 +61,8 @@ function write(use: UseStore, submit: Write, read?: (store: IDBObjectStore) => I
     const current = read && (await promisifyRequest(read(store)))
     try {
       submit(store, current)
-      // Only the default provider is guaranteed to own this transaction.
-      if (use === standard) tx.commit?.()
+      // Only directly selected built-in providers can commit early.
+      if (owned.has(use)) tx.commit?.()
     } catch (error) {
       tx.abort()
       throw error

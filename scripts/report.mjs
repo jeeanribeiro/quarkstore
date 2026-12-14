@@ -18,6 +18,7 @@ const rows = [
   'engine,version,kind,count,serial,chunk,method,rounds,write_p50_ms,write_p95_ms,read_p50_ms,read_p95_ms',
 ]
 let failed = false
+let platform
 for (const engine of engines) {
   const db = JSON.parse(readFileSync((primary ? 'primary-' : 'artifacts/matrix/') + engine + '.json'))
   assert.equal(db.engine, engine)
@@ -27,6 +28,8 @@ for (const engine of engines) {
   )
   if (!key) throw Error('Missing baseline for ' + engine)
   if (primary) {
+    platform ??= db.platform
+    assert.equal(db.platform, platform, 'Keep platforms in separate benchmark runs')
     assert.equal(db.quarkstore, current)
     assert.equal(
       db.runnerSha256,
@@ -96,7 +99,8 @@ if (primary) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n')
   if (archive) {
     assert.equal(current, '1.0.0-rc.4', 'Choose a new archive directory for the next release')
-    const dir = 'site/public/rc4/'
+    assert.ok(['linux', 'win32'].includes(platform), 'Choose a dedicated archive for this platform')
+    const dir = platform === 'linux' ? 'site/public/rc4/linux/' : 'site/public/rc4/'
     mkdirSync(dir, { recursive: true })
     for (const engine of engines) copyFileSync('primary-' + engine + '.json', dir + engine + '.json')
     writeFileSync(dir + 'results.csv', csv)

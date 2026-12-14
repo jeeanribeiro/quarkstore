@@ -293,7 +293,7 @@ onUnmounted(cleanup)
               :aria-label="t('Records', 'Registros')"
             >
               <option v-for="n in [1, 100, 1000]" :value="n">
-                {{ n }} {{ t('records', 'registros') }}
+                {{ n }} {{ n === 1 ? t('record', 'registro') : t('records', 'registros') }}
               </option></select
             ><button class="primary" @click="act(run)">
               {{ busy ? percent + '%' : t('Run benchmark', 'Executar teste') }}

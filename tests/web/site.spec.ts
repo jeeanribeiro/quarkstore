@@ -116,11 +116,19 @@ test('published downloads and benchmark releases work below the site base', asyn
     await page.getByLabel('Engine').selectOption(engine)
     await expect(page.getByRole('link', { name: /JSON bruto/ })).toHaveAttribute(
       'href',
-      new RegExp('/rc4/' + engine + '\\.json$'),
+      new RegExp('/rc4/linux/' + engine + '\\.json$'),
     )
     await expect(page.locator('.bar')).toHaveCount(9)
     await expect(page.locator('.panel').filter({ hasText: 'JSON bruto' })).toContainText('15 rodadas')
   }
+  await expect(page.getByLabel('Scenario')).toHaveValue('0')
+  await expect(page.getByLabel('Scenario')).toContainText('1000 × text')
+  await page.getByLabel('Versão', { exact: true }).selectOption('rc4')
+  await expect(page.getByRole('link', { name: /JSON bruto/ })).toHaveAttribute(
+    'href',
+    /\/rc4\/webkit\.json$/,
+  )
+  await expect(page.getByLabel('Scenario')).toContainText('100 × text')
   await page.getByLabel('Versão', { exact: true }).selectOption('rc1')
   await expect(page.getByRole('link', { name: /JSON bruto/ })).toHaveAttribute(
     'href',

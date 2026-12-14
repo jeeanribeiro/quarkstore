@@ -28,7 +28,7 @@ W = write, R = read. Each percentile is the nearest rank across full runs, not p
 | QuarkStore many | setMany / getMany | Per batch |
 | QuarkStore compat auto | setItem / getItem | Per adjacent group |
 
-The RC4 archive uses 15 measured rounds after two warm-ups. Chromium and Firefox use 1,000 concurrent records. Windows WebKit uses 100 because of its high per-request latency. The smaller workload is exploratory and cannot qualify a release. Select RC1 for historical scenarios, including sequential calls, JSON and binary data. These series were collected separately on a shared computer. Repeat on an idle device with representative data before making production decisions.
+The RC4 archive uses 15 measured rounds after two warm-ups. The [Linux run](https://github.com/jeeanribeiro/quarkstore/actions/runs/49308974450) measured 1,000 records on all three engines. Windows uses the same workload for Chromium and Firefox, with 100 records for WebKit due to high per-request latency. That smaller workload is exploratory and cannot qualify a release. Select RC1 for historical scenarios, including sequential calls, JSON and binary data. Compare methods within the same run. Repeat on an idle device with representative data before making production decisions.
 
 ## Method
 

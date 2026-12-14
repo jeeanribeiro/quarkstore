@@ -28,7 +28,7 @@ W = gravação, R = leitura. Os percentis usam a posição por arredondamento pa
 | QuarkStore many | setMany / getMany | Por lote |
 | QuarkStore compat auto | setItem / getItem | Por grupo adjacente |
 
-O arquivo da RC4 inclui 15 rodadas após dois aquecimentos. Chromium e Firefox usam 1.000 registros concorrentes. No WebKit para Windows usamos 100 devido à alta latência por chamada. Esse perfil é exploratório e fica fora dos critérios para aprovar a versão estável. Selecione RC1 para ver o histórico com chamadas sequenciais, JSON e dados binários. As séries foram coletadas separadamente em um computador compartilhado. Para decidir sobre o uso em produção, repita o teste com o dispositivo livre e os seus dados.
+O arquivo da RC4 inclui 15 rodadas após dois aquecimentos. A [execução em Linux](https://github.com/jeeanribeiro/quarkstore/actions/runs/49308974450) usou 1.000 registros nos três motores. No Windows usamos a mesma carga em Chromium e Firefox, com 100 registros em WebKit devido à alta latência por chamada. Esse perfil menor é exploratório e fica fora dos critérios para aprovar a versão estável. Selecione RC1 para ver o histórico com chamadas sequenciais, JSON e dados binários. Compare métodos dentro da mesma execução. Para decidir sobre o uso em produção, repita o teste com o dispositivo livre e os seus dados.
 
 ## Método
 

@@ -5,12 +5,13 @@ import sizes from '../../data/sizes.json'
 const { lang } = useData()
 const t = (a, b) => (lang.value === 'pt-BR' ? b : a)
 const engine = ref('chromium'),
-  release = ref('rc4'),
+  release = ref('linux'),
   results = ref(),
   id = ref(0),
   error = ref('')
 const sample = computed(() => results.value?.scenarios[id.value])
-const path = computed(() => withBase(release.value === 'rc4' ? '/rc4/' : '/'))
+const archives = { linux: '/rc4/linux/', rc4: '/rc4/', rc1: '/' }
+const path = computed(() => withBase(archives[release.value]))
 const source = computed(() => path.value + engine.value + '.json')
 async function load() {
   const target = source.value
@@ -49,7 +50,8 @@ const independent = computed(() => {
     <div class="panel">
       <div class="buttons">
         <select v-model="release" :aria-label="t('Release', 'Versão')">
-          <option value="rc4">RC4</option>
+          <option value="linux">RC4 · Linux</option>
+          <option value="rc4">RC4 · Windows</option>
           <option value="rc1">{{ t('RC1 · archive', 'RC1 · histórico') }}</option>
         </select>
         <select v-model="engine" aria-label="Engine">
@@ -70,7 +72,7 @@ const independent = computed(() => {
         </p>
         <p>
           {{ sample.rounds }} {{ t('measured runs', 'rodadas medidas') }} · {{ sample.warmup }}
-          {{ t('warm-up', 'aquecimento') }} ·
+          {{ sample.warmup === 1 ? t('warm-up', 'aquecimento') : t('warm-ups', 'aquecimentos') }} ·
           <a :href="source" download>{{ t('Raw JSON', 'JSON bruto') }} ↘</a> ·
           <a :href="path + 'results.csv'" download>{{ t('All engines', 'Todos os motores') }} CSV ↘</a>
         </p>

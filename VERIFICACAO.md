@@ -58,6 +58,23 @@ O ganho mais consistente foi a primeira leitura com sufixo no Chromium, em 23 do
 
 Dados com banco novo em [Chromium](lab/results/fresh-chromium.json), [repetição no Chromium](lab/results/repeat-chromium.json), [Firefox](lab/results/fresh-firefox.json) e [repetição no Firefox](lab/results/repeat-firefox.json). A página do laboratório mostra a primeira série e a comparação com banco reutilizado em [Chromium](lab/results/engine-chromium.json), [Firefox](lab/results/engine-firefox.json) e [WebKit](lab/results/engine-webkit.json). Execute `node lab/audit.mjs` após a compilação para conferir os hashes e os 30 pares por motor.
 
+## Comparação pública com outras bibliotecas
+
+A [execução em Linux](https://github.com/jeeanribeiro/quarkstore/actions/runs/49308974450) mediu 1.000 registros de 512 caracteres por método, duas rodadas de aquecimento e 15 rodadas válidas. Cada célula mostra a mediana em milissegundos para gravar e depois para ler o conjunto inteiro. A validação dos dados ocorre após a leitura.
+
+| Método | Chromium | Firefox | WebKit |
+| --- | ---: | ---: | ---: |
+| localForage | 341,5 / 59,5 | 293 / 96 | 310 / 49 |
+| QuarkStore independente | 230,3 / 87,6 | 163 / 73 | 191 / 53 |
+| QuarkStore agrupado | 74 / 15,9 | 69 / 12 | 44 / 9 |
+| QuarkStore setMany / getMany | 75,1 / 15,5 | 63 / 7 | 43 / 7 |
+| idb-keyval | 98,6 / 37,2 | 65 / 62 | 43 / 39 |
+| Dexie | 82 / 32,7 | 67 / 59 | 45 / 46 |
+
+Nas gravações independentes, os três motores registraram medianas menores para o QuarkStore do que para o localForage. Nas leituras independentes, o QuarkStore demorou mais no Chromium e no WebKit. O agrupamento optativo altera o isolamento de falhas. Em lote explícito, o tempo de gravação empatou com idb-keyval no WebKit.
+
+Os [dados Linux](site/public/rc4/linux/results.csv) passaram nos dois critérios de tempo de gravação definidos em CONTRIBUTING.md. A [série no Windows](site/public/rc4/results.csv) inclui apenas 100 registros no WebKit e fica fora da aprovação da versão estável. Os arquivos JSON ao lado de cada CSV contêm todas as rodadas, versões, plataforma e o hash do mesmo código de benchmark.
+
 ## Entrega
 
 Núcleo de 2.804 bytes em gzip, 120 bytes acima da RC3. Com a compatibilidade são 4.065 bytes. Zero dependências de execução. Tarball local instalado em consumidor isolado com verificação de ESM, CommonJS e TypeScript. Para abrir o site no ZIP, execute `node scripts/serve.mjs` na pasta QuarkStore extraída. Para instalar a biblioteca, copie o tarball para o aplicativo e execute `npm install ./quarkstore-idb-1.0.0-rc.4.tgz`.

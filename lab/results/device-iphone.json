@@ -1,0 +1,19 @@
+{
+  "version": "1.0.0-rc.4",
+  "client": [
+    "iPhone",
+    "iPhone",
+    "Version/16.6.2",
+    "Safari/604.1"
+  ],
+  "checks": [
+    "sparse",
+    "binary",
+    "rollback",
+    "isolation",
+    "counter",
+    "sync-close",
+    "reopen"
+  ],
+  "ms": 282
+}

@@ -18,6 +18,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run verify
+      - run: node --test lab/device.test.mjs
       - run: npm run test:random -- --quick
       - run: npm run test:resilience -- --quick chromium
       - run: rustup target add wasm32-unknown-unknown

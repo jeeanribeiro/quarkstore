@@ -17,7 +17,9 @@ O conserto cobre `store.close()` com a página ativa. Ao encerrar uma aba, matar
 | [Firefox do Playwright](lab/results/random-firefox.json) | Mesma carga, semente independente | 1 milhão de chamadas, 15 lotes cancelados como esperado |
 | Testes locais | 29 de lógica e 36 de navegador | 65 aprovados, cobertura de 99,06% das linhas e 96,61% das ramificações da suíte de lógica |
 | [Android físico](lab/results/device-android.json) | Chrome 158, página temporária na rede local | 7 verificações aprovadas |
-| iPhone | Página para Safari disponível por QR na rede local | Sem resultado recebido até o fechamento do relatório |
+| [iPhone físico](lab/results/device-iphone.json) | Safari 16.6.2, página temporária na rede local | 7 verificações aprovadas em 282 ms |
+
+Depois de receber o resultado completo do iPhone, o servidor local falhou ao tratar uma requisição tardia durante o encerramento. O servidor agora descarta envios duplicados e responde com HTTP 410 a pedidos que chegam durante o fechamento. O teste de regressão separado em `node --test lab/device.test.mjs` reproduziu o erro antes da correção e passou depois. A alteração afeta apenas a ferramenta de testes. O pacote da biblioteca permaneceu idêntico.
 
 As 4 milhões de chamadas incluem falhas intencionais. Uma transação pode conter várias chamadas. A referência foi um Map independente. Testamos leituras, gravações, exclusões, lotes, substituições, retornos e falhas de clonagem. A bateria simulada também incluiu atualizações, limpeza e consultas de presença. Nenhuma divergência foi observada. Os testes de celular cobrem leituras esparsas, binários, cancelamento atômico, isolamento, incrementos, sincronização ao fechar e reabertura na mesma página. Não cobrem reiniciar o sistema ou suspender o aplicativo.
 

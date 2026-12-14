@@ -36,7 +36,9 @@ start()`,
 const path = '/' + randomBytes(12).toString('base64url')
 const html = `<!doctype html><html lang=pt-BR><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>QuarkStore</title><style>body{background:#0a111b;color:#f3f7ff;font:18px/1.55 system-ui;margin:12vh auto;padding:0 26px;max-width:520px}h1{letter-spacing:-1.2px;color:#6bf4bb}small{color:#acbedd}output{display:block;margin:2em 0}</style><small>QuarkStore · ${version}</small><h1>Teste de armazenamento</h1><output>Aguarde com esta aba aberta…</output><small>Usamos apenas dados de teste em um banco temporário. O resultado volta ao computador pela rede local.</small><script>${code}</script></html>`
 const server = createServer(async (req, res) => {
-  if (req.url !== path || req.headers.host !== server.address().address + ':' + server.address().port) {
+  const address = server.address()
+  if (!address) return res.writeHead(410).end()
+  if (req.url !== path || req.headers.host !== address.address + ':' + address.port) {
     res.writeHead(404).end()
     return
   }
@@ -60,6 +62,8 @@ const server = createServer(async (req, res) => {
       body += chunk
       if (body.length > 1024) throw Error()
     }
+    // Another socket may have finished its report while this body was arriving.
+    if (!server.listening) return res.writeHead(410).end()
     const { checks, ms, failed } = JSON.parse(body)
     if (
       !failed &&

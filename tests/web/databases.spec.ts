@@ -183,15 +183,10 @@ test('Dexie anyOf handles dense, sparse, missing, duplicate and filtered keys an
     const reference = new stock.Dexie(name)
     await reference.open()
     const other: Table<Message, string> = reference.table('messages')
-    for (const t of [table, other]) {
-      if (t === table) continue
-      if (JSON.stringify(dense) !== JSON.stringify(await t.where('id').anyOf(all).toArray()))
-        throw Error('dense')
-      if (JSON.stringify(points) !== JSON.stringify(await t.where('id').anyOf(sparse).toArray()))
-        throw Error('sparse')
-    }
+    const originalDense = await other.where('id').anyOf(all).toArray()
+    const originalSparse = await other.where('id').anyOf(sparse).toArray()
     async function selected(t: Table<Message, string>) {
-      return Promise.all([
+      const [reverse, filtered, indexed, union] = await Promise.all([
         t.where(':id').anyOf(all).reverse().toArray(),
         t
           .where('id')
@@ -203,8 +198,16 @@ test('Dexie anyOf handles dense, sparse, missing, duplicate and filtered keys an
         t.where('rank').anyOf(0, 2).toArray(),
         t.where('id').anyOf(sparse).or('rank').equals(1).toArray(),
       ])
+      // Dexie merges or() cursors in parallel across indexes. Only this result
+      // has undefined order. Keep duplicate rows and compare every field.
+      union.sort((a, b) => indexedDB.cmp(a.id, b.id))
+      return { reverse, filtered, indexed, union }
     }
-    const same = JSON.stringify(await selected(table)) === JSON.stringify(await selected(other))
+    const preview = await selected(table)
+    const original = await selected(other)
+    const expectedUnion = keys
+      .map((id, i) => ({ id, rank: i % 3, body: id }))
+      .filter((row, i) => i % 2 === 0 || row.rank === 1)
     let count = 0
     table.hook('reading', (row) => {
       count++
@@ -213,17 +216,28 @@ test('Dexie anyOf handles dense, sparse, missing, duplicate and filtered keys an
     const mapped = await table.where('id').anyOf(all).toArray()
     reference.close()
     await db.delete()
-    return [
-      bulk,
-      after,
-      dense.length,
-      points.length,
-      same,
+    return {
+      reads: [bulk, after],
+      dense,
+      points,
+      originalDense,
+      originalSparse,
+      preview,
+      original,
+      expectedUnion,
       count,
-      mapped.every((r) => r.body === 'mapped'),
-    ]
+      mapped,
+    }
   })
-  expect(result).toEqual([1, 1, 32, 16, true, 32, true])
+  expect(result.reads).toEqual([1, 1])
+  expect(result.dense).toHaveLength(32)
+  expect(result.points).toHaveLength(16)
+  expect(result.dense).toEqual(result.originalDense)
+  expect(result.points).toEqual(result.originalSparse)
+  expect(result.preview.union).toEqual(result.expectedUnion)
+  expect(result.preview).toEqual(result.original)
+  expect(result.count).toBe(32)
+  expect(result.mapped).toEqual(result.dense.map((row) => ({ ...row, body: 'mapped' })))
 })
 
 test('Dexie liveQuery publishes committed changes and skips rolled-back data', async ({ page }) => {

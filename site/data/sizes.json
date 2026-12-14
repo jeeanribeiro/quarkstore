@@ -1,0 +1,47 @@
+{
+  "index": {
+    "min": 3976,
+    "gzip": 1867,
+    "br": 1697
+  },
+  "compat": {
+    "min": 7499,
+    "gzip": 3187,
+    "br": 2901
+  },
+  "cache": {
+    "min": 4462,
+    "gzip": 2144,
+    "br": 1951
+  },
+  "sync": {
+    "min": 4547,
+    "gzip": 2126,
+    "br": 1923
+  },
+  "devtools": {
+    "min": 706,
+    "gzip": 438,
+    "br": 370
+  },
+  "core+compat": {
+    "min": 7430,
+    "gzip": 3134,
+    "br": 2861
+  },
+  "idb-keyval": {
+    "min": 2085,
+    "gzip": 813,
+    "br": 739
+  },
+  "localforage": {
+    "min": 30314,
+    "gzip": 9794,
+    "br": 8747
+  },
+  "dexie": {
+    "min": 100611,
+    "gzip": 32868,
+    "br": 29337
+  }
+}

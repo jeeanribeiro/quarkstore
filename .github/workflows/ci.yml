@@ -1,0 +1,29 @@
+name: QuarkStore
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run verify
+      - run: npm run bench -- --quick
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quarkstore-candidate
+          path: |
+            artifacts/*.tgz
+            site/.vitepress/dist
+            quick-*.json
+          include-hidden-files: true

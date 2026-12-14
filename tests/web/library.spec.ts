@@ -1,0 +1,176 @@
+import { test, expect, type Page } from '@playwright/test'
+import { resolve } from 'node:path'
+declare global {
+  var QuarkStore: typeof import('../../packages/quarkstore/src/index.js')
+  var QuarkStoreCompat: typeof import('../../packages/quarkstore/src/compat.js')
+  var QuarkStoreCache: typeof import('../../packages/quarkstore/src/cache.js')
+  var QuarkStoreSync: typeof import('../../packages/quarkstore/src/sync.js')
+  var localforage: typeof import('localforage')
+  interface Window {
+    shared: ReturnType<typeof QuarkStoreSync.createSyncedStore<Record<string, unknown>>>
+    events: string[]
+  }
+}
+async function openPage(page: Page) {
+  await page.route('**/blank.html', (r) =>
+    r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Test</title>' }),
+  )
+  await page.goto('/blank.html', { waitUntil: 'domcontentloaded' })
+  for (const s of ['', '.compat', '.cache', '.sync', '.devtools'])
+    await page.addScriptTag({ path: resolve('packages/quarkstore/dist/quarkstore' + s + '.global.js') })
+}
+test.beforeEach(async ({ page }) => openPage(page))
+test('global builds, default isolation, ordering, grouped failure, atomic update', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const db = QuarkStore.createStore(),
+      batch = QuarkStore.createStore({ batching: 'atomic' })
+    const status = async (s: typeof db, k: string) =>
+      (await Promise.allSettled([s.set(k, 1), s.set('invalid', () => {})])).map((r) => r.status)
+    const states = [await status(db, 'ok'), await status(batch, 'cancelled')]
+    const order = await Promise.all([
+      batch.set('x', 1),
+      batch.get('x'),
+      batch.set('x', 2),
+      batch.get('x'),
+    ])
+    await Promise.all(Array.from({ length: 25 }, () => db.update('count', (v) => Number(v ?? 0) + 1)))
+    const data = await db.getMany(['ok', 'cancelled', 'count'])
+    db.close()
+    batch.close()
+    return { states, order: order.filter(Number.isFinite), data }
+  })
+  expect(result.states).toEqual([
+    ['fulfilled', 'rejected'],
+    ['rejected', 'rejected'],
+  ])
+  expect(result.order).toEqual([1, 2])
+  expect(result.data).toEqual([1, undefined, 25])
+})
+test('real localForage 1.10 ↔ compat: blobs, buffers, dates and callbacks', async ({ page }) => {
+  await page.addScriptTag({ path: resolve('node_modules/localforage/dist/localforage.js') })
+  const result = await page.evaluate(async () => {
+    const o = { name: 'shared', storeName: 'items', driver: localforage.INDEXEDDB }
+    const old = localforage.createInstance(o)
+    await old.setItem('date', new Date(120000))
+    await old.setItem('bytes', new Uint8Array([1, 3]))
+    await old.setItem('blob', new Blob(['hello'], { type: 'text/plain' })).catch((e) => {
+      throw Error('Original LF: ' + e)
+    })
+    const db = QuarkStoreCompat.createInstance({ ...o, existingOnly: true })
+    await db.ready()
+    const date = await db.getItem<Date>('date'),
+      bytes = await db.getItem<Uint8Array>('bytes')
+    const blob = await db.getItem<Blob>('blob')
+    let cb = ''
+    await db.setItem('draft', 'ok', (err, v) => {
+      if (!err) cb = v
+    })
+    await db.setItem('fresh', new Blob(['new'])).catch((e) => {
+      throw Error('Compat write: ' + e)
+    })
+    await db.setItem('null', null)
+    const fresh = await old.getItem<Blob>('fresh')
+    const result = [
+      date?.getTime(),
+      bytes?.[1],
+      await blob?.text(),
+      await old.getItem('draft'),
+      await fresh?.text(),
+      cb,
+      await old.getItem('null'),
+    ]
+    db.close()
+    await old.dropInstance({ name: o.name })
+    return result
+  })
+  expect(result).toEqual([120000, 3, 'hello', 'ok', 'new', 'ok', null])
+})
+test('offline manifests, 8-method client and sequential settings patterns', async ({ page }) => {
+  expect(
+    await page.evaluate(async () => {
+      const root = QuarkStoreCompat.default
+      const a = root.createInstance({ name: 'media', storeName: 'manifests' })
+      const b = root.createInstance({ name: 'media', storeName: 'chunks' })
+      await a.setItem('video', { id: 42 })
+      await b.setItem('chunk', new ArrayBuffer(32))
+      await b.dropInstance()
+      const alive = await a.getItem<{ id: number }>('video')
+      await a.setItem('z', true)
+      const out = []
+      for (const k of await a.keys()) out.push(await a.getItem(k))
+      const key = await a.key(0)
+      const first = await a.iterate((_, k, n) => [k, n])
+      await a.removeItem('z')
+      const count = await a.length()
+      await a.clear()
+      const result = [alive?.id, await b.length(), out, key, first, count, await a.length()]
+      a.close()
+      b.close()
+      return result
+    }),
+  ).toEqual([42, 0, [{ id: 42 }, true], 'video', ['video', 1], 1, 0])
+})
+test('two tabs observe commits once, unsubscribe and upgrade without blocking', async ({
+  page,
+  context,
+}) => {
+  const peer = await context.newPage()
+  await openPage(peer)
+  for (const tab of [page, peer])
+    await tab.evaluate(async () => {
+      window.shared = QuarkStoreSync.createSyncedStore({ name: 'shared' })
+      window.events = []
+      const off = window.shared.watch('count', (e) => {
+        window.events.push(e.type)
+        off()
+      })
+      await window.shared.count()
+    })
+  await page.evaluate(async () => {
+    const s = window.shared
+    await s.set('count', () => {}).catch(() => {})
+    await s.set('count', 1)
+    await s.set('count', 2)
+  })
+  await expect.poll(() => peer.evaluate(() => window.events)).toEqual(['set'])
+  await peer.evaluate(async () => {
+    const another = QuarkStore.createStore({ name: 'shared', storeName: 'other' })
+    await another.set('ok', true)
+    another.close()
+  })
+  await Promise.all(
+    [page, peer].map((tab) =>
+      tab.evaluate(async () => {
+        await Promise.all(
+          Array.from({ length: 10 }, () => window.shared.update('count', (v) => Number(v) + 1)),
+        )
+      }),
+    ),
+  )
+  expect(await page.evaluate(() => window.shared.get('count'))).toBe(22)
+  for (const tab of [page, peer])
+    expect(
+      await tab.evaluate(() => {
+        window.shared.close()
+        return window.events
+      }),
+    ).toEqual(['set'])
+})
+test('native cache expiry and rollback', async ({ page }) => {
+  expect(
+    await page.evaluate(async () => {
+      const c = QuarkStoreCache.createCache({ maxEntries: 2, maxBytes: 10 })
+      await c.set('a', 1)
+      await c.set('b', 2)
+      await c.get('a')
+      await c.set('c', 3)
+      const missing = await c.get('b')
+      await c.set('a', 'too much data').catch(() => {})
+      await c.set('c', 4, { ttl: 10 })
+      await new Promise((resolve) => setTimeout(resolve, 30))
+      const result = [missing, await c.get('a'), await c.get('c'), await c.stats()]
+      c.close()
+      return result
+    }),
+  ).toEqual([undefined, 1, undefined, { count: 1, bytes: 1 }])
+})

@@ -1,0 +1,44 @@
+{
+  "name": "quarkstore-workspace",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "test:web": "playwright test",
+    "test:pack": "node scripts/pack.mjs",
+    "docs:dev": "vitepress dev site",
+    "docs:build": "vitepress build site",
+    "docs:preview": "vitepress preview site",
+    "bench": "node scripts/bench.mjs",
+    "verify": "npm run check && npm run build && npm run coverage && npm run test:pack && npm run docs:build && npm run test:web"
+  },
+  "devDependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@playwright/test": "1.62.1",
+    "@vitest/coverage-v8": "4.0.18",
+    "@types/node": "^22.15.0",
+    "dexie": "4.4.7",
+    "esbuild": "0.28.2",
+    "fake-indexeddb": "6.2.9",
+    "idb-keyval": "6.3.0",
+    "localforage": "1.10.0",
+    "localforage-getitems": "1.4.2",
+    "localforage-setitems": "1.4.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "vite": "^6.4.1",
+    "vitepress": "1.6.4",
+    "vitest": "4.0.18",
+    "vue": "3.5.47"
+  }
+}

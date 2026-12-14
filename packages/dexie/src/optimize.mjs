@@ -5,6 +5,40 @@ function patch(text, before, after) {
   return text.replace(before, () => after)
 }
 export function optimize(name, code) {
+  if (name === 'globals/connections.ts') {
+    // A smaller per-instance limit or delayed finalizers can leave several
+    // entries above the limit. Discard dead references before evicting live
+    // connections in insertion order. As in Dexie, eviction only untracks.
+    const begin = code.indexOf('      if (_refs.size > db._options.maxConnections)')
+    const end = code.indexOf('\n    };', begin)
+    if (begin < 0 || end < 0) throw Error('Dexie connection manager changed')
+    code =
+      code.slice(0, begin) +
+      `      const limit = db._options.maxConnections;
+      if (_refs.size > limit) {
+        for (const item of _refs) {
+          if (!item.deref()) {
+            _refs.delete(item);
+            _registry.unregister(item);
+          }
+        }
+        for (const item of _refs) {
+          if (_refs.size <= limit) break;
+          _refs.delete(item);
+          _registry.unregister(item);
+        }
+      }` +
+      code.slice(end)
+    code = patch(
+      code,
+      'connections.push(db._novip);',
+      `
+      connections.push(db._novip);
+      const extra = connections.length - db._options.maxConnections;
+      if (extra > 0) connections.splice(0, extra);
+    `,
+    )
+  }
   if (name === 'classes/dexie/dexie.ts') {
     // Preserve custom middleware interception of cursor operations.
     code = patch(

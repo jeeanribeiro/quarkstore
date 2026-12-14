@@ -544,3 +544,55 @@ test('single-key updates keep custom Dexie middleware on the original path', asy
   })
   expect(result).toEqual({ reads: ['keys', 'getMany'], count: 1, row: { id: 'one', value: 2 } })
 })
+
+for (const mode of ['native', 'no weak references', 'delayed cleanup'] as const) {
+  test('Dexie limits the connection list after lowering the cap with ' + mode, async ({ page }) => {
+    if (mode !== 'native') {
+      // Reload before modifying globals so Dexie's singleton starts in a fresh realm.
+      await page.reload()
+      // Simulate missing GC features and two references awaiting finalization.
+      // The suite loads the actual package again after changing the test environment.
+      await page.evaluate((mode) => {
+        let added = 0
+        class TestRef {
+          stale = ++added <= 2
+          constructor(private value: unknown) {}
+          deref() {
+            return this.stale ? undefined : this.value
+          }
+        }
+        Object.defineProperty(globalThis, 'WeakRef', {
+          value: mode === 'no weak references' ? undefined : TestRef,
+          configurable: true,
+        })
+      }, mode)
+      await page.addScriptTag({ content: code })
+    }
+    const seen = await page.evaluate(async () => {
+      const Dexie = window.stores.modern.Dexie as typeof window.stores.modern.Dexie & {
+        connections: InstanceType<typeof window.stores.modern.Dexie>[]
+      }
+      const handles: InstanceType<typeof Dexie>[] = []
+      const observations = []
+      try {
+        for (const maxConnections of [10, 10, 10, 10, 10, 3, 3, 1]) {
+          const db = new Dexie('cap', { maxConnections })
+          db.version(1).stores({ records: 'id' })
+          await db.open()
+          handles.push(db)
+          if (maxConnections <= 3)
+            observations.push(Dexie.connections.map((item) => handles.indexOf(item)))
+        }
+        // Eviction is bookkeeping only. Closing an evicted handle must never remove the newest one.
+        await handles[0].table('records').put({ id: 1 })
+        handles[0].close()
+        observations.push(Dexie.connections.map((item) => handles.indexOf(item)))
+      } finally {
+        for (const db of handles) db.close()
+        await Dexie.delete('cap')
+      }
+      return { observations, remaining: Dexie.connections.length }
+    })
+    expect(seen).toEqual({ observations: [[3, 4, 5], [4, 5, 6], [7], [7]], remaining: 0 })
+  })
+}

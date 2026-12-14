@@ -17,5 +17,5 @@ limitations under the License.
 
 QuarkStore modifications to Dexie 4.4.7
 Modern target, package exports, optimized primary-key reads and updates,
-and a fix for stale values from canceled live queries.
+bounded connection tracking and a fix for stale values from canceled live queries.
 Includes safari-14-idb-fix 3.0.0 by Jake Archibald (Apache-2.0).

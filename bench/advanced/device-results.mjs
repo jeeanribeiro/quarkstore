@@ -15,10 +15,36 @@ export function complete({ checks, observed }) {
   )
 }
 
-export function latestReport(folder, device, buildId, inputs) {
+const additional = [
+  'core-independent',
+  'core-rollback',
+  'core-update',
+  'core-reopen',
+  'lf-read',
+  'lf-callback',
+  'lf-blob',
+  'lf-rollback',
+  'lf-localstorage',
+  'kv-types',
+  'kv-rollback',
+  'kv-update',
+  'kv-upgrade',
+  'kv-reopen',
+  'max-connections',
+]
+
+export function completeAll({ checks, observed }) {
+  return (
+    Array.isArray(checks) &&
+    additional.every((name, i) => checks[i] === name) &&
+    complete({ checks: checks.slice(additional.length), observed })
+  )
+}
+
+export function latestReport(folder, device, buildId, inputs, prefix = 'database') {
   const entries = []
   for (const suffix of ['', '-failed']) {
-    const file = join(folder, 'database-device-' + device + suffix + '.json')
+    const file = join(folder, prefix + '-device-' + device + suffix + '.json')
     const stat = statSync(file, { throwIfNoEntry: false })
     if (!stat) continue
     const report = JSON.parse(readFileSync(file, 'utf8'))

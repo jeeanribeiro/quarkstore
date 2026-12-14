@@ -27,3 +27,4 @@ site/public/lab/
 packages/core/LICENSE
 packages/localforage/LICENSE
 packages/idb-keyval/LICENSE
+packages/wasm/rust/target/

@@ -57,6 +57,7 @@ jobs:
         run: |
           npm run test:hooks
           npm run test:database-devices
+          npm run test:phones
           node --test bench/advanced/device-server.test.mjs
           node bench/advanced/differential.mjs
           npm run test:databases -- dexie chromium --export-import
@@ -114,6 +115,9 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: npm run build
       - run: npm run lab:build
+      - run: npm run wasm:build
+      - run: node bench/advanced/codec.mjs chromium
+      - run: npm run bench:wasm -- --quick chromium
       - run: npm run lab:codecs -- --quick chromium
 
   deploy:

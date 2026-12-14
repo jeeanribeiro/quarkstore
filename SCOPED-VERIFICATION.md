@@ -4,6 +4,8 @@ QuarkStore `1.0.0-alpha.2` · December 14, 2026 · Windows x64 · Node 22.15.0 �
 
 **Recommendation** — Pilot `@quarkstore/localforage` against a copy of an IndexedDB-backed application. The strongest evidence is JupyterLite's real settings workflow. Hold broad dependency replacements and npm publication. The Excalidraw results vary by engine and the keyval bundle grew.
 
+See the [five-package follow-up](SCOPED-FOLLOWUP.md) for the new sizes, connection-limit change and mobile checks.
+
 The later [database report](DATABASE-VERIFICATION.md) covers the separate idb and Dexie previews.
 
 ## Full JupyterLite workspace

@@ -184,7 +184,7 @@ test('package guide distinguishes the five local archives and their defaults', a
       'npm install ./quarkstore-' +
         id +
         '-1.0.0-alpha.' +
-        (id === 'idb' || id === 'dexie' ? '3' : '2') +
+        (id === 'dexie' ? '4' : id === 'idb' || id === 'idb-keyval' ? '3' : '2') +
         '.tgz',
     )
   }
@@ -282,12 +282,21 @@ test('the physical device table links to both reports under the configured base'
     const link = page.getByRole('link', { name: label + ' JSON' })
     const row = page.getByRole('row').filter({ has: link })
     await expect(row).toContainText(browser)
-    const target = new URL('./scoped/database-device-' + device + '.json', page.url())
+    const target = new URL('./scoped/all-device-' + device + '.json', page.url())
     await expect(link).toHaveAttribute('href', target.pathname)
     const report = await (await page.request.get(target.href)).json()
     expect(report.client).toContain(label)
-    expect(report.checks).toHaveLength(10)
-    await expect(row).toContainText(report.checks.length + '/10')
+    expect(report.checks).toHaveLength(25)
+    expect(report.checks).toContain('max-connections')
+    expect(report.checks).toContain('kv-upgrade')
+    expect(Object.keys(report.inputs).sort()).toEqual([
+      'core',
+      'dexie',
+      'idb',
+      'idb-keyval',
+      'localforage',
+    ])
+    await expect(row).toContainText(report.checks.length + '/25')
     for (const path of ['raw', 'commit', 'idb', 'qs']) {
       expect(report.observed[path]).toBe('000|000|000')
     }

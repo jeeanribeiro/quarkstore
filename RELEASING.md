@@ -19,9 +19,13 @@ tar -tf artifacts/quarkstore-idb-1.0.0-rc.4.tgz
 
 The final step of `release:check` runs an npm dry run for each exact archive, including the five scoped previews. Their tarballs, SHA-256 files and `scoped-sizes.json` stay in `artifacts/`. Only the original RC4 archive goes into the site build. No account token is needed for this check. A successful dry run cannot reserve the name or verify permission to publish.
 
+### Current candidate checks
+
+See the [follow-up report](SCOPED-FOLLOWUP.md) for the new Dexie and idb-keyval builds, phone results and the optional Wasm package. Run `npm run wasm:verify` separately with Rust and the `wasm32-unknown-unknown` target installed. It checks a seventh archive without changing the storage packages.
+
 ### Reviewed preview archives
 
-The December 14, 2026 Windows build used Node 22.15.0 and npm 10.9.2. A clean checkout and the working tree produced identical archives after normalizing the manifests and READMEs to the repository's LF line endings. These SHA-256 values cover the complete installable files. The device reports identify the compiled JavaScript separately.
+These digests refer to the earlier alpha.2 key-value and alpha.3 database previews. The December 14, 2026 Windows build used Node 22.15.0 and npm 10.9.2. A clean checkout and the working tree produced identical archives after normalizing the manifests and READMEs to the repository's LF line endings. These SHA-256 values cover the complete installable files. The device reports identify the compiled JavaScript separately.
 
 | File | SHA-256 |
 | --- | --- |
@@ -43,7 +47,7 @@ Run the [database checks](bench/advanced/README.md) for the idb and Dexie previe
 
 For the five scoped previews, verify the registry session with `npm whoami --registry=https://registry.npmjs.org/` and confirm the account can create public packages under [the organization scope](https://docs.npmjs.com/creating-and-publishing-an-organization-scoped-package/). Use [two-factor authentication](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages/) for an interactive release. Check each exact name and version again immediately before publishing. A public registry 404 gives no information about your write permissions.
 
-The reviewed key-value previews are `@quarkstore/core`, `@quarkstore/localforage` and `@quarkstore/idb-keyval` at `1.0.0-alpha.2`. The database previews are `@quarkstore/idb` and `@quarkstore/dexie` at `1.0.0-alpha.3`. Run `node bench/advanced/verify.mjs` after building the database previews to check the archived browser measurements and both [physical device reports](DATABASE-VERIFICATION.md#device-checks) against the compiled JavaScript.
+The current candidates are `@quarkstore/core` and `@quarkstore/localforage` at `1.0.0-alpha.2`, `@quarkstore/idb-keyval` and `@quarkstore/idb` at `1.0.0-alpha.3` and `@quarkstore/dexie` at `1.0.0-alpha.4`. Run `node bench/advanced/verify.mjs` after building the database previews to check the archived browser measurements and both [physical device reports](DATABASE-VERIFICATION.md#device-checks) against the compiled JavaScript.
 
 Confirm each intended package has public access and the correct candidate tag. Review the individual tarball and checksum before any publication. Avoid publishing the workspace as a group.
 

@@ -145,3 +145,41 @@ test('failed opens are retried and an aborted batch in a custom store rejects', 
   await expect(kv.set('x', 6, abort)).rejects.toMatchObject({ name: 'AbortError' })
   expect(await kv.get('x', use)).toBe(5)
 })
+
+test('an updater cannot accidentally commit a custom transaction or hide a thrown value', async () => {
+  const use = kv.createStore(crypto.randomUUID(), 'posts')
+  await kv.set('n', 9, use)
+  const custom: kv.UseStore = (mode, run) =>
+    use(mode, (store) => {
+      const result = run(store)
+      if (mode === 'readwrite') store.put(23, 'also')
+      return result
+    })
+  await kv.set('n', 11, custom)
+  await kv.update<number>('n', (value) => (value ?? 0) + 1, custom)
+  expect(await kv.getMany(['n', 'also'], use)).toEqual([12, 23])
+  await expect(
+    kv.update(
+      'n',
+      () => {
+        throw null
+      },
+      use,
+    ),
+  ).rejects.toBeNull()
+  expect(await kv.get('n', use)).toBe(12)
+  const entries = await kv.entries(use)
+  expect(entries).toEqual([
+    ['also', 23],
+    ['n', 12],
+  ])
+})
+
+test('a failed read inside an update does not run the updater or trap later work', async () => {
+  const use = kv.createStore(crypto.randomUUID(), 'posts')
+  const run = vi.fn(() => 0)
+  await expect(kv.update(NaN, run, use)).rejects.toMatchObject({ name: 'DataError' })
+  expect(run).not.toHaveBeenCalled()
+  await kv.set('ok', 'yes', use)
+  expect(await old.get('ok', use)).toBe('yes')
+})

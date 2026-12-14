@@ -68,7 +68,7 @@ export async function run(name, files, action, persistent = false) {
       )
     }
     if (Object.hasOwn(files, path)) {
-      res.setHeader('Content-Type', 'text/javascript')
+      res.setHeader('Content-Type', path.endsWith('.wasm') ? 'application/wasm' : 'text/javascript')
       return res.end(files[path])
     }
     res.writeHead(404).end()

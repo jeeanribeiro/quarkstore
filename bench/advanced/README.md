@@ -42,6 +42,10 @@ npm run bench:vue -- webkit --repeat
 
 The verification command recomputes the checked-in p50, p95 and pair wins and compares the recorded candidate hashes to the current ESM builds. A new runtime build requires new benchmark evidence. The first two database runners accept positional `idb`, `dexie`, `chromium`, `firefox` and `webkit` arguments. The editor runs in Chromium. For development, add `--quick` to benchmark scripts to collect two pairs. Results go to `artifacts/`. Use the [reviewed data](../../site/public/scoped/) separately. Run measurement jobs sequentially with as little background activity as possible. The recorded laptop is a shared machine with variable load.
 
+Run `node bench/advanced/verify.mjs --fresh` after all application benchmarks to recompute the 113 comparisons in `artifacts/` against the current compiled modules. The default check preserves the two physical device reports and the published application results for alpha.3, using their recorded build digests.
+
+Run `npm run test:phones` for the expanded suite in desktop browsers. Pass `-- 192.168.1.10` with your own private address for the local QR server. The three key-value packages account for 14 checks, the connection cap for one, and the original database suite for ten. Results are kept under `artifacts/all-device-*.json`, separate from earlier phone runs. Use `npm run test:phones -- --reports` to verify both devices for the current build.
+
 ## Compatibility harness
 
 The script checks out [idb v8.0.4](https://github.com/jakearchibald/idb/tree/v8.0.4/test) and [Dexie v4.4.7](https://github.com/dexie/Dexie.js/blob/v4.4.7/test/tests-all.js) under `.cache/advanced/`, checks the commit and requires clean source and test directories. Upstream files stay out of the distributed archives. The default runs the candidate. `--reference` runs the corresponding original. `--both` runs each original followed by the preview.

@@ -1,0 +1,138 @@
+import { check as databases } from './phone.js'
+import { createStore } from '@quarkstore/core'
+import lf from '@quarkstore/localforage'
+import previous from 'localforage'
+import * as kv from '@quarkstore/idb-keyval'
+import * as original from 'idb-keyval'
+import Dexie from '@quarkstore/dexie'
+
+const rejected = (promise) =>
+  promise.then(
+    () => false,
+    () => true,
+  )
+const drop = (name) => kv.promisifyRequest(indexedDB.deleteDatabase(name))
+
+// Each invocation owns only its freshly named test databases.
+export async function check(observed) {
+  const prefix = 'qs-check-' + Date.now() + '-' + Math.random()
+  const checks = []
+  function assert(test, label) {
+    if (!test) throw Error(label)
+    checks.push(label)
+    observed.step = label
+  }
+  observed.step = 'core-open'
+  const options = { name: prefix + '-core' }
+  let db = createStore(options)
+  try {
+    const writes = await Promise.allSettled([
+      db.set('one', 1),
+      db.set('invalid', () => {}),
+      db.set('two', 2),
+    ])
+    assert(writes.map((x) => x.status).join() === 'fulfilled,rejected,fulfilled', 'core-independent')
+    assert(
+      (await rejected(
+        db.setMany([
+          ['one', 0],
+          ['invalid', () => {}],
+        ]),
+      )) && (await db.get('one')) === 1,
+      'core-rollback',
+    )
+    await Promise.all(Array.from({ length: 8 }, () => db.update('one', (x) => x + 1)))
+    assert((await db.get('one')) === 9, 'core-update')
+    await db.set('bytes', new Uint8Array([4, 7]))
+    db.close()
+    db = createStore(options)
+    const [two, bytes, missing, one] = await db.getMany(['two', 'bytes', 'invalid', 'one'])
+    assert(two === 2 && bytes[1] === 7 && missing === undefined && one === 9, 'core-reopen')
+  } finally {
+    db.close()
+    await drop(options.name)
+  }
+
+  observed.step = 'localforage-open'
+  const opts = { name: prefix + '-lf', storeName: 'posts', driver: previous.INDEXEDDB }
+  const old = previous.createInstance(opts)
+  const next = lf.createInstance({ ...opts, existingOnly: true })
+  try {
+    await old.setItem('draft', { text: 'alpha' })
+    assert((await next.getItem('draft')).text === 'alpha', 'lf-read')
+    let called = 0
+    await next.setItem('bytes', new Uint8Array([3, 8]), (err, bytes) => {
+      if (!err && bytes[1] === 8) called++
+    })
+    assert(called === 1 && (await old.getItem('bytes'))[0] === 3, 'lf-callback')
+    await next.setItem('blob', new Blob(['persist']))
+    assert((await old.getItem('blob')).size === 7, 'lf-blob')
+    next.close()
+    assert((await old.length()) === 3 && (await old.getItem('absent')) === null, 'lf-rollback')
+  } finally {
+    next.close()
+    await old.dropInstance({ name: opts.name })
+  }
+  const local = lf.createInstance({ name: prefix + '-local', driver: lf.LOCALSTORAGE })
+  try {
+    await local.setItem('bin', new Uint8Array([4, 6]))
+    assert((await local.getItem('bin'))[1] === 6, 'lf-localstorage')
+  } finally {
+    await local.removeItem('bin')
+    local.close()
+  }
+
+  observed.step = 'keyval-open'
+  const name = prefix + '-kv'
+  const use = kv.createStore(name, 'kv')
+  try {
+    const keys = [1, '1', ['n', 2], new Date(123), new Uint8Array([1, 2])]
+    await original.setMany(
+      keys.map((k, i) => [k, { i }]),
+      use,
+    )
+    const rows = await kv.getMany([...keys, 1, 'none'], use)
+    assert(rows.map((r) => r?.i).join() === '0,1,2,3,4,0,' && rows[0] !== rows[5], 'kv-types')
+    assert(
+      (await rejected(
+        kv.setMany(
+          [
+            [1, 9],
+            ['bad', () => {}],
+          ],
+          use,
+        ),
+      )) && (await original.get(1, use)).i === 0,
+      'kv-rollback',
+    )
+    await Promise.all(Array.from({ length: 10 }, () => kv.update('n', (x) => (x || 0) + 1, use)))
+    assert((await original.get('n', use)) === 10, 'kv-update')
+    const request = indexedDB.open(name, 2)
+    const upgraded = await kv.promisifyRequest(request)
+    upgraded.close()
+    assert((await kv.entries(use)).length === 6 && (await kv.get('n', use)) === 10, 'kv-upgrade')
+    await kv.delMany([1, '1'], use)
+    assert((await original.keys(use)).length === 4, 'kv-reopen')
+  } finally {
+    await drop(name)
+  }
+
+  const handles = []
+  try {
+    for (const maxConnections of [10, 10, 10, 10, 10, 3, 3]) {
+      const handle = new Dexie(prefix + '-connections', { maxConnections })
+      handles.push(handle)
+      handle.version(1).stores({ rows: 'id' })
+      await handle.open()
+      if (Dexie.connections.length > maxConnections) throw Error('max-connections')
+    }
+    assert(
+      Dexie.connections.length === 3 && Dexie.connections.every((item, i) => item === handles[i + 4]),
+      'max-connections',
+    )
+  } finally {
+    handles.forEach((h) => h.close())
+    await Dexie.delete(prefix + '-connections')
+  }
+  return checks.concat(await databases(observed))
+}

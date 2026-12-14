@@ -5,12 +5,12 @@ import DatabaseResults from './.vitepress/theme/DatabaseResults.vue'
 
 # Database previews
 
-Two local packages target projects that use IndexedDB transactions and versioned schemas. Install the [matching archive](./packages#install-locally) in a test checkout. Both previews are at `1.0.0-alpha.3` and ship without runtime dependencies.
+Two local packages target projects that use IndexedDB transactions and versioned schemas. Install the [matching archive](./packages#install-locally) in a test checkout. The idb preview is at `1.0.0-alpha.3` and Dexie is at `1.0.0-alpha.4`. Both ship without runtime dependencies.
 
 | Package | API target | Original gzip | Preview gzip |
 | --- | --- | ---: | ---: |
 | `@quarkstore/idb` | idb 8.0.4 | 1,413 B | 1,347 B |
-| `@quarkstore/dexie` | Dexie 4.4.7 | 32,818 B | 31,448 B |
+| `@quarkstore/dexie` | Dexie 4.4.7 | 32,818 B | 31,492 B |
 
 Independent esbuild measurements of the named export surface target ES2020 with minification and gzip level 9. An application's actual imports and current dependency version can change the outcome.
 
@@ -60,6 +60,8 @@ A single update of an inline string or number primary key can check existence an
 
 ## Application measurements
 
+The charts below preserve the alpha.3 runs for both packages. The later Dexie connection fix has a separate verification run.
+
 Choose a comparison, browser and percentile. Lower time is better. Wins count strictly faster QuarkStore samples within each pair. Median paired change compares the two times in each pair before taking their median. Negative values favor QuarkStore. Tied pairs often reflect timer resolution. The two libraries alternate order. Each measurement includes an independent data check outside the timed section.
 
 <DatabaseResults />
@@ -92,24 +94,45 @@ On Chromium the scattered update took 63.8 vs 37.9 ms against Dexie 4.4.7. The s
 
 On Windows, the idb preview passed all 93 upstream cases and the Dexie fork passed all 317 in each browser. One concurrent run of stock Dexie in Firefox failed the live-query matrix. The full Firefox rerun passed. The WebKit matrix passed three isolated runs and six runs in pairs per provider without changing its 200 ms internal wait. A separate regression test checks that a canceled subscription cannot replace a newer cached result.
 
-**Linux follow-up.** In the [first CI run](https://github.com/jeeanribeiro/quarkstore/actions/runs/49385728158/job/151996132726), the Dexie preview passed 317/317 cases in Chromium and WebKit and 316/317 in Firefox. The connection count differed from the expected three in the upstream `maxConnections` test. The phone checks below do not exercise this limit. See the [latest workflow runs](https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml?query=branch%3Afeat%2Fscoped-packages) for subsequent builds.
+**Connection limit in Dexie alpha.4.** The preview now removes expired weak references and trims the list of tracked databases to the active limit. Browsers without weak references apply the same limit. Removing a handle from tracking leaves that caller's database open. The connection tests passed on Windows in Chromium, Firefox and WebKit and in three complete Firefox 153 runs on Linux. One of those three runs failed a separate live-query timing test.
+
+**Earlier Linux result for alpha.3.** In the [first CI run](https://github.com/jeeanribeiro/quarkstore/actions/runs/49385728158/job/151996132726), the Dexie preview passed 317/317 cases in Chromium and WebKit and 316/317 in Firefox. A [repeat](https://github.com/jeeanribeiro/quarkstore/actions/runs/49388198244/job/152004898786) recorded four tracked handles with a limit of three. The original ten phone checks do not exercise this limit. See the [latest workflow runs](https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml?query=branch%3Afeat%2Fscoped-packages) for subsequent builds.
 
 All four [React hooks tests](https://github.com/dexie/Dexie.js/tree/v4.4.7/libs/dexie-react-hooks/test) passed in each browser. A deterministic comparison also checked 800 idb outcomes, 1,000 Dexie query outcomes and 1,000 write outcomes or post-write database snapshots.
 
 ## Physical device checks
 
+Both phones passed **25/25 checks** on December 14, 2026. These checks ran against the five scoped storage packages, including Dexie alpha.4 and idb-keyval alpha.3. Each report includes the SHA-256 digest of every tested module and the identifier of the shared test build, `1bcf3ed6c8d056f2`.
+
+| Phone | Browser | Passed | Report |
+| --- | --- | ---: | --- |
+| iPhone | Safari 16.6.2 | 25/25 | <a :href="withBase('/scoped/all-device-ios.json')" download>iPhone JSON</a> |
+| Android | Chrome 158 | 25/25 | <a :href="withBase('/scoped/all-device-android.json')" download>Android JSON</a> |
+
+| Coverage | Checks per phone |
+| --- | ---: |
+| Core independent writes, rollback, concurrent updates and reopening | 4 |
+| localForage interoperability, callbacks, binary objects, rollback and localStorage | 5 |
+| idb-keyval native keys, failed batches, updates, upgrades and deletion | 5 |
+| Dexie connection tracking after lowering the limit | 1 |
+| idb and Dexie transaction, cursor, query, React and recovery checks | 10 |
+
+All four independent abort checks returned `000|000|000` on both devices. The tests used temporary data. Performance, private browsing, background termination, storage pressure and the optional Wasm codec require separate tests.
+
+### Previous database-only checks
+
 On December 14, 2026, both phones passed all ten checks for `@quarkstore/idb` and `@quarkstore/dexie` at `1.0.0-alpha.3`. The checks cover indexed reads, binary data, canceled writes, cursor order, dense and sparse queries, React hooks, live updates and reopening data with the original libraries.
 
 | Phone | Browser | Passed | Report |
 | --- | --- | ---: | --- |
-| iPhone | Safari 16.6.2 | 10/10 | <a :href="withBase('/scoped/database-device-ios.json')" download>iPhone JSON</a> |
-| Android | Chrome 158 | 10/10 | <a :href="withBase('/scoped/database-device-android.json')" download>Android JSON</a> |
+| iPhone | Safari 16.6.2 | 10/10 | <a :href="withBase('/scoped/database-device-ios.json')" download>Earlier iPhone report</a> |
+| Android | Chrome 158 | 10/10 | <a :href="withBase('/scoped/database-device-android.json')" download>Earlier Android report</a> |
 
 **Did a canceled write reappear?** On both phones the key stayed absent immediately after the abort, after a second write committed and after reopening the database. Direct reads, key lists and cursors agreed across four independent databases. The reports for build `8c45a86d0cfb0ade` record this as `000|000|000`.
 
 An earlier iPhone run showed the canceled key in all three cursors over the same store. The follow-up could not reproduce that result. Its cause remains unknown.
 
-These are functional checks on two devices. The application timings above come from desktop browsers. The three key-value packages and the backup extension have separate test coverage.
+These are functional checks on two devices. The application timings above come from desktop browsers. The backup extension has separate test coverage.
 
 ## Backups and recovery
 

@@ -3,26 +3,75 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { complete } from './device-results.mjs'
+import { complete, completeAll } from './device-results.mjs'
 
-const inputs = Object.fromEntries(
-  ['idb', 'dexie'].map((pkg) => [
+const fresh = process.argv.includes('--fresh')
+const compiled = Object.fromEntries(
+  ['core', 'localforage', 'idb-keyval', 'idb', 'dexie'].map((pkg) => [
     pkg,
-    createHash('sha256').update(readFileSync('packages/' + pkg + '/dist/index.js')).digest('hex'),
+    createHash('sha256')
+      .update(readFileSync('packages/' + pkg + '/dist/index.js'))
+      .digest('hex'),
   ]),
 )
+// Keep the current binary verification separate from historical timings.
+// A new build must be verified on all desktop engines before it can replace this evidence.
+const evidence = (file) =>
+  JSON.parse(readFileSync('bench/evidence/2026-12-14-scoped/' + file + '.json'))
+const desktop = evidence('all-devices-desktop')
+assert.deepEqual(compiled, desktop.inputs, 'Re-run the combined device fixture for the current modules')
+for (const engine of ['chromium', 'firefox', 'webkit']) {
+  assert(completeAll(desktop.results[engine]), engine + ' combined device fixture')
+  for (const [pkg, expected] of [
+    ['idb', 93],
+    ['dexie', 317],
+  ]) {
+    const result = evidence(pkg + '-candidate')
+    assert.equal(result.sha256, compiled[pkg])
+    const { passed, failed, skipped } = result.engines[engine]
+    assert.deepEqual([passed, failed, skipped], [expected, 0, 0])
+  }
+}
+for (const n of [1, 2, 3]) {
+  const result = evidence('dexie-candidate-firefox-' + n)
+  assert.equal(result.sha256, compiled.dexie)
+  const { tests, failures, passed } = result.engines.firefox
+  const cap = tests.filter((r) => r.module === 'maxConnections')
+  assert.equal(cap.length, 2)
+  assert(cap.every((row) => row.failed === 0 && row.total > 0))
+  // Keep the observed timing failure visible. It is never counted as a pass.
+  assert.equal(passed, n === 3 ? 316 : 317)
+  if (n === 3)
+    assert(
+      failures.length > 0 &&
+        failures.every(([module, name]) => module === 'live-query' && name === 'Full use case matrix'),
+    )
+}
+console.log('Current package digests, desktop checks and Linux connection regression verified')
+// Historical measurements are identified by the actual alpha.3 module digests.
+// A fresh run must match the currently compiled modules instead.
+const archived = {
+  idb: '6b5a7aafb9349c53bc67682b8e9be62c7fdbec435bf29a3273879f160b4af5a9',
+  dexie: '8aa734e5fb705b36d5d23a155760ccaec5e223d84039b4e515f8974522580222',
+}
+const inputs = fresh ? compiled : archived
 for (const [device, platform, browser] of [
   ['ios', 'iPhone', 'Version/16.6.2'],
   ['android', 'Android', 'Chrome/158.0.0.0'],
 ]) {
+  const latest = JSON.parse(readFileSync('site/public/scoped/all-device-' + device + '.json'))
+  assert.equal(latest.buildId, '1bcf3ed6c8d056f2')
+  assert.deepEqual(latest.inputs, compiled, 'Device check needs a new build on ' + device)
+  assert(latest.client.includes(platform) && latest.client.includes(browser))
+  assert(!latest.failed && completeAll(latest))
   const report = JSON.parse(readFileSync('site/public/scoped/database-device-' + device + '.json'))
-  assert.deepEqual(report.inputs, inputs, 'Device check needs a new build on ' + device)
+  assert.deepEqual(report.inputs, archived, 'Unexpected archived device build on ' + device)
   assert.equal(report.buildId, '8c45a86d0cfb0ade')
   assert.equal(report.receivedAt.slice(0, 10), '2026-12-14')
   assert(report.client.includes(platform) && report.client.includes(browser))
   assert(!report.failed && complete(report), 'Incomplete device report on ' + device)
 }
-console.log('Verified both physical device reports against the compiled previews')
+console.log('Verified current and archived physical device reports against the matching builds')
 
 let rows = 0
 for (const file of [
@@ -42,9 +91,9 @@ for (const file of [
   'vue-todo-firefox-repeat',
   'vue-todo-webkit-repeat',
 ]) {
-  const data = JSON.parse(readFileSync('site/public/scoped/' + file + '.json'))
+  const data = JSON.parse(readFileSync((fresh ? 'artifacts/' : 'site/public/scoped/') + file + '.json'))
   const pkg = /^(dexie|vue)/.test(file) ? 'dexie' : 'idb'
-  assert.equal(data.candidate, inputs[pkg], 'Re-measure ' + file + ' for the current build')
+  assert.equal(data.candidate, inputs[pkg], 'Unexpected digest for ' + file)
   const tested = data.engines ?? { chromium: data }
   const editor = file === 'tldraw-editor'
   assert.deepEqual(

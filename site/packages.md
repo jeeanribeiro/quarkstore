@@ -4,7 +4,7 @@ import Applications from './.vitepress/theme/Applications.vue'
 
 # Choose a package
 
-All five scoped packages are local previews. The database packages are at `1.0.0-alpha.3`. The key-value packages remain at `1.0.0-alpha.2`. Install one archive at a time in a test app. The [RC4 download](./guide) remains available separately.
+The five storage packages are local previews. Core and localForage are at `1.0.0-alpha.2`, idb-keyval and idb at `1.0.0-alpha.3`, and Dexie at `1.0.0-alpha.4`. Install one archive at a time in a test app. The [RC4 download](./guide) remains available separately.
 
 | Starting point | Preview | Default database and store | Keys |
 | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ npm install ./quarkstore-localforage-1.0.0-alpha.2.tgz
 ```
 
 ```sh [idb-keyval]
-npm install ./quarkstore-idb-keyval-1.0.0-alpha.2.tgz
+npm install ./quarkstore-idb-keyval-1.0.0-alpha.3.tgz
 ```
 
 ```sh [idb]
@@ -43,7 +43,7 @@ npm install ./quarkstore-idb-1.0.0-alpha.3.tgz
 ```
 
 ```sh [Dexie]
-npm install ./quarkstore-dexie-1.0.0-alpha.3.tgz
+npm install ./quarkstore-dexie-1.0.0-alpha.4.tgz
 ```
 
 :::
@@ -87,6 +87,8 @@ Concurrent `getItem` calls on the same instance can share a read transaction. Wr
 
 ## idb-keyval
 
+The full alpha.3 export surface measures 1,729 minified bytes and **801 gzip bytes** versus 2,085 and 813 for idb-keyval 6.3.0. Both go through the same ES2020 esbuild configuration and gzip level 9. This comparison includes all 13 functions. A production build that imports just a few functions may differ. The default store can request an early commit. Custom providers retain control over their transactions.
+
 The scoped package implements the 13 named functions in the [idb-keyval 6.3.0 main entry point](https://github.com/jakearchibald/idb-keyval/tree/v6.3.0). Existing custom store providers can be passed as the final argument. Check the values on the original application origin.
 
 ```js
@@ -101,7 +103,9 @@ console.log(await previous.getMany(keys), await preview.getMany(keys))
 
 ## Application results
 
-The preview passed 878 checks across the pinned [localForage tests](https://github.com/localForage/localForage/tree/1.10.0/test) and [idb-keyval tests](https://github.com/jakearchibald/idb-keyval/blob/v6.3.0/test/index.ts) in Chromium, Firefox and WebKit. These counts cover the fixtures and drivers exercised on Windows. The three key-value previews still need verification in desktop Safari and on physical devices.
+The archived charts below measure the alpha.2 key-value previews. They predate the idb-keyval size reduction. The [optional Wasm codec](./lab#optional-wasm-codec) is a separate experiment.
+
+The preview passed 878 checks across the pinned [localForage tests](https://github.com/localForage/localForage/tree/1.10.0/test) and [idb-keyval tests](https://github.com/jakearchibald/idb-keyval/blob/v6.3.0/test/index.ts) in Chromium, Firefox and WebKit. These counts cover the fixtures and drivers exercised on Windows. The [physical device checks](./databases#physical-device-checks) include 14 key-value cases on both phones. Desktop Safari still needs verification.
 
 <Applications />
 
@@ -113,4 +117,4 @@ The preview passed 878 checks across the pinned [localForage tests](https://gith
 
 ## idb and Dexie
 
-See the [database previews](./databases) for typed transactions, cursors, live queries and measured results from tldraw, Workbox and LobeChat. Both database previews passed the ten [iPhone and Android checks](./databases#physical-device-checks) on each phone. These checks cover the two database packages only.
+See the [database previews](./databases) for typed transactions, cursors, live queries and measured results from tldraw, Workbox and LobeChat. Both previews passed the [physical device checks](./databases#physical-device-checks), including the connection limit and abort checks.

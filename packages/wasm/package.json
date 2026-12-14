@@ -1,0 +1,19 @@
+{
+  "name": "@quarkstore/wasm",
+  "version": "0.1.0-alpha.1",
+  "description": "Opt-in Rust and WebAssembly byte compression for QuarkStore exports and caches.",
+  "license": "MIT",
+  "homepage": "https://jeanribeiro.dev/quarkstore/",
+  "repository": { "type": "git", "url": "git+https://github.com/jeeanribeiro/quarkstore.git", "directory": "packages/wasm" },
+  "type": "module",
+  "main": "./index.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": { "types": "./index.d.ts", "import": "./index.js" },
+    "./codec.wasm": "./dist/codec.wasm",
+    "./worker.js": "./worker.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["dist/codec.wasm", "index.js", "index.d.ts", "worker.js", "LICENSE", "LZ4-LICENSE", "README.md"],
+  "publishConfig": {"access": "public", "tag":"next","registry":"https://registry.npmjs.org/"}
+}

@@ -1,6 +1,6 @@
 # @quarkstore/idb-keyval
 
-Local preview · 1.0.0-alpha.2 · MIT · No runtime dependencies
+Local preview · 1.0.0-alpha.3 · MIT · No runtime dependencies
 
 A standalone implementation of the 13 named functions in the idb-keyval 6.3.0 main entry point. It uses `keyval-store` and `keyval` by default. Keys use IndexedDB's native types. The number `7` and the string `'7'` stay distinct.
 
@@ -18,10 +18,10 @@ The other exports are `get`, `set`, `del`, `delMany`, `clear`, `keys`, `values`,
 
 ## Install from a local archive
 
-From the [QuarkStore repository](https://github.com/jeeanribeiro/quarkstore), run `npm ci`, `npm run build` and `npm run test:pack`. Copy `artifacts/quarkstore-idb-keyval-1.0.0-alpha.2.tgz` and its SHA-256 file to your app. Check the digest before installing.
+From the [QuarkStore repository](https://github.com/jeeanribeiro/quarkstore), run `npm ci`, `npm run build` and `npm run test:pack`. Copy `artifacts/quarkstore-idb-keyval-1.0.0-alpha.3.tgz` and its SHA-256 file to your app. Check the digest before installing.
 
 ```sh
-npm install ./quarkstore-idb-keyval-1.0.0-alpha.2.tgz
+npm install ./quarkstore-idb-keyval-1.0.0-alpha.3.tgz
 ```
 
 Use a modern browser or worker with IndexedDB. Imports are safe during server rendering. Only access the database on the client.

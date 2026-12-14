@@ -2,15 +2,18 @@ import { build } from 'esbuild'
 import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
 import { readFileSync, mkdirSync } from 'node:fs'
-import { complete, latestReport } from './device-results.mjs'
+import { complete as databases, completeAll, latestReport } from './device-results.mjs'
 import { isIPv4 } from 'node:net'
 import { resolve } from 'node:path'
 import { checkout, pathFor, sha, save, run, engines } from './tools.mjs'
 
+const all = process.argv.includes('--all')
+const prefix = all ? 'all' : 'database'
+const complete = all ? completeAll : databases
 const { cwd } = checkout('dexie')
 const script = (
   await build({
-    entryPoints: ['bench/advanced/phone.js'],
+    entryPoints: [all ? 'bench/advanced/all-phone.js' : 'bench/advanced/phone.js'],
     globalName: 'Device',
     alias: { idb: pathFor('idb', true) },
     bundle: true,
@@ -36,14 +39,17 @@ const script = (
   })
 ).outputFiles[0].text
 const inputs = Object.fromEntries(
-  ['idb', 'dexie'].map((k) => [k, sha(readFileSync(pathFor(k, false)))]),
+  (all ? ['core', 'localforage', 'idb-keyval', 'idb', 'dexie'] : ['idb', 'dexie']).map((k) => [
+    k,
+    sha(readFileSync(pathFor(k, false))),
+  ]),
 )
 const buildId = sha(script).slice(0, 16)
-const host = process.argv[2]
+const host = process.argv.slice(2).find((arg) => arg !== '--all')
 if (host === '--reports') {
   // An older pass cannot clear a more recent failure or a missing run.
   for (const device of ['ios', 'android']) {
-    const latest = latestReport('artifacts', device, buildId, inputs)
+    const latest = latestReport('artifacts', device, buildId, inputs, prefix)
     if (!latest || latest.failed || !complete(latest)) {
       console.error(
         device,
@@ -66,7 +72,7 @@ if (host === '--reports') {
     })
     console.log(engine, results[engine].checks.length)
   }
-  save('database-devices-desktop', { inputs, results })
+  save(prefix + '-devices-desktop', { inputs, results })
 } else {
   if (!isIPv4(host) || !/^(127\.0\.0\.1$|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host))
     throw Error('Use a private IPv4 address')
@@ -78,7 +84,7 @@ if (host === '--reports') {
   const runMs = 30 * 60 * 1000
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QuarkStore test</title>
  <style>body{max-width:480px;margin:12vh auto;padding:24px;background:#0c1422;color:white;font:18px/1.55 system-ui}h1{color:#6bf4bb}small{color:#b8cadf}output{display:block;margin:30px 0}</style>
- <small>QuarkStore · Database previews</small><h1>Device check</h1><small>Build ${buildId}</small><output>Keep this tab open while the test runs…</output>
+ <small>QuarkStore · ${all ? 'Core, localForage, idb-keyval, idb and Dexie' : 'Database previews'}</small><h1>Device check</h1><small>Build ${buildId}</small><output>Keep this tab open while the test runs…</output>
  <small>Temporary sample data only. This sends the test outcome and browser version to your computer on this network.</small>
  <script src="${path}/test.js"></script><script>
  (async()=>{
@@ -137,7 +143,7 @@ if (host === '--reports') {
       }
       console.log(JSON.stringify(report))
       if (device !== 'other') {
-        save('database-device-' + device + (failed ? '-failed' : ''), report)
+        save(prefix + '-device-' + device + (failed ? '-failed' : ''), report)
         if (!failed) passed.add(device)
       }
       res.end('ok')
@@ -148,9 +154,7 @@ if (host === '--reports') {
   })
   server.listen(Number(process.env.QUARKSTORE_TEST_PORT || 0), host, async () => {
     const url = 'http://' + host + ':' + server.address().port + path
-    const png = resolve(
-      host === '127.0.0.1' ? 'artifacts/database-qr-loopback.png' : 'artifacts/database-qr.png',
-    )
+    const png = resolve('artifacts/' + prefix + (host === '127.0.0.1' ? '-qr-loopback.png' : '-qr.png'))
     try {
       await qr.toFile(png, url, { margin: 4, scale: 10, errorCorrectionLevel: 'M' })
       console.log(url)

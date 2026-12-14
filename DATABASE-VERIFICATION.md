@@ -60,6 +60,10 @@ The [seeded comparison](bench/evidence/2026-12-14/database-differential.json) pr
 
 ## Device checks
 
+**Five-package follow-up.** Both the [iPhone](site/public/scoped/all-device-ios.json) and [Android phone](site/public/scoped/all-device-android.json) passed all 25 checks on build `1bcf3ed6c8d056f2`. This includes the earlier ten checks, 14 key-value cases and a separate connection limit regression check. The Dexie package is now alpha.4. The [follow-up report](SCOPED-FOLLOWUP.md) covers this build. The remaining data in this document identifies the earlier alpha.3 database pair.
+
+### Earlier database checks
+
 On December 14, 2026, the same device test build (`8c45a86d0cfb0ade`) passed on two physical phones. Both reports include SHA-256 digests of the tested `@quarkstore/idb` and `@quarkstore/dexie` modules at `1.0.0-alpha.3`. Times are UTC. The browsers supplied their version strings.
 
 | Device | Browser | Time | Checks | Cursor keys | Evidence |

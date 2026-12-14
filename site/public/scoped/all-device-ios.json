@@ -1,0 +1,56 @@
+{
+  "inputs": {
+    "core": "d8c8559185e0f730ae7e2b0703ece88071638646b7cf4f1fada50c64fdf8aa8a",
+    "localforage": "5b814aaad1fadfae8487c66fd4cb52edbd6263634f9ce313dc767ac97c7c7d57",
+    "idb-keyval": "f5054ed2d1050552e34150d348841ce1b7941286eb05e58377b4ac7031aae9c6",
+    "idb": "6b5a7aafb9349c53bc67682b8e9be62c7fdbec435bf29a3273879f160b4af5a9",
+    "dexie": "1120ba1f9fa639bf8326573fd76656f17b7d866fa0d580869bb1744fb7df3dc8"
+  },
+  "buildId": "1bcf3ed6c8d056f2",
+  "receivedAt": "2026-12-14T21:14:59.588Z",
+  "client": [
+    "iPhone",
+    "iPhone",
+    "Version/16.6.2",
+    "Safari/604.1"
+  ],
+  "observed": {
+    "step": "dexie-rollback",
+    "native": "next,old",
+    "original": "next,old",
+    "preview": "next,old",
+    "afterWrite": "000",
+    "afterReopen": "000",
+    "raw": "000|000|000",
+    "commit": "000|000|000",
+    "idb": "000|000|000",
+    "qs": "000|000|000"
+  },
+  "checks": [
+    "core-independent",
+    "core-rollback",
+    "core-update",
+    "core-reopen",
+    "lf-read",
+    "lf-callback",
+    "lf-blob",
+    "lf-rollback",
+    "lf-localstorage",
+    "kv-types",
+    "kv-rollback",
+    "kv-update",
+    "kv-upgrade",
+    "kv-reopen",
+    "max-connections",
+    "idb-index",
+    "idb-abort",
+    "idb-cursor",
+    "idb-rollback",
+    "keys-1",
+    "keys-4",
+    "dexie-abort",
+    "react-hook",
+    "live-query",
+    "dexie-rollback"
+  ]
+}

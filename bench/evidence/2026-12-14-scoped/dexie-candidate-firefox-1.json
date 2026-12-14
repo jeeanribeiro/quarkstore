@@ -1,0 +1,2237 @@
+{
+  "commit": "da6b2b820f5514dd0ac73d773f7e99d4aeafc0a9",
+  "tag": "v4.4.7",
+  "sha256": "1120ba1f9fa639bf8326573fd76656f17b7d866fa0d580869bb1744fb7df3dc8",
+  "engines": {
+    "firefox": {
+      "version": "153.0",
+      "passed": 317,
+      "failed": 0,
+      "skipped": 0,
+      "assertions": 1857,
+      "failures": [],
+      "tests": [
+        {
+          "module": "cmp",
+          "name": "it should support indexable types",
+          "total": 43,
+          "failed": 0,
+          "ms": 5
+        },
+        {
+          "module": "cmp",
+          "name": "it should respect IndexedDB's type order",
+          "total": 7,
+          "failed": 0,
+          "ms": 1
+        },
+        {
+          "module": "cmp",
+          "name": "it should return NaN on invalid types",
+          "total": 2,
+          "failed": 0,
+          "ms": 0
+        },
+        {
+          "module": "cmp",
+          "name": "it should treat different binary types as if they were equal",
+          "total": 9,
+          "failed": 0,
+          "ms": 6
+        },
+        {
+          "module": "cmp",
+          "name": "it should return NaN if comparing arrays where any item or sub array item includes an invalid key",
+          "total": 3,
+          "failed": 0,
+          "ms": 0
+        },
+        {
+          "module": "table",
+          "name": "Table.upsert()",
+          "total": 27,
+          "failed": 0,
+          "ms": 604
+        },
+        {
+          "module": "table",
+          "name": "Issue #841 - put() ignores date changes",
+          "total": 9,
+          "failed": 0,
+          "ms": 49
+        },
+        {
+          "module": "table",
+          "name": "Issue #966 - put() with dotted field in update hook",
+          "total": 4,
+          "failed": 0,
+          "ms": 44
+        },
+        {
+          "module": "table",
+          "name": "update array property",
+          "total": 1,
+          "failed": 0,
+          "ms": 43
+        },
+        {
+          "module": "table",
+          "name": "Verify #1130 doesn't break contract of hook('updating')",
+          "total": 4,
+          "failed": 0,
+          "ms": 44
+        },
+        {
+          "module": "table",
+          "name": "get",
+          "total": 4,
+          "failed": 0,
+          "ms": 38
+        },
+        {
+          "module": "table",
+          "name": "where",
+          "total": 27,
+          "failed": 0,
+          "ms": 49
+        },
+        {
+          "module": "table",
+          "name": "count",
+          "total": 1,
+          "failed": 0,
+          "ms": 34
+        },
+        {
+          "module": "table",
+          "name": "count with limit",
+          "total": 1,
+          "failed": 0,
+          "ms": 34
+        },
+        {
+          "module": "table",
+          "name": "limit(),orderBy(),modify(), abort(), reverse()",
+          "total": 4,
+          "failed": 0,
+          "ms": 38
+        },
+        {
+          "module": "table",
+          "name": "filter",
+          "total": 2,
+          "failed": 0,
+          "ms": 37
+        },
+        {
+          "module": "table",
+          "name": "each",
+          "total": 3,
+          "failed": 0,
+          "ms": 34
+        },
+        {
+          "module": "table",
+          "name": "put",
+          "total": 5,
+          "failed": 0,
+          "ms": 36
+        },
+        {
+          "module": "table",
+          "name": "put-no-transaction",
+          "total": 5,
+          "failed": 0,
+          "ms": 107
+        },
+        {
+          "module": "table",
+          "name": "bulkUpdate",
+          "total": 1,
+          "failed": 0,
+          "ms": 47
+        },
+        {
+          "module": "table",
+          "name": "bulkUpdate without actual changes (check it doesn't bail out)",
+          "total": 4,
+          "failed": 0,
+          "ms": 365
+        },
+        {
+          "module": "table",
+          "name": "bulkUpdate must not change an inbound primary key (compound & nested) [issue #2218]",
+          "total": 7,
+          "failed": 0,
+          "ms": 705
+        },
+        {
+          "module": "table",
+          "name": "bulkUpdate with failure",
+          "total": 6,
+          "failed": 0,
+          "ms": 145
+        },
+        {
+          "module": "table",
+          "name": "bulkUpdate with failure (transactional)",
+          "total": 5,
+          "failed": 0,
+          "ms": 101
+        },
+        {
+          "module": "table",
+          "name": "bulkUpdate with failure (transactional with catch)",
+          "total": 1,
+          "failed": 0,
+          "ms": 89
+        },
+        {
+          "module": "table",
+          "name": "add",
+          "total": 3,
+          "failed": 0,
+          "ms": 87
+        },
+        {
+          "module": "table",
+          "name": "bulkAdd",
+          "total": 3,
+          "failed": 0,
+          "ms": 92
+        },
+        {
+          "module": "table",
+          "name": "bulkAdd-all-results",
+          "total": 6,
+          "failed": 0,
+          "ms": 279
+        },
+        {
+          "module": "table",
+          "name": "bulkAdd-catching errors",
+          "total": 12,
+          "failed": 0,
+          "ms": 425
+        },
+        {
+          "module": "table",
+          "name": "bulkAdd-non-inbound-autoincrement",
+          "total": 2,
+          "failed": 0,
+          "ms": 54
+        },
+        {
+          "module": "table",
+          "name": "bulkAdd-catch sub transaction",
+          "total": 3,
+          "failed": 0,
+          "ms": 119
+        },
+        {
+          "module": "table",
+          "name": "Issue #1280 - add() with auto-incrementing ID and CryptoKey",
+          "total": 4,
+          "failed": 0,
+          "ms": 266
+        },
+        {
+          "module": "table",
+          "name": "bulkPut",
+          "total": 6,
+          "failed": 0,
+          "ms": 549
+        },
+        {
+          "module": "table",
+          "name": "bulkPut-all-results",
+          "total": 12,
+          "failed": 0,
+          "ms": 365
+        },
+        {
+          "module": "table",
+          "name": "bulkPut with overlapping objects",
+          "total": 2,
+          "failed": 0,
+          "ms": 103
+        },
+        {
+          "module": "table",
+          "name": "bulkPut-catching errors",
+          "total": 12,
+          "failed": 0,
+          "ms": 613
+        },
+        {
+          "module": "table",
+          "name": "bulkPut-non-inbound-autoincrement",
+          "total": 2,
+          "failed": 0,
+          "ms": 102
+        },
+        {
+          "module": "table",
+          "name": "bulkPut - mixed inbound autoIncrement",
+          "total": 9,
+          "failed": 0,
+          "ms": 236
+        },
+        {
+          "module": "table",
+          "name": "bulkPut-catch sub transaction",
+          "total": 3,
+          "failed": 0,
+          "ms": 89
+        },
+        {
+          "module": "table",
+          "name": "bulkDelete",
+          "total": 2,
+          "failed": 0,
+          "ms": 118
+        },
+        {
+          "module": "table",
+          "name": "bulkDelete - nonexisting keys",
+          "total": 1,
+          "failed": 0,
+          "ms": 101
+        },
+        {
+          "module": "table",
+          "name": "bulkDelete-faulty-key",
+          "total": 1,
+          "failed": 0,
+          "ms": 45
+        },
+        {
+          "module": "table",
+          "name": "delete",
+          "total": 2,
+          "failed": 0,
+          "ms": 220
+        },
+        {
+          "module": "table",
+          "name": "delete(using transaction)",
+          "total": 2,
+          "failed": 0,
+          "ms": 112
+        },
+        {
+          "module": "table",
+          "name": "delete nonexisting item",
+          "total": 3,
+          "failed": 0,
+          "ms": 259
+        },
+        {
+          "module": "table",
+          "name": "clear",
+          "total": 2,
+          "failed": 0,
+          "ms": 150
+        },
+        {
+          "module": "table",
+          "name": "failReadonly",
+          "total": 1,
+          "failed": 0,
+          "ms": 119
+        },
+        {
+          "module": "table",
+          "name": "failNotIncludedStore",
+          "total": 1,
+          "failed": 0,
+          "ms": 110
+        },
+        {
+          "module": "table",
+          "name": "failNotIncludedStoreTrans",
+          "total": 1,
+          "failed": 0,
+          "ms": 124
+        },
+        {
+          "module": "table",
+          "name": "bulkGet()",
+          "total": 8,
+          "failed": 0,
+          "ms": 417
+        },
+        {
+          "module": "table",
+          "name": "bulkError by pos",
+          "total": 8,
+          "failed": 0,
+          "ms": 291
+        },
+        {
+          "module": "chrome-transaction-durability",
+          "name": "Transaction should use relaxed durability if specified",
+          "total": 1,
+          "failed": 0,
+          "ms": 52
+        },
+        {
+          "module": "chrome-transaction-durability",
+          "name": "Transaction should use strict durability if specified",
+          "total": 1,
+          "failed": 0,
+          "ms": 69
+        },
+        {
+          "module": "chrome-transaction-durability",
+          "name": "Transaction should use default durability if not specified",
+          "total": 1,
+          "failed": 0,
+          "ms": 82
+        },
+        {
+          "module": "collection",
+          "name": "and with values",
+          "total": 1,
+          "failed": 0,
+          "ms": 192
+        },
+        {
+          "module": "collection",
+          "name": "and with keys",
+          "total": 1,
+          "failed": 0,
+          "ms": 116
+        },
+        {
+          "module": "collection",
+          "name": "and with delete",
+          "total": 2,
+          "failed": 0,
+          "ms": 133
+        },
+        {
+          "module": "collection",
+          "name": "each",
+          "total": 3,
+          "failed": 0,
+          "ms": 54
+        },
+        {
+          "module": "collection",
+          "name": "count",
+          "total": 1,
+          "failed": 0,
+          "ms": 162
+        },
+        {
+          "module": "collection",
+          "name": "toArray",
+          "total": 3,
+          "failed": 0,
+          "ms": 145
+        },
+        {
+          "module": "collection",
+          "name": "limit",
+          "total": 6,
+          "failed": 0,
+          "ms": 136
+        },
+        {
+          "module": "collection",
+          "name": "offset().limit() with advanced combinations",
+          "total": 22,
+          "failed": 0,
+          "ms": 534
+        },
+        {
+          "module": "collection",
+          "name": "first",
+          "total": 1,
+          "failed": 0,
+          "ms": 51
+        },
+        {
+          "module": "collection",
+          "name": "last",
+          "total": 1,
+          "failed": 0,
+          "ms": 181
+        },
+        {
+          "module": "collection",
+          "name": "and",
+          "total": 2,
+          "failed": 0,
+          "ms": 104
+        },
+        {
+          "module": "collection",
+          "name": "reverse",
+          "total": 1,
+          "failed": 0,
+          "ms": 116
+        },
+        {
+          "module": "collection",
+          "name": "distinct",
+          "total": 2,
+          "failed": 0,
+          "ms": 124
+        },
+        {
+          "module": "collection",
+          "name": "modify",
+          "total": 5,
+          "failed": 0,
+          "ms": 119
+        },
+        {
+          "module": "collection",
+          "name": "modify-using-function",
+          "total": 5,
+          "failed": 0,
+          "ms": 117
+        },
+        {
+          "module": "collection",
+          "name": "modify-causing-error",
+          "total": 2,
+          "failed": 0,
+          "ms": 125
+        },
+        {
+          "module": "collection",
+          "name": "modify-primary-key",
+          "total": 3,
+          "failed": 0,
+          "ms": 151
+        },
+        {
+          "module": "collection",
+          "name": "modify-with-where(issue-594)",
+          "total": 3,
+          "failed": 0,
+          "ms": 111
+        },
+        {
+          "module": "collection",
+          "name": "delete",
+          "total": 2,
+          "failed": 0,
+          "ms": 93
+        },
+        {
+          "module": "collection",
+          "name": "delete(2)",
+          "total": 3,
+          "failed": 0,
+          "ms": 122
+        },
+        {
+          "module": "collection",
+          "name": "delete(3, combine with OR)",
+          "total": 3,
+          "failed": 0,
+          "ms": 169
+        },
+        {
+          "module": "collection",
+          "name": "keys",
+          "total": 3,
+          "failed": 0,
+          "ms": 179
+        },
+        {
+          "module": "collection",
+          "name": "uniqueKeys",
+          "total": 7,
+          "failed": 0,
+          "ms": 123
+        },
+        {
+          "module": "collection",
+          "name": "primaryKeys",
+          "total": 3,
+          "failed": 0,
+          "ms": 60
+        },
+        {
+          "module": "collection",
+          "name": "primaryKeys2",
+          "total": 3,
+          "failed": 0,
+          "ms": 207
+        },
+        {
+          "module": "collection",
+          "name": "eachKey and eachUniqueKey",
+          "total": 2,
+          "failed": 0,
+          "ms": 119
+        },
+        {
+          "module": "collection",
+          "name": "or",
+          "total": 14,
+          "failed": 0,
+          "ms": 134
+        },
+        {
+          "module": "collection",
+          "name": "or-issue#15-test",
+          "total": 11,
+          "failed": 0,
+          "ms": 534
+        },
+        {
+          "module": "collection",
+          "name": "until",
+          "total": 11,
+          "failed": 0,
+          "ms": 237
+        },
+        {
+          "module": "collection",
+          "name": "firstKey",
+          "total": 1,
+          "failed": 0,
+          "ms": 119
+        },
+        {
+          "module": "collection",
+          "name": "lastKey",
+          "total": 1,
+          "failed": 0,
+          "ms": 94
+        },
+        {
+          "module": "collection",
+          "name": "firstKey on primary key",
+          "total": 1,
+          "failed": 0,
+          "ms": 105
+        },
+        {
+          "module": "collection",
+          "name": "lastKey on primary key",
+          "total": 1,
+          "failed": 0,
+          "ms": 127
+        },
+        {
+          "module": "collection",
+          "name": "Promise chain from within each() operation",
+          "total": 2,
+          "failed": 0,
+          "ms": 186
+        },
+        {
+          "module": "collection",
+          "name": "Issue 1381: Collection.filter().primaryKeys() on virtual index",
+          "total": 2,
+          "failed": 0,
+          "ms": 125
+        },
+        {
+          "module": "collection",
+          "name": "Collection.modify() with replace",
+          "total": 3,
+          "failed": 0,
+          "ms": 370
+        },
+        {
+          "module": "collection",
+          "name": "Collection.modify() with add / remove",
+          "total": 8,
+          "failed": 0,
+          "ms": 331
+        },
+        {
+          "module": "WhereClause",
+          "name": "Issue#31 Compound Index with anyOf",
+          "total": 3,
+          "failed": 0,
+          "ms": 302
+        },
+        {
+          "module": "WhereClause",
+          "name": "startsWithAnyOf()",
+          "total": 54,
+          "failed": 0,
+          "ms": 685
+        },
+        {
+          "module": "WhereClause",
+          "name": "anyOf()",
+          "total": 7,
+          "failed": 0,
+          "ms": 130
+        },
+        {
+          "module": "WhereClause",
+          "name": "anyOf(integerArray)",
+          "total": 2,
+          "failed": 0,
+          "ms": 124
+        },
+        {
+          "module": "WhereClause",
+          "name": "anyOf(emptyArray)",
+          "total": 1,
+          "failed": 0,
+          "ms": 50
+        },
+        {
+          "module": "WhereClause",
+          "name": "Issue#1607 anyOf(emptyArray) combined with or()",
+          "total": 4,
+          "failed": 0,
+          "ms": 296
+        },
+        {
+          "module": "WhereClause",
+          "name": "equalsIgnoreCase()",
+          "total": 3,
+          "failed": 0,
+          "ms": 161
+        },
+        {
+          "module": "WhereClause",
+          "name": "equalsIgnoreCase() 2",
+          "total": 5,
+          "failed": 0,
+          "ms": 153
+        },
+        {
+          "module": "WhereClause",
+          "name": "equalsIgnoreCase() 2 descending",
+          "total": 5,
+          "failed": 0,
+          "ms": 251
+        },
+        {
+          "module": "WhereClause",
+          "name": "equalsIgnoreCase() 3 (first key shorter than needle)",
+          "total": 4,
+          "failed": 0,
+          "ms": 199
+        },
+        {
+          "module": "WhereClause",
+          "name": "startsWithIgnoreCase()",
+          "total": 5,
+          "failed": 0,
+          "ms": 188
+        },
+        {
+          "module": "WhereClause",
+          "name": "queryingNonExistingObj",
+          "total": 1,
+          "failed": 0,
+          "ms": 157
+        },
+        {
+          "module": "WhereClause",
+          "name": "compound-index",
+          "total": 2,
+          "failed": 0,
+          "ms": 145
+        },
+        {
+          "module": "WhereClause",
+          "name": "compound-primkey (Issue #37)",
+          "total": 4,
+          "failed": 0,
+          "ms": 159
+        },
+        {
+          "module": "WhereClause",
+          "name": "Issue #31 - Compound Index with anyOf",
+          "total": 3,
+          "failed": 0,
+          "ms": 181
+        },
+        {
+          "module": "WhereClause",
+          "name": "Erratic behavior of between #190",
+          "total": 1,
+          "failed": 0,
+          "ms": 296
+        },
+        {
+          "module": "WhereClause",
+          "name": "above, aboveOrEqual, below, belowOrEqual, between",
+          "total": 32,
+          "failed": 0,
+          "ms": 934
+        },
+        {
+          "module": "WhereClause",
+          "name": "notEqual",
+          "total": 1,
+          "failed": 0,
+          "ms": 41
+        },
+        {
+          "module": "WhereClause",
+          "name": "noneOf",
+          "total": 1,
+          "failed": 0,
+          "ms": 215
+        },
+        {
+          "module": "WhereClause",
+          "name": "noneOf keys",
+          "total": 1,
+          "failed": 0,
+          "ms": 177
+        },
+        {
+          "module": "WhereClause",
+          "name": "inAnyOfRanges",
+          "total": 12,
+          "failed": 0,
+          "ms": 327
+        },
+        {
+          "module": "WhereClause",
+          "name": "anyOfIgnoreCase",
+          "total": 13,
+          "failed": 0,
+          "ms": 156
+        },
+        {
+          "module": "WhereClause",
+          "name": "anyOfIgnoreCase(2)",
+          "total": 5,
+          "failed": 0,
+          "ms": 133
+        },
+        {
+          "module": "WhereClause",
+          "name": "startsWithAnyOfIgnoreCase()",
+          "total": 60,
+          "failed": 0,
+          "ms": 542
+        },
+        {
+          "module": "WhereClause",
+          "name": "where({key: value})",
+          "total": 8,
+          "failed": 0,
+          "ms": 365
+        },
+        {
+          "module": "WhereClause",
+          "name": "where({notIndexed: value}) should not return emtpy result",
+          "total": 1,
+          "failed": 0,
+          "ms": 123
+        },
+        {
+          "module": "WhereClause",
+          "name": "orderBy(['idx1','idx2'])",
+          "total": 2,
+          "failed": 0,
+          "ms": 94
+        },
+        {
+          "module": "WhereClause",
+          "name": "Issue #696 - Query on multiple multi-entry indexes doesn't seem to work",
+          "total": 2,
+          "failed": 0,
+          "ms": 130
+        },
+        {
+          "module": "WhereClause",
+          "name": "Virtual Index",
+          "total": 3,
+          "failed": 0,
+          "ms": 165
+        },
+        {
+          "module": "WhereClause",
+          "name": "WhereClause.equals(invalid key)",
+          "total": 3,
+          "failed": 0,
+          "ms": 210
+        },
+        {
+          "module": "transaction",
+          "name": "Transaction should work when returning native Promise in transaction scope",
+          "total": 4,
+          "failed": 0,
+          "ms": 257
+        },
+        {
+          "module": "transaction",
+          "name": "empty transaction block",
+          "total": 1,
+          "failed": 0,
+          "ms": 184
+        },
+        {
+          "module": "transaction",
+          "name": "db.transaction()",
+          "total": 3,
+          "failed": 0,
+          "ms": 166
+        },
+        {
+          "module": "transaction",
+          "name": "Table not in transaction",
+          "total": 1,
+          "failed": 0,
+          "ms": 153
+        },
+        {
+          "module": "transaction",
+          "name": "Table not in transaction 2",
+          "total": 1,
+          "failed": 0,
+          "ms": 189
+        },
+        {
+          "module": "transaction",
+          "name": "Write into readonly transaction",
+          "total": 1,
+          "failed": 0,
+          "ms": 174
+        },
+        {
+          "module": "transaction",
+          "name": "Inactive transaction",
+          "total": 1,
+          "failed": 0,
+          "ms": 157
+        },
+        {
+          "module": "transaction",
+          "name": "Inactive transaction 2",
+          "total": 1,
+          "failed": 0,
+          "ms": 171
+        },
+        {
+          "module": "transaction",
+          "name": "sub-transactions",
+          "total": 15,
+          "failed": 0,
+          "ms": 563
+        },
+        {
+          "module": "transaction",
+          "name": "Three-level sub transactions",
+          "total": 2,
+          "failed": 0,
+          "ms": 66
+        },
+        {
+          "module": "transaction",
+          "name": "Table not in main transactions",
+          "total": 1,
+          "failed": 0,
+          "ms": 295
+        },
+        {
+          "module": "transaction",
+          "name": "Transaction is not in read-mode",
+          "total": 1,
+          "failed": 0,
+          "ms": 160
+        },
+        {
+          "module": "transaction",
+          "name": "'!' mode: Table not in main transactions",
+          "total": 2,
+          "failed": 0,
+          "ms": 272
+        },
+        {
+          "module": "transaction",
+          "name": "'!' mode: Transaction is not in read-mode",
+          "total": 2,
+          "failed": 0,
+          "ms": 145
+        },
+        {
+          "module": "transaction",
+          "name": "'!' mode: Transaction bound to different db instance",
+          "total": 1,
+          "failed": 0,
+          "ms": 301
+        },
+        {
+          "module": "transaction",
+          "name": "'?' mode: Table not in main transactions",
+          "total": 2,
+          "failed": 0,
+          "ms": 285
+        },
+        {
+          "module": "transaction",
+          "name": "'?' mode: Transaction is not in read-mode",
+          "total": 2,
+          "failed": 0,
+          "ms": 184
+        },
+        {
+          "module": "transaction",
+          "name": "'?' mode: Transaction bound to different db instance",
+          "total": 1,
+          "failed": 0,
+          "ms": 431
+        },
+        {
+          "module": "transaction",
+          "name": "'?' mode: Three-level sub transactions",
+          "total": 2,
+          "failed": 0,
+          "ms": 35
+        },
+        {
+          "module": "transaction",
+          "name": "Transactions in multiple databases",
+          "total": 3,
+          "failed": 0,
+          "ms": 364
+        },
+        {
+          "module": "transaction",
+          "name": "Issue #71 If returning a Promise from from a sub transaction, parent transaction will abort",
+          "total": 6,
+          "failed": 0,
+          "ms": 110
+        },
+        {
+          "module": "transaction",
+          "name": "Issue #91 Promise.resolve() from within parent transaction",
+          "total": 10,
+          "failed": 0,
+          "ms": 211
+        },
+        {
+          "module": "transaction",
+          "name": "Issue #95 Nested transactions fails if parent transaction don't execute any operation",
+          "total": 3,
+          "failed": 0,
+          "ms": 179
+        },
+        {
+          "module": "transaction",
+          "name": "Issue #91 / #95 with Dexie.Promise.resolve() mixed in here and there...",
+          "total": 33,
+          "failed": 0,
+          "ms": 581
+        },
+        {
+          "module": "transaction",
+          "name": "Issue #137 db.table() does not respect current transaction",
+          "total": 2,
+          "failed": 0,
+          "ms": 177
+        },
+        {
+          "module": "transaction",
+          "name": "Dexie.currentTransaction in CRUD hooks",
+          "total": 83,
+          "failed": 0,
+          "ms": 4491
+        },
+        {
+          "module": "transaction",
+          "name": "waitFor()",
+          "total": 18,
+          "failed": 0,
+          "ms": 1855
+        },
+        {
+          "module": "transaction",
+          "name": "Dexie.waitFor() outside transaction",
+          "total": 2,
+          "failed": 0,
+          "ms": 459
+        },
+        {
+          "module": "transaction",
+          "name": "Dexie.waitFor() TransactionInactiveError",
+          "total": 2,
+          "failed": 0,
+          "ms": 339
+        },
+        {
+          "module": "transaction",
+          "name": "Promise.follow() should omit promises spawned under Dexie.ignoreTransaction()",
+          "total": 4,
+          "failed": 0,
+          "ms": 228
+        },
+        {
+          "module": "transaction",
+          "name": "db.transaction() should not wait for non-awaited new top-level transactions to commit",
+          "total": 3,
+          "failed": 0,
+          "ms": 549
+        },
+        {
+          "module": "transaction",
+          "name": "abort will rollback previous writes",
+          "total": 2,
+          "failed": 0,
+          "ms": 344
+        },
+        {
+          "module": "open",
+          "name": "multiple db should not block each other",
+          "total": 3,
+          "failed": 0,
+          "ms": 459
+        },
+        {
+          "module": "open",
+          "name": "Using db on node should be rejected with MissingAPIError",
+          "total": 2,
+          "failed": 0,
+          "ms": 205
+        },
+        {
+          "module": "open",
+          "name": "open, add and query data without transaction",
+          "total": 6,
+          "failed": 0,
+          "ms": 675
+        },
+        {
+          "module": "open",
+          "name": "open, add and query data using transaction",
+          "total": 4,
+          "failed": 0,
+          "ms": 331
+        },
+        {
+          "module": "open",
+          "name": "test-if-database-exists",
+          "total": 3,
+          "failed": 0,
+          "ms": 662
+        },
+        {
+          "module": "open",
+          "name": "open database without specifying version or schema",
+          "total": 10,
+          "failed": 0,
+          "ms": 447
+        },
+        {
+          "module": "open",
+          "name": "Dexie.getDatabaseNames",
+          "total": 13,
+          "failed": 0,
+          "ms": 1506
+        },
+        {
+          "module": "open",
+          "name": "Issue #76 Dexie inside Web Worker",
+          "total": 8,
+          "failed": 0,
+          "ms": 1260
+        },
+        {
+          "module": "open",
+          "name": "Issue#100 - not all indexes are created",
+          "total": 3,
+          "failed": 0,
+          "ms": 403
+        },
+        {
+          "module": "open",
+          "name": "Dexie.exists",
+          "total": 4,
+          "failed": 0,
+          "ms": 1326
+        },
+        {
+          "module": "open",
+          "name": "No auto-open",
+          "total": 4,
+          "failed": 0,
+          "ms": 659
+        },
+        {
+          "module": "open",
+          "name": "db.close",
+          "total": 3,
+          "failed": 0,
+          "ms": 512
+        },
+        {
+          "module": "open",
+          "name": "db.hasBeenClosed()",
+          "total": 7,
+          "failed": 0,
+          "ms": 1010
+        },
+        {
+          "module": "open",
+          "name": "db.open several times",
+          "total": 2,
+          "failed": 0,
+          "ms": 813
+        },
+        {
+          "module": "open",
+          "name": "#306 db.on('ready') subscriber should be called also if db is already open",
+          "total": 3,
+          "failed": 0,
+          "ms": 667
+        },
+        {
+          "module": "open",
+          "name": "#392 db.on('ready') don't fire if subscribed while waiting other promise-returning subscriber",
+          "total": 3,
+          "failed": 0,
+          "ms": 516
+        },
+        {
+          "module": "open",
+          "name": "Should be possible to open a vip DB",
+          "total": 5,
+          "failed": 0,
+          "ms": 1082
+        },
+        {
+          "module": "open",
+          "name": "#1842 - Should set the unique flag for primKey to true",
+          "total": 5,
+          "failed": 0,
+          "ms": 480
+        },
+        {
+          "module": "open",
+          "name": "#1798 - Should reject with MissingAPIError when a Safari-like browser has no global indexedDB",
+          "total": 1,
+          "failed": 0,
+          "ms": 151
+        },
+        {
+          "module": "open",
+          "name": "Should open the indexedDB option when a Safari-like browser has no global indexedDB",
+          "total": 1,
+          "failed": 0,
+          "ms": 289
+        },
+        {
+          "module": "yield",
+          "name": "db.transaction() with yield",
+          "total": 5,
+          "failed": 0,
+          "ms": 412
+        },
+        {
+          "module": "yield",
+          "name": "Catching indexedDB error event",
+          "total": 2,
+          "failed": 0,
+          "ms": 277
+        },
+        {
+          "module": "yield",
+          "name": "Catching error prevents transaction from aborting",
+          "total": 5,
+          "failed": 0,
+          "ms": 140
+        },
+        {
+          "module": "yield",
+          "name": "Transaction not committing when not catching error event",
+          "total": 4,
+          "failed": 0,
+          "ms": 142
+        },
+        {
+          "module": "yield",
+          "name": "Should allow yielding a non-promise",
+          "total": 1,
+          "failed": 0,
+          "ms": 112
+        },
+        {
+          "module": "yield",
+          "name": "Should allow yielding an array with a mix of values and thenables",
+          "total": 4,
+          "failed": 0,
+          "ms": 35
+        },
+        {
+          "module": "yield",
+          "name": "Should allow yielding an array of non-promises only",
+          "total": 4,
+          "failed": 0,
+          "ms": 210
+        },
+        {
+          "module": "yield",
+          "name": "Should allow yielding an empty array",
+          "total": 1,
+          "failed": 0,
+          "ms": 148
+        },
+        {
+          "module": "yield",
+          "name": "Should allow yielding an array of different kind of any kind of promise",
+          "total": 5,
+          "failed": 0,
+          "ms": 94
+        },
+        {
+          "module": "yield",
+          "name": "Throw after yield 1",
+          "total": 3,
+          "failed": 0,
+          "ms": 99
+        },
+        {
+          "module": "yield",
+          "name": "Throw after yield 2",
+          "total": 3,
+          "failed": 0,
+          "ms": 93
+        },
+        {
+          "module": "yield",
+          "name": "Throw before yield",
+          "total": 2,
+          "failed": 0,
+          "ms": 78
+        },
+        {
+          "module": "yield",
+          "name": "Catch rejected promise",
+          "total": 2,
+          "failed": 0,
+          "ms": 88
+        },
+        {
+          "module": "yield",
+          "name": "Catch rejected promise in an array",
+          "total": 2,
+          "failed": 0,
+          "ms": 35
+        },
+        {
+          "module": "yield",
+          "name": "Should allow returning a promise",
+          "total": 1,
+          "failed": 0,
+          "ms": 121
+        },
+        {
+          "module": "yield",
+          "name": "Should be able to do 'return yield Promise.resolve(x);'",
+          "total": 1,
+          "failed": 0,
+          "ms": 91
+        },
+        {
+          "module": "yield",
+          "name": "Arrow functions and let",
+          "total": 3,
+          "failed": 0,
+          "ms": 90
+        },
+        {
+          "module": "yield",
+          "name": "Calling sub async function",
+          "total": 3,
+          "failed": 0,
+          "ms": 114
+        },
+        {
+          "module": "asyncawait",
+          "name": "Should be able to use global Promise within transaction scopes",
+          "total": 3,
+          "failed": 0,
+          "ms": 183
+        },
+        {
+          "module": "asyncawait",
+          "name": "Should be able to use native async await",
+          "total": 17,
+          "failed": 0,
+          "ms": 188
+        },
+        {
+          "module": "asyncawait",
+          "name": "Should be able to use native async await from upgrade handler (issue #612)",
+          "total": 2,
+          "failed": 0,
+          "ms": 178
+        },
+        {
+          "module": "asyncawait",
+          "name": "Must not leak PSD zone",
+          "total": 18,
+          "failed": 0,
+          "ms": 439
+        },
+        {
+          "module": "asyncawait",
+          "name": "Must not leak PSD zone2",
+          "total": 12,
+          "failed": 0,
+          "ms": 295
+        },
+        {
+          "module": "asyncawait",
+          "name": "Should be able to await Promise.all()",
+          "total": 5,
+          "failed": 0,
+          "ms": 272
+        },
+        {
+          "module": "asyncawait",
+          "name": "Should use Promise.all where applicable",
+          "total": 6,
+          "failed": 0,
+          "ms": 146
+        },
+        {
+          "module": "asyncawait",
+          "name": "Even when keeping a reference to global Promise, still maintain PSD zone states",
+          "total": 3,
+          "failed": 0,
+          "ms": 144
+        },
+        {
+          "module": "asyncawait",
+          "name": "Sub Transactions with async await",
+          "total": 6,
+          "failed": 0,
+          "ms": 558
+        },
+        {
+          "module": "asyncawait",
+          "name": "Should patch global Promise within transaction scopes but leave them intact outside",
+          "total": 9,
+          "failed": 0,
+          "ms": 136
+        },
+        {
+          "module": "asyncawait",
+          "name": "Should be able to use transpiled async await",
+          "total": 15,
+          "failed": 0,
+          "ms": 379
+        },
+        {
+          "module": "asyncawait",
+          "name": "Should be able to use some simpe native async await even without zone echoing ",
+          "total": 3,
+          "failed": 0,
+          "ms": 173
+        },
+        {
+          "module": "asyncawait",
+          "name": "Should behave outside transactions as well",
+          "total": 9,
+          "failed": 0,
+          "ms": 424
+        },
+        {
+          "module": "exception-handling",
+          "name": "transaction should abort on collection error",
+          "total": 5,
+          "failed": 0,
+          "ms": 233
+        },
+        {
+          "module": "exception-handling",
+          "name": "eventError-transaction-catch",
+          "total": 1,
+          "failed": 0,
+          "ms": 166
+        },
+        {
+          "module": "exception-handling",
+          "name": "eventError-request-catch",
+          "total": 3,
+          "failed": 0,
+          "ms": 177
+        },
+        {
+          "module": "exception-handling",
+          "name": "exceptionThrown-transaction-catch",
+          "total": 1,
+          "failed": 0,
+          "ms": 170
+        },
+        {
+          "module": "exception-handling",
+          "name": "exceptionThrown-request-catch",
+          "total": 1,
+          "failed": 0,
+          "ms": 41
+        },
+        {
+          "module": "exception-handling",
+          "name": "exceptionThrown-iteration-should-abort-when-using-hook",
+          "total": 1,
+          "failed": 0,
+          "ms": 245
+        },
+        {
+          "module": "exception-handling",
+          "name": "exceptionThrown-iteration-should-not-abort-when-using-hook",
+          "total": 1,
+          "failed": 0,
+          "ms": 111
+        },
+        {
+          "module": "exception-handling",
+          "name": "exception in upgrader",
+          "total": 2,
+          "failed": 0,
+          "ms": 256
+        },
+        {
+          "module": "exception-handling",
+          "name": "exception in on('populate')",
+          "total": 2,
+          "failed": 0,
+          "ms": 231
+        },
+        {
+          "module": "exception-handling",
+          "name": "Error in on('populate') should abort database creation",
+          "total": 3,
+          "failed": 0,
+          "ms": 233
+        },
+        {
+          "module": "exception-handling",
+          "name": "Issue#73 Catching default error where specific error has already been declared in a previous catch clause(A)",
+          "total": 1,
+          "failed": 0,
+          "ms": 273
+        },
+        {
+          "module": "exception-handling",
+          "name": "Issue#73 Catching default error where specific error has already been declared in a previous catch clause(B)",
+          "total": 1,
+          "failed": 0,
+          "ms": 186
+        },
+        {
+          "module": "exception-handling",
+          "name": "Issue #67 - Exception can be thrown in WhereClause methods",
+          "total": 10,
+          "failed": 0,
+          "ms": 132
+        },
+        {
+          "module": "exception-handling",
+          "name": "Issue #67 - Regression test - Transaction still fails if error in key",
+          "total": 2,
+          "failed": 0,
+          "ms": 164
+        },
+        {
+          "module": "exception-handling",
+          "name": "Issue #67 - Regression test 2 - other error in key",
+          "total": 2,
+          "failed": 0,
+          "ms": 160
+        },
+        {
+          "module": "upgrading",
+          "name": "upgrade",
+          "total": 58,
+          "failed": 0,
+          "ms": 2099
+        },
+        {
+          "module": "upgrading",
+          "name": "Issue #30 - Problem with existing db",
+          "total": 19,
+          "failed": 0,
+          "ms": 602
+        },
+        {
+          "module": "upgrading",
+          "name": "Issue #713 - how to change table name",
+          "total": 3,
+          "failed": 0,
+          "ms": 346
+        },
+        {
+          "module": "upgrading",
+          "name": "Issue #713 - how to change table name (short)",
+          "total": 3,
+          "failed": 0,
+          "ms": 486
+        },
+        {
+          "module": "upgrading",
+          "name": "Changing primary key",
+          "total": 5,
+          "failed": 0,
+          "ms": 386
+        },
+        {
+          "module": "upgrading",
+          "name": "Changing primary key (short)",
+          "total": 5,
+          "failed": 0,
+          "ms": 312
+        },
+        {
+          "module": "upgrading",
+          "name": "Issue 919: Store not found when versions declared in decending order",
+          "total": 2,
+          "failed": 0,
+          "ms": 431
+        },
+        {
+          "module": "upgrading",
+          "name": "PR #959: Dexie should no more require users to keep old versions if they don't attach an upgrader to it",
+          "total": 4,
+          "failed": 0,
+          "ms": 372
+        },
+        {
+          "module": "upgrading",
+          "name": "Issue #959 - Should migrate successfully with an explicit unique modifier of the primary key",
+          "total": 5,
+          "failed": 0,
+          "ms": 160
+        },
+        {
+          "module": "upgrading",
+          "name": "Issue 1145 - Regression: SchemaError during version upgrade",
+          "total": 3,
+          "failed": 0,
+          "ms": 170
+        },
+        {
+          "module": "upgrading",
+          "name": "Issue 1418 - Not deleting all object stores",
+          "total": 2,
+          "failed": 0,
+          "ms": 232
+        },
+        {
+          "module": "upgrading",
+          "name": "Dexie 4: Should not throw VersionError on downgrade",
+          "total": 3,
+          "failed": 0,
+          "ms": 366
+        },
+        {
+          "module": "upgrading",
+          "name": "Dexie 4: It should add indexes and tables also when not incrementing version number",
+          "total": 5,
+          "failed": 0,
+          "ms": 519
+        },
+        {
+          "module": "upgrading",
+          "name": "Dexie 4: It should work having two versions of the DB opened at the same time as long as they have a compatible schema",
+          "total": 5,
+          "failed": 0,
+          "ms": 602
+        },
+        {
+          "module": "upgrading",
+          "name": "Dexie 4: An attached upgrader on version 2 and 3 shall run even if version 1 was reused for schema manipulation more than 20 times",
+          "total": 8,
+          "failed": 0,
+          "ms": 1408
+        },
+        {
+          "module": "misc",
+          "name": "issue#729",
+          "total": 3,
+          "failed": 0,
+          "ms": 184
+        },
+        {
+          "module": "misc",
+          "name": "Adding object with falsy keys",
+          "total": 5,
+          "failed": 0,
+          "ms": 252
+        },
+        {
+          "module": "misc",
+          "name": "#770",
+          "total": 2,
+          "failed": 0,
+          "ms": 379
+        },
+        {
+          "module": "misc",
+          "name": "#102 Passing an empty array to anyOf throws exception",
+          "total": 1,
+          "failed": 0,
+          "ms": 127
+        },
+        {
+          "module": "misc",
+          "name": "#248 'modifications' object in 'updating' hook can be bizarre",
+          "total": 9,
+          "failed": 0,
+          "ms": 245
+        },
+        {
+          "module": "misc",
+          "name": "Issue: Broken Promise rejection #264",
+          "total": 1,
+          "failed": 0,
+          "ms": 142
+        },
+        {
+          "module": "misc",
+          "name": "#323 @gitawego's post. Should not fail unexpectedly on readonly properties",
+          "total": 1,
+          "failed": 0,
+          "ms": 137
+        },
+        {
+          "module": "misc",
+          "name": "#360 DB unresponsive after multiple Table.update() or Collection.modify()",
+          "total": 1,
+          "failed": 0,
+          "ms": 7872
+        },
+        {
+          "module": "misc",
+          "name": "delByKeyPath not working correctly for arrays",
+          "total": 1,
+          "failed": 0,
+          "ms": 289
+        },
+        {
+          "module": "misc",
+          "name": "delByKeyPath should not create intermediate empty objects on missing path",
+          "total": 7,
+          "failed": 0,
+          "ms": 283
+        },
+        {
+          "module": "misc",
+          "name": "#1079 mapToClass",
+          "total": 3,
+          "failed": 0,
+          "ms": 359
+        },
+        {
+          "module": "misc",
+          "name": "PR #1108",
+          "total": 3,
+          "failed": 0,
+          "ms": 1103
+        },
+        {
+          "module": "misc",
+          "name": "Issue #1112",
+          "total": 6,
+          "failed": 0,
+          "ms": 993
+        },
+        {
+          "module": "misc",
+          "name": "Issue #1280 - Don't perform deep-clone workaround when adding non-POJO to auto-incrementing table",
+          "total": 1,
+          "failed": 0,
+          "ms": 306
+        },
+        {
+          "module": "misc",
+          "name": "Issue #1333 - uniqueKeys on virtual index should produce unique results",
+          "total": 1,
+          "failed": 0,
+          "ms": 56
+        },
+        {
+          "module": "misc",
+          "name": "Issue - ReadonlyError thrown in liveQuery despite user did not do write transactions",
+          "total": 7,
+          "failed": 0,
+          "ms": 677
+        },
+        {
+          "module": "misc",
+          "name": "Issue #1890 - BigInt64Array getting corrupted after an update",
+          "total": 2,
+          "failed": 0,
+          "ms": 240
+        },
+        {
+          "module": "misc",
+          "name": "Issue #1920 - table with an index or primary key named 'constructor' should not crash db.open()",
+          "total": 2,
+          "failed": 0,
+          "ms": 311
+        },
+        {
+          "module": "misc",
+          "name": "Issue #2087 - bulkUpdate before database is open",
+          "total": 1,
+          "failed": 0,
+          "ms": 323
+        },
+        {
+          "module": "promise",
+          "name": "Promise basics",
+          "total": 1,
+          "failed": 0,
+          "ms": 179
+        },
+        {
+          "module": "promise",
+          "name": "return Promise.resolve() from Promise.then(...)",
+          "total": 1,
+          "failed": 0,
+          "ms": 190
+        },
+        {
+          "module": "promise",
+          "name": "return unresolved Promise from Promise.then(...)",
+          "total": 1,
+          "failed": 0,
+          "ms": 239
+        },
+        {
+          "module": "promise",
+          "name": "Compatibility with other promises",
+          "total": 1,
+          "failed": 0,
+          "ms": 258
+        },
+        {
+          "module": "promise",
+          "name": "When to promise resolve",
+          "total": 1,
+          "failed": 0,
+          "ms": 207
+        },
+        {
+          "module": "promise",
+          "name": "Promise.follow()",
+          "total": 2,
+          "failed": 0,
+          "ms": 229
+        },
+        {
+          "module": "promise",
+          "name": "Promise.follow() 2",
+          "total": 1,
+          "failed": 0,
+          "ms": 230
+        },
+        {
+          "module": "promise",
+          "name": "Promise.follow() 3 (empty)",
+          "total": 1,
+          "failed": 0,
+          "ms": 249
+        },
+        {
+          "module": "promise",
+          "name": "Promise.follow chained",
+          "total": 2,
+          "failed": 0,
+          "ms": 251
+        },
+        {
+          "module": "promise",
+          "name": "Issue#27(A) - Then handlers are called synchronously for already resolved promises",
+          "total": 6,
+          "failed": 0,
+          "ms": 213
+        },
+        {
+          "module": "promise",
+          "name": "Issue#27(B) - Then handlers are called synchronously for already resolved promises",
+          "total": 6,
+          "failed": 0,
+          "ms": 412
+        },
+        {
+          "module": "promise",
+          "name": "Issue #97 A transaction may be lost after calling Dexie.Promise.resolve().then(...)",
+          "total": 2,
+          "failed": 0,
+          "ms": 293
+        },
+        {
+          "module": "extendability",
+          "name": "recursive-pause",
+          "total": 2,
+          "failed": 0,
+          "ms": 1061
+        },
+        {
+          "module": "extendability",
+          "name": "protochain",
+          "total": 6,
+          "failed": 0,
+          "ms": 0
+        },
+        {
+          "module": "extendability",
+          "name": "protochain2",
+          "total": 6,
+          "failed": 0,
+          "ms": 0
+        },
+        {
+          "module": "crud-hooks",
+          "name": "creating using Table.add()",
+          "total": 22,
+          "failed": 0,
+          "ms": 1604
+        },
+        {
+          "module": "crud-hooks",
+          "name": "creating using Table.put()",
+          "total": 22,
+          "failed": 0,
+          "ms": 1097
+        },
+        {
+          "module": "crud-hooks",
+          "name": "creating using Table.bulkAdd()",
+          "total": 34,
+          "failed": 0,
+          "ms": 1207
+        },
+        {
+          "module": "crud-hooks",
+          "name": "creating using Table.bulkPut()",
+          "total": 34,
+          "failed": 0,
+          "ms": 1597
+        },
+        {
+          "module": "crud-hooks",
+          "name": "reading tests",
+          "total": 10,
+          "failed": 0,
+          "ms": 749
+        },
+        {
+          "module": "crud-hooks",
+          "name": "updating using Table.put()",
+          "total": 16,
+          "failed": 0,
+          "ms": 1377
+        },
+        {
+          "module": "crud-hooks",
+          "name": "updating using Table.bulkPut()",
+          "total": 16,
+          "failed": 0,
+          "ms": 1225
+        },
+        {
+          "module": "crud-hooks",
+          "name": "updating using Table.update()",
+          "total": 16,
+          "failed": 0,
+          "ms": 1297
+        },
+        {
+          "module": "crud-hooks",
+          "name": "updating using Collection.modify()",
+          "total": 16,
+          "failed": 0,
+          "ms": 1199
+        },
+        {
+          "module": "crud-hooks",
+          "name": "deleting using Table.delete(key)",
+          "total": 7,
+          "failed": 0,
+          "ms": 468
+        },
+        {
+          "module": "crud-hooks",
+          "name": "deleting using Table.bulkDelete(key)",
+          "total": 7,
+          "failed": 0,
+          "ms": 239
+        },
+        {
+          "module": "crud-hooks",
+          "name": "deleting using Table.clear()",
+          "total": 7,
+          "failed": 0,
+          "ms": 556
+        },
+        {
+          "module": "crud-hooks",
+          "name": "deleting using Table.modify()",
+          "total": 7,
+          "failed": 0,
+          "ms": 256
+        },
+        {
+          "module": "crud-hooks",
+          "name": "deleting using Collection.delete()",
+          "total": 7,
+          "failed": 0,
+          "ms": 425
+        },
+        {
+          "module": "crud-hooks",
+          "name": "issue #1195 Update with array as value adds number objects",
+          "total": 22,
+          "failed": 0,
+          "ms": 466
+        },
+        {
+          "module": "crud-hooks",
+          "name": "issue #1270 Modification object in updating hook not correct when changing array",
+          "total": 36,
+          "failed": 0,
+          "ms": 1023
+        },
+        {
+          "module": "blobs",
+          "name": "Test blobs",
+          "total": 1,
+          "failed": 0,
+          "ms": 180
+        },
+        {
+          "module": "blobs",
+          "name": "Test blob with creating hook applied",
+          "total": 2,
+          "failed": 0,
+          "ms": 156
+        },
+        {
+          "module": "binarykeys",
+          "name": "Binary Primary Key (Int32Array)",
+          "total": 5,
+          "failed": 0,
+          "ms": 197
+        },
+        {
+          "module": "binarykeys",
+          "name": "Binary Primary Key (Float32Array)",
+          "total": 5,
+          "failed": 0,
+          "ms": 144
+        },
+        {
+          "module": "binarykeys",
+          "name": "Binary Index",
+          "total": 2,
+          "failed": 0,
+          "ms": 140
+        },
+        {
+          "module": "binarykeys",
+          "name": "OR-query",
+          "total": 3,
+          "failed": 0,
+          "ms": 135
+        },
+        {
+          "module": "live-query",
+          "name": "subscribe to range",
+          "total": 3,
+          "failed": 0,
+          "ms": 306
+        },
+        {
+          "module": "live-query",
+          "name": "subscribe to keys",
+          "total": 20,
+          "failed": 0,
+          "ms": 827
+        },
+        {
+          "module": "live-query",
+          "name": "subscribe and error occur",
+          "total": 2,
+          "failed": 0,
+          "ms": 145
+        },
+        {
+          "module": "live-query",
+          "name": "optimistic updates that eventually fail must be reverted (Issue #1823)",
+          "total": 1,
+          "failed": 0,
+          "ms": 160
+        },
+        {
+          "module": "live-query",
+          "name": "Full use case matrix",
+          "total": 24,
+          "failed": 0,
+          "ms": 3182
+        },
+        {
+          "module": "live-query",
+          "name": "RxJS compability",
+          "total": 2,
+          "failed": 0,
+          "ms": 184
+        },
+        {
+          "module": "live-query",
+          "name": "Isolation: Explicit rw transactions do not affect live queries before committed",
+          "total": 6,
+          "failed": 0,
+          "ms": 271
+        },
+        {
+          "module": "live-query",
+          "name": "Issue 1821: liveQuery containing primaryKeys should not emit when content on one element is changed",
+          "total": 5,
+          "failed": 0,
+          "ms": 406
+        },
+        {
+          "module": "live-query",
+          "name": "Issue 2067: useLiveQuery does not update when multiple items are deleted",
+          "total": 4,
+          "failed": 0,
+          "ms": 165
+        },
+        {
+          "module": "live-query",
+          "name": "Issue 2058 - related but with bulkAdd and constraint error on duplicate primary keys.",
+          "total": 5,
+          "failed": 0,
+          "ms": 481
+        },
+        {
+          "module": "live-query",
+          "name": "Issue 2058: Cache error after bulkPut failures",
+          "total": 3,
+          "failed": 0,
+          "ms": 286
+        },
+        {
+          "module": "live-query",
+          "name": "Issue 2309: useLiveQuery stops updating when mutating returned object in-place and putting it",
+          "total": 8,
+          "failed": 0,
+          "ms": 517
+        },
+        {
+          "module": "live-query",
+          "name": "Issue 2021: liveQuery must react on mutations of falsy but valid primary keys",
+          "total": 6,
+          "failed": 0,
+          "ms": 445
+        },
+        {
+          "module": "live-query",
+          "name": "Issue 2352: an aborted run that rejects late should not reach observer.error",
+          "total": 4,
+          "failed": 0,
+          "ms": 448
+        },
+        {
+          "module": "rangeset",
+          "name": "it should do match correctly",
+          "total": 5,
+          "failed": 0,
+          "ms": 2
+        },
+        {
+          "module": "rangeset",
+          "name": "it should balance itself",
+          "total": 3,
+          "failed": 0,
+          "ms": 63
+        },
+        {
+          "module": "rangeset",
+          "name": "it should be iterable",
+          "total": 2,
+          "failed": 0,
+          "ms": 1
+        },
+        {
+          "module": "rangeset",
+          "name": "it should be mergable",
+          "total": 3,
+          "failed": 0,
+          "ms": 1
+        },
+        {
+          "module": "rangeset",
+          "name": "stress",
+          "total": 5,
+          "failed": 0,
+          "ms": 10
+        },
+        {
+          "module": "rangeset",
+          "name": "issue1268",
+          "total": 1,
+          "failed": 0,
+          "ms": 1
+        },
+        {
+          "module": "IndexedDB 3.0 features",
+          "name": "reverse toArray() should work correctly",
+          "total": 6,
+          "failed": 0,
+          "ms": 394
+        },
+        {
+          "module": "IndexedDB 3.0 features",
+          "name": "reverse primaryKeys() should work correctly",
+          "total": 2,
+          "failed": 0,
+          "ms": 309
+        },
+        {
+          "module": "IndexedDB 3.0 features",
+          "name": "reverse toArray() with limit should work correctly",
+          "total": 4,
+          "failed": 0,
+          "ms": 226
+        },
+        {
+          "module": "IndexedDB 3.0 features",
+          "name": "reverse on index should work correctly",
+          "total": 4,
+          "failed": 0,
+          "ms": 325
+        },
+        {
+          "module": "maxConnections",
+          "name": "Should limit the number of connections",
+          "total": 6,
+          "failed": 0,
+          "ms": 247
+        },
+        {
+          "module": "maxConnections",
+          "name": "Open connections should be tracked",
+          "total": 4,
+          "failed": 0,
+          "ms": 226
+        },
+        {
+          "module": "updating hook chain",
+          "name": "chained updating hooks must receive the modifications",
+          "total": 4,
+          "failed": 0,
+          "ms": 90
+        }
+      ],
+      "failedAssertions": 0
+    }
+  }
+}

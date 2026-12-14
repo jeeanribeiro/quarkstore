@@ -53,21 +53,30 @@ for (const id of Object.keys(specs)) {
     }
   }
   // Measure the full public API using the same bundler settings as the RC4 report.
-  const result = await build({
-    stdin: {
-      contents: 'import * as lib from "' + pkg.name + '";export {lib}',
-      resolveDir: process.cwd(),
-    },
-    target: 'es2020',
-    bundle: true,
-    minify: true,
-    format: 'esm',
-    write: false,
-    legalComments: 'none',
-  })
-  const js = result.outputFiles[0].contents
-  const gzip = gzipSync(js, { level: 9 }).length
-  sizes[pkg.name] = { min: js.length, gzip }
+  async function measure(name) {
+    const result = await build({
+      stdin: {
+        contents: 'import * as lib from "' + name + '";export {lib}',
+        resolveDir: process.cwd(),
+      },
+      target: 'es2020',
+      bundle: true,
+      minify: true,
+      format: 'esm',
+      write: false,
+      legalComments: 'none',
+    })
+    const js = result.outputFiles[0].contents
+    const gzip = gzipSync(js, { level: 9 }).length
+    return { min: js.length, gzip }
+  }
+  const size = (sizes[pkg.name] = await measure(pkg.name))
+  const { gzip } = size
+  if (id === 'idb-keyval') {
+    const reference = (sizes[id] = await measure(id))
+    if (size.min >= reference.min || size.gzip >= reference.gzip)
+      throw Error('idb-keyval preview must beat the pinned original in both size measurements')
+  }
   if (limit && gzip > limit) throw Error(pkg.name + ' exceeds its size budget')
 }
 console.table(sizes)

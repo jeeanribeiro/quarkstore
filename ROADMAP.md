@@ -4,15 +4,15 @@ Five previews can be installed independently. See the [key-value report](SCOPED-
 
 | Package | Stage | Supported path | Evidence still needed before recommending a switch |
 | --- | --- | --- | --- |
-| `@quarkstore/core` | Local alpha | Typed string keys and the RC4 core format | Clean CI, real devices, recovery and representative app benchmarks |
-| `@quarkstore/idb-keyval` | Local alpha | All 13 named functions from the 6.3.0 main entry, native keys and custom stores | Resolve the bundle cost and variable Chromium timings in the Excalidraw tests. Check version changes and denied storage on real devices. |
+| `@quarkstore/core` | Local alpha | Typed string keys and the RC4 core format | Clean CI, recovery under real storage pressure and representative app benchmarks |
+| `@quarkstore/idb-keyval` | Local alpha | All 13 named functions from the 6.3.0 main entry, native keys and custom stores | Review the Excalidraw adapter size and variable timings. The full export surface now beats the original size. Check version changes and denied storage on real devices. |
 | `@quarkstore/localforage` | Local alpha | IndexedDB, localStorage, custom drivers, serializer, promises and callbacks | Check real profiles, device recovery and rollback. Audit apps for WebSQL and plugin dependencies before proposing any change. |
 | `@quarkstore/idb` | Local alpha | idb 8.0.4 main API with native handles, schema types and async cursors | [Validate more downstream profiles](#idb) |
 | `@quarkstore/dexie` | Local alpha | Modern fork of Dexie 4.4.7 with guarded primary-key reads | [Review extensions and performance](#dexie) |
 
 The package names are provisional until the npm owner and write permissions are confirmed. No package needs another scoped package at runtime. An application that uses both core and the localForage preview uses separate database connections. Measure both bundles together if both are imported.
 
-The [December 14 device checks](DATABASE-VERIFICATION.md#device-checks) passed on iPhone Safari 16.6.2 and Android Chrome 158 for idb and Dexie alpha.3. Each phone passed all ten checks. Repeat the earlier Safari abort scenario under backgrounding and storage pressure. Measure mobile performance separately.
+The [December 14 follow-up](SCOPED-FOLLOWUP.md) covers all five storage packages on iPhone Safari 16.6.2 and Android Chrome 158. Each phone passed all 25 checks. Repeat the earlier Safari abort scenario under backgrounding and storage pressure. Measure mobile performance separately.
 
 ## First release
 
@@ -36,7 +36,7 @@ Keep the original providers able to read data written through the migration pack
 
 The [RC2 codec lab](https://jeanribeiro.dev/quarkstore/lab) measured the full write and read cycle for a synthetic 10 MB catalog over five rounds after warm-up. Chromium medians were 80.6 ms with structured clone, 128.7 ms with UTF-8 JSON, 132.9 ms with LZ4 and 137.6 ms with Zstandard. In Firefox the same comparison took 292, 202, 279 and 420 ms. The LZ4 and Zstandard modules added 10,353 and 134,514 gzip bytes respectively. These measurements predate the scoped packages.
 
-For a follow-up, compare a worker using transferable buffers and a reusable Wasm instance with the same worker running plain JavaScript and the browser's compression streams. Measure time to first use, p50 and p95 for the entire operation, main-thread stalls, memory and bytes. Include incompressible data, cold starts and physical phones. Verify a round trip and reopening with the original app before proposing a change.
+The [optional codec](packages/wasm/README.md) now includes a reusable Rust instance and a worker. Use `npm run bench:wasm` for comparisons with structured clone, UTF-8 and browser gzip in a worker. Measure time to first use, p50 and p95 for the entire operation, main-thread stalls, memory and bytes. Include incompressible data, cold starts and physical phones. Verify a round trip and reopening with the original app before proposing a change.
 
 ## Downstream contributions after publication
 

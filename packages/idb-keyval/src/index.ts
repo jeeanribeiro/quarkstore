@@ -6,48 +6,30 @@ export type UseStore = <T>(
 
 export function promisifyRequest<T = undefined>(target: IDBRequest<T> | IDBTransaction): Promise<T> {
   return new Promise((resolve, reject) => {
-    // Preserve handlers already installed by the owner of a custom request.
-    if ('result' in target) {
-      target.addEventListener('success', () => resolve(target.result), { once: true })
-      target.addEventListener('error', () => reject(target.error), { once: true })
-    } else {
-      target.addEventListener('complete', () => resolve(undefined as T), { once: true })
-      target.addEventListener(
-        'abort',
-        () => reject(target.error ?? new DOMException('Aborted', 'AbortError')),
-        { once: true },
-      )
-    }
+    const request = 'result' in target
+    // Both event types have a single terminal success or failure.
+    target.addEventListener(request ? 'success' : 'complete', () => resolve((target as IDBRequest<T>).result), { once: true })
+    target.addEventListener(request ? 'error' : 'abort', () => reject(target.error ?? new DOMException('', 'AbortError')), { once: true })
   })
 }
 
-// Only the provider that owns a transaction may request an early commit.
-const owned = new WeakSet<UseStore>()
 export function createStore(dbName: string, storeName: string): UseStore {
   let connection: Promise<IDBDatabase> | undefined
-  function connect() {
-    const request = indexedDB.open(dbName)
-    request.onupgradeneeded = () => request.result.createObjectStore(storeName)
-    const opened = promisifyRequest(request)
-    const reset = () => {
-      if (connection === opened) connection = undefined
+  return async (mode, run) => {
+    if (!connection) {
+      const request = indexedDB.open(dbName)
+      request.onupgradeneeded = () => request.result.createObjectStore(storeName)
+      connection = promisifyRequest(request)
+      const reset = () => (connection = undefined)
+      connection.then((db) => {
+        db.onclose = db.onversionchange = () => {
+          reset()
+          db.close()
+        }
+      }, reset)
     }
-    opened.then((db) => {
-      db.onclose = reset
-      db.onversionchange = () => {
-        reset()
-        db.close()
-      }
-    }, reset)
-    return opened
+    return run((await connection).transaction(storeName, mode).objectStore(storeName))
   }
-
-  const use: UseStore = async (mode, run) => {
-    const db = await (connection ??= connect())
-    return run(db.transaction(storeName, mode).objectStore(storeName))
-  }
-  owned.add(use)
-  return use
 }
 
 // Creating this function is safe on the server. Only an operation opens IndexedDB.
@@ -61,33 +43,29 @@ export function getMany<T = any>(
   keys: readonly IDBValidKey[],
   use: UseStore = standard,
 ): Promise<(T | undefined)[]> {
-  return use('readonly', (store) => {
+  return use('readonly', async (store) => {
     // One completion listener for the batch. Duplicate keys still yield separate clones.
     const requests = keys.map((key) => store.get(key))
-    return promisifyRequest(store.transaction).then(() => requests.map((request) => request.result))
+    await promisifyRequest(store.transaction)
+    return requests.map((request) => request.result)
   })
 }
 
-type Write = (store: IDBObjectStore, fail: (reason: unknown) => void) => void
-function write(use: UseStore, submit: Write, deferred = false) {
-  return use('readwrite', (store) => {
+type Write = (store: IDBObjectStore, current: any) => void
+function write(use: UseStore, submit: Write, read?: (store: IDBObjectStore) => IDBRequest) {
+  return use('readwrite', async (store) => {
     const tx = store.transaction
-    // A synchronous clone/key error does not abort previously enqueued puts by itself.
-    let failure: { reason: unknown } | undefined
-    function fail(reason: unknown) {
-      failure = { reason }
-      tx.abort()
-    }
-    const completed = promisifyRequest(tx).catch((error) => {
-      throw failure ? failure.reason : error
-    })
+    // Only update awaits an IDB request. Never wait for a user promise in a transaction.
+    const current = read && (await promisifyRequest(read(store)))
     try {
-      submit(store, fail)
-      if (!deferred && owned.has(use)) tx.commit?.()
+      submit(store, current)
+      // Only the default provider is guaranteed to own this transaction.
+      if (use === standard) tx.commit?.()
     } catch (error) {
-      fail(error)
+      tx.abort()
+      throw error
     }
-    return completed
+    return promisifyRequest(tx)
   })
 }
 
@@ -109,21 +87,7 @@ export function update<T = any>(
   updater: (value: T | undefined) => T,
   use: UseStore = standard,
 ): Promise<void> {
-  return write(
-    use,
-    (store, fail) => {
-      const read = store.get(key)
-      read.onsuccess = () => {
-        try {
-          store.put(updater(read.result), key)
-          if (owned.has(use)) store.transaction.commit?.()
-        } catch (error) {
-          fail(error)
-        }
-      }
-    },
-    true,
-  )
+  return write(use, (store, value) => store.put(updater(value), key), (store) => store.get(key))
 }
 
 export function del(key: IDBValidKey, use: UseStore = standard): Promise<void> {
@@ -149,12 +113,10 @@ export function values<T = any>(use: UseStore = standard): Promise<T[]> {
 }
 
 export function entries<K extends IDBValidKey, V = any>(use: UseStore = standard): Promise<[K, V][]> {
-  return use('readonly', (store) => {
+  return use('readonly', async (store) => {
     const keys = store.getAllKeys()
-    const values = store.getAll()
-    return promisifyRequest(store.transaction).then(() => {
-      const data = values.result
-      return keys.result.map((key, i): [K, V] => [key as K, data[i]])
-    })
+    // IDB requests run in issue order. The keys are ready when getAll resolves.
+    const data = await promisifyRequest<V[]>(store.getAll())
+    return keys.result.map((key, i): [K, V] => [key as K, data[i]])
   })
 }

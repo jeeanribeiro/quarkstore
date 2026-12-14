@@ -25,6 +25,8 @@ For idb and Dexie, see the [compatibility and benchmark harness](bench/advanced/
 
 ## Benchmarks and gates
 
+On manual dispatch, select `scoped` for an additional Linux job that runs the full optional Wasm round trips and the JupyterLite, Excalidraw, tldraw, Workbox, LobeChat and Vue module comparisons in sequence. It does not change the scheduled run.
+
 The [benchmark workflow](https://github.com/jeeanribeiro/quarkstore/actions/workflows/benchmarks.yml) runs on Mondays and on manual dispatch. After building, use `npm run bench:primary` to reproduce its nine-method comparison. Save the three `primary-*.json` files alongside `primary-results.csv`. Check the distributions before interpreting a ratio. On slower Windows WebKit machines, use `npm run bench -- --primary webkit --compact-webkit` for 100 records. That profile only provides exploratory data.
 
 Use `npm run bench:archive` only to intentionally refresh the reviewed RC4 charts from the three local primary files. It verifies release, bundle hash, methods, sample counts and durations. A release gate can be invoked separately with `node scripts/report.mjs --primary --gate`. CI uploads raw samples separately so that noisy shared runners cannot automatically rewrite the website's reference results.

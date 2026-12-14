@@ -4,7 +4,7 @@ import { withBase } from 'vitepress'
 
 # Performance lab
 
-Compare three releases of the storage engine on identical synthetic data. The second section shows the compression and serialization experiments from RC2. No WebAssembly is included in the npm package.
+Compare three releases of the storage engine on identical synthetic data. The second section shows the compression and serialization experiments from RC2. The five storage packages have no WebAssembly dependency. The [optional codec](#optional-wasm-codec) has its own archive.
 
 <Experiments/>
 
@@ -35,3 +35,19 @@ The catalog uses reproducible product data. The binary case uses high-entropy ps
 Encoded sizes are logical byte lengths, including a four-byte size header for the Wasm formats. The browser does not expose the physical size of a single structured object. Wasm reports linear memory capacity after processing. The JS column is the median of the largest observed increase over each trial’s starting heap, sampled after each stage on Chromium. Garbage collection can obscure allocations. This is not peak process memory. A dash means unavailable or not applicable.
 
 Startup is one observation per module in a fresh browser context. It separates compilation, instantiation and the first small round trip. Local fixture delivery is recorded separately in the JSON and excluded from these timings. Timer resolution can produce zeroes. Repeat on target devices under representative load before adopting a codec.
+
+## Optional Wasm codec
+
+`@quarkstore/wasm` is an experimental Rust and LZ4 module for export files and separate caches. It accepts byte arrays and UTF-8 text up to 16 MiB. Reuse one instance across calls to avoid repeated initialization. A worker can transfer buffers off the main thread when the caller no longer needs them.
+
+```js
+import { createCodec } from '@quarkstore/wasm'
+
+const codec = await createCodec()
+const frame = codec.encodeText(JSON.stringify(settings))
+const restored = JSON.parse(codec.decodeText(frame))
+```
+
+The binary adds 11,652 bytes at gzip level 9 before the JS loader. It checks a 12-byte header and checksum on decode. Small or poorly compressible inputs can stay raw inside the frame. Keep this format separate from live application records. Replacing an indexed object with bytes would change the values visible to existing readers.
+
+Use `npm run wasm:verify` to build and test the archive with the Rust `wasm32-unknown-unknown` target installed. Then run `npm run bench:wasm` for full IndexedDB round trips on all three desktop engines. The comparisons above remain snapshots of the earlier RC2 lab.

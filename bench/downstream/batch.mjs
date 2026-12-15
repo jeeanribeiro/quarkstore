@@ -62,7 +62,7 @@ for (const [i, name] of providers.entries()) {
   scripts.push(code + ';window.' + name + '=Application;')
   sizes.push(gzipSync(code, { level: 9 }).length)
 }
-async function experiment() {
+async function experiment(rounds) {
   const ids = Array.from({ length: 48 }, (_, i) => 'file-' + i)
   const addedFiles = new Map(
     ids.map((id, i) => [
@@ -109,7 +109,7 @@ async function experiment() {
   for (const method of ['load', 'save']) {
     const variants = [0, 1, 2, 3]
     const samples = []
-    for (let j = -4; j < 40; j++) {
+    for (let j = -4; j < rounds; j++) {
       const row = []
       for (const k of order[(j + 4) % 4]) {
         const app = apps[variants[k]]
@@ -179,8 +179,11 @@ async function experiment() {
   }
   return { stats, partial, firstSave, threaded: Optimized.threaded }
 }
+const repeat = process.argv.includes('--repeat')
+const rounds = repeat ? 100 : 40
 const report = {
   revision,
+  rounds,
   worker: { gzip: workerBytes, sha256: digest(workerCode) },
   providers,
   sizes,
@@ -194,6 +197,7 @@ for (const channel of [
   'webkit',
   ...(process.argv.includes('--installed') ? ['chrome', 'msedge'] : []),
 ]) {
+  if (repeat && channel !== 'chromium') continue
   const browser = pw[channel] ? await pw[channel].launch() : await pw.chromium.launch({ channel })
   try {
     const page = await browser.newPage()
@@ -209,14 +213,17 @@ for (const channel of [
     )
     await page.goto('https://test.invalid/')
     for (const content of scripts) await page.addScriptTag({ content })
-    const { stats, partial, firstSave, threaded } = await page.evaluate(experiment)
+    const { stats, partial, firstSave, threaded } = await page.evaluate(experiment, rounds)
     if (errors.length) throw Error(errors.join(','))
     report.engines[channel] = { version: browser.version(), stats, partial, firstSave, threaded }
     console.log(
       channel,
       stats.map(({ method, p50, p95, wins }) => [method, p50, p95, wins]),
     )
-    writeFileSync('artifacts/excalidraw-batch.json', JSON.stringify(report, null, 2))
+    writeFileSync(
+      repeat ? 'artifacts/excalidraw-batch-chromium-repeat.json' : 'artifacts/excalidraw-batch.json',
+      JSON.stringify(report, null, 2),
+    )
   } finally {
     await browser.close()
   }

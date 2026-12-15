@@ -46,9 +46,11 @@ for (const [device, platform] of [
   assert(sample.client.includes(platform) && !sample.failed && completeAll(sample))
 }
 const measured = (file) => JSON.parse(readFileSync('site/public/dec15/' + file + '.json'))
-for (const suffix of ['linux', 'windows']) {
+for (const suffix of ['linux', 'windows', 'alpha6-linux']) {
   const { providers, engines } = measured('excalidraw-batch-' + suffix)
   assert.deepEqual(providers, ['Stock', 'Previous', 'Current', 'Optimized'])
+  if (suffix === 'alpha6-linux')
+    assert.equal(measured('excalidraw-batch-' + suffix).worker.sha256, compiled['keyval-batch-worker'])
   const expected = ['chromium', 'firefox', 'webkit']
   if (suffix === 'windows') expected.push('chrome', 'msedge')
   assert.deepEqual(Object.keys(engines).sort(), expected.sort())

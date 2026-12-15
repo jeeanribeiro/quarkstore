@@ -162,7 +162,17 @@ A synchronous message clone failure leaves the batch on the sending side, where 
 
 ## Excalidraw file batches
 
-The chart compares the original provider, the previous QuarkStore build, a direct import change and an explicit batch integration. Each run uses the same [Excalidraw file callbacks](https://github.com/excalidraw/excalidraw/blob/3eeb6026bc7f25884491fbadc1941aaffe0ed104/excalidraw-app/data/LocalData.ts) with 48 synthetic files. A load includes three passes and a barrier for metadata writes. The canvas, image decoding and sync are outside the measurement.
+The [alpha.6 Linux run](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/site/public/dec15/excalidraw-batch-alpha6-linux.json) recorded 40 trials per method. All three engines used the in-page writer. Each integration preserved 47 good files and the original value of the invalid file.
+
+| Save 48 files, median ms | Original | Direct | Explicit batch |
+| --- | ---: | ---: | ---: |
+| Chromium | 54.7 | 47.9 | 44.1 |
+| Firefox | 8 | 6 | 3 |
+| WebKit | 12 | 8 | 2 |
+
+The optimized application bundle weighs 2,498 gzip bytes versus 1,473 for direct replacement. The optional dedicated worker is another 1,079 bytes when requested. Timing varies by browser. The three-load Chromium median rose from 65.9 to 73 ms. The paired interval includes zero. The faster write results do not justify enabling all helpers by default.
+
+The historical alpha.5 chart compares the original provider, the previous QuarkStore build, a direct import change and an explicit batch integration. Each run uses the same [Excalidraw file callbacks](https://github.com/excalidraw/excalidraw/blob/3eeb6026bc7f25884491fbadc1941aaffe0ed104/excalidraw-app/data/LocalData.ts) with 48 synthetic files. A load includes three passes and a barrier for metadata writes. The canvas, image decoding and sync are outside the measurement.
 
 <FileComparison />
 

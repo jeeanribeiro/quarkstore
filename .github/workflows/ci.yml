@@ -58,6 +58,7 @@ jobs:
           npm run test:hooks
           npm run test:database-devices
           npm run test:phones
+          npm run test:partials
           node --test bench/advanced/device-server.test.mjs
           node bench/advanced/differential.mjs
           npm run test:databases -- dexie chromium --export-import
@@ -82,6 +83,7 @@ jobs:
           path: |
             artifacts/*.tgz
             artifacts/upstream-full.json
+            artifacts/keyval-partials.json
             artifacts/*-candidate.json
             artifacts/database-restore*.json
             artifacts/*-buffered*.json
@@ -146,6 +148,7 @@ jobs:
       - run: npm run wasm:build
       - run: npm run bench:platform
       - run: npm run bench:responsiveness
+      - run: npm run bench:batch -- --repeat
       - name: Check Chromium tldraw snapshots against both baselines
         run: |
           npm run bench:databases -- idb chromium --snapshot
@@ -157,6 +160,7 @@ jobs:
         with:
           name: qualification-diagnostics
           path: |
+            artifacts/excalidraw-batch-chromium-repeat.json
             artifacts/platform.json
             artifacts/responsiveness.json
             artifacts/idb-apps-chromium-snapshot*.json

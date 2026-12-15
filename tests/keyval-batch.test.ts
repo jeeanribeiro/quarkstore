@@ -151,3 +151,68 @@ test('factory-scoped caches isolate identical names, TTL and eviction', async ()
     c.close()
   }
 })
+
+test('batch recovery does not replay a quota failure or an unknown commit outcome', async () => {
+  const use = store()
+  await set('stable', 'old', use)
+  const issue = vi.spyOn(IDBObjectStore.prototype, 'put')
+  try {
+    issue.mockImplementationOnce(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    await expect(
+      setManySettled(
+        [
+          ['stable', 'new'],
+          ['two', 2],
+        ],
+        use,
+      ),
+    ).rejects.toMatchObject({ name: 'QuotaExceededError' })
+    expect(issue).toHaveBeenCalledTimes(1)
+    expect(await get('stable', use)).toBe('old')
+    issue.mockClear()
+    const commit = vi.spyOn(IDBTransaction.prototype, 'commit')
+    const failure = new Error('commit interrupted')
+    try {
+      commit.mockImplementationOnce(function (this: IDBTransaction) {
+        this.abort()
+        throw failure
+      })
+      await expect(
+        setManySettled(
+          [
+            ['stable', 1],
+            ['two', 2],
+          ],
+          use,
+        ),
+      ).rejects.toBe(failure)
+      expect(issue).toHaveBeenCalledTimes(2)
+      expect(await get('stable', use)).toBe('old')
+    } finally {
+      commit.mockRestore()
+    }
+  } finally {
+    issue.mockRestore()
+  }
+})
+
+test('a wrapped provider may reject synchronously without suppressing other records', async () => {
+  const use = store()
+  let calls = 0
+  const custom: UseStore = (mode, run) => {
+    if (++calls === 2) throw new Error('rejected by provider')
+    return use(mode, run)
+  }
+  const result = await setManySettled(
+    [
+      ['first', 1],
+      ['second', 2],
+      ['last', 3],
+    ],
+    custom,
+  )
+  expect(result.map((x) => x.status)).toEqual(['fulfilled', 'rejected', 'fulfilled'])
+  expect(await getManyDense(['first', 'second', 'last'], use)).toEqual([1, undefined, 3])
+})

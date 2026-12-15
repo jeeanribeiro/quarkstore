@@ -23,11 +23,14 @@ if (
     targets.length !== 1 ||
     targets[0] !== 'idb' ||
     engines.length !== 1 ||
-    engines[0] !== 'firefox')
+    !['firefox', 'chromium'].includes(engines[0]))
 )
-  throw Error('Use --snapshot only with idb firefox')
+  throw Error('Use --snapshot only with idb firefox or idb chromium')
 const legacy = args.includes('--legacy')
+const previous = args.includes('--previous')
 const control = args.includes('--control')
+if (previous && (!snapshotOnly || legacy || control))
+  throw Error('Use --previous with an idb snapshot comparison')
 const reversed = args.includes('--reversed')
 if ((control || reversed) && (!snapshotOnly || legacy || (control && reversed)))
   throw Error('Use --control or --reversed with idb firefox --snapshot only')
@@ -113,9 +116,27 @@ for (const id of targets) {
   const sizes = {},
     scripts = []
   const entry = pathFor(id, control)
-  const ref = legacy
-    ? fixtures + '/' + id + (id === 'idb' ? '/build/index.js' : '/dist/dexie.mjs')
-    : pathFor(id, true)
+  const baseline = 'a8901bd762ec730a7cc9adb0aed187b7bfbe9165'
+  const old = home + '/.cache/idb-previous.js'
+  if (previous) {
+    mkdirSync(home + '/.cache', { recursive: true })
+    const input = execFileSync('git', ['show', baseline + ':packages/idb/src/index.js'], {
+      encoding: 'utf8',
+    })
+    const prev = await build({
+      stdin: { contents: input },
+      bundle: true,
+      target: 'es2020',
+      format: 'esm',
+      write: false,
+    })
+    writeFileSync(old, prev.outputFiles[0].text)
+  }
+  const ref = previous
+    ? old
+    : legacy
+      ? fixtures + '/' + id + (id === 'idb' ? '/build/index.js' : '/dist/dexie.mjs')
+      : pathFor(id, true)
   for (const [i, path] of [ref, entry].entries()) {
     for (const [name, code] of Object.entries(app)) {
       const bundle = await make(code, { [id]: path }, 'Integration')
@@ -133,9 +154,10 @@ for (const id of targets) {
     created: new Date().toISOString(),
     platform: platform(),
     cpu: cpus()[0].model,
-    reference: JSON.parse(
-      readFileSync((legacy ? fixtures : 'node_modules') + '/' + id + '/package.json'),
-    ).version,
+    reference: previous
+      ? baseline
+      : JSON.parse(readFileSync((legacy ? fixtures : 'node_modules') + '/' + id + '/package.json'))
+          .version,
     ...(control
       ? { control: 'two bundles of the original', controlHash: sha(readFileSync(entry)) }
       : { candidate: sha(readFileSync(entry)) }),
@@ -197,6 +219,7 @@ for (const id of targets) {
         (quick ? '-quick' : '') +
         (engines.length === 3 ? '' : '-' + engines.join('-')) +
         (snapshotOnly ? '-snapshot' : repeat ? '-repeat' : '') +
+        (previous ? '-previous' : '') +
         (control ? '-control' : reversed ? '-reversed' : ''),
       report,
     )

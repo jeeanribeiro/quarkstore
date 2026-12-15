@@ -118,3 +118,18 @@ npm run bench:apps -- chromium --repeat
 ```
 
 The portable mode explicitly registers the Blob adapter on new databases. It is a separate on-disk representation. The 90-second add-on deadline and 200 ms live-query deadline remain unchanged. For the full live-query matrix, failures list missing, extra and changed query names. The application repeat uses 100 pairs. JupyterLite exercises settingsSave and settingsList. Excalidraw exercises filesSave, filesLoad and libraryRoundTrip. Run `node bench/advanced/verify.mjs --current` after generating the desktop reports and `--fresh` after the full application matrix.
+
+## December 15 qualification
+
+Run `npm run build` first. Run timing commands separately on an idle machine. Each command below has a separate report under `artifacts/`.
+
+- `npm run bench:batch` needs the historical Git object at a8901bd. Use a full clone. Add `-- --installed` for local Chrome and Edge. The four columns represent the upstream adapter, the previous implementation, direct replacement and the modified Excalidraw callbacks. Each provider appears in every position. The invalid record runs outside the timing window.
+- `npm run bench:platform` checks cache isolation when Storage Buckets are available. The secondary-index experiment limits records to a known count and value size, verifies both index and primary keys in each direction and compares against a key cursor. It does not enable speculative value reads for general Dexie queries. The prefix diagnostic records 30 mutations and distinguishes observer delivery from commit timing.
+- `npm run bench:variants` needs the locked Rust target and Binaryen dependency. All variants must round-trip the same inputs and reject corrupted checksums. Sizes include both the full namespace wrapper and partial imports.
+- `node bench/advanced/assess.mjs artifacts/excalidraw-batch.json artifacts/downstream.json` recomputes median and p95 values plus a paired 95% bootstrap interval for the difference in medians, in milliseconds. Every operation is assessed separately across browsers using an equal-weight geometric mean of median latency ratios. A zero median makes the ratio indeterminate. A new fast path needs at least 10% lower aggregate latency and at most 5% higher median latency on any browser. Functional failures block promotion regardless of speed. Explicit batching keeps its separate visibility contract.
+
+The five-package device fixture now runs 30 checks, including the native blob capability observation. The latest reports live in `site/public/dec15/` and retain the exact distribution hashes.
+
+After `npm run wasm:build`, run `npm run bench:responsiveness` to measure queued task delay while a codec runs, separately from storage timings. The recorded memory is Wasm linear memory. The task delay is a proxy for event-loop availability. It does not measure user interaction latency.
+
+Run `npm run bench:databases -- idb chromium --snapshot` for 100 tldraw snapshot pairs. Repeat with `--control` (two copies of idb), `--reversed` (reverse seeding order) and `--previous` (compare the preview at a8901bd with the current preview, requires full Git history).

@@ -82,10 +82,12 @@ for (const id of Object.keys(specs)) {
     }
   }
   // Measure the full public API using the same bundler settings as the RC4 report.
-  async function measure(name) {
+  async function measure(name, imports) {
     const result = await build({
       stdin: {
-        contents: 'import * as lib from "' + name + '";export {lib}',
+        contents: imports
+          ? 'export {' + imports + '} from "' + name + '"'
+          : 'import * as lib from "' + name + '";export {lib}',
         resolveDir: process.cwd(),
       },
       target: 'es2020',
@@ -102,6 +104,16 @@ for (const id of Object.keys(specs)) {
   const size = (sizes[pkg.name] = await measure(pkg.name))
   const { gzip } = size
   if (id === 'idb-keyval') {
+    // Check real tree-shaken imports against the previous preview. Compare
+    // against upstream separately so the partial-import deficit stays visible.
+    for (const [imports, ceiling] of [
+      ['get,set', 508],
+      ['get,set,getMany,setMany,createStore', 574],
+    ]) {
+      for (const name of [id, pkg.name]) sizes[name + ' ' + imports] = await measure(name, imports)
+      if (sizes[pkg.name + ' ' + imports].gzip > ceiling)
+        throw Error('Partial idb-keyval bundle exceeds ' + ceiling + ' gzip bytes for ' + imports)
+    }
     const reference = (sizes[id] = await measure(id))
     if (size.min >= reference.min || size.gzip >= reference.gzip)
       throw Error('idb-keyval preview must beat the pinned original in both size measurements')

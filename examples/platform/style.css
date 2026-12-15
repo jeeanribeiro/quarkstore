@@ -1,0 +1,114 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #080d16;
+  color: #eef5ff;
+  font: 16px/1.6 system-ui;
+}
+main {
+  width: min(1100px, 92%);
+  margin: 4vw auto;
+}
+nav {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  border-bottom: 1px solid #26374b;
+  padding: 16px 0;
+}
+a {
+  font-weight: 600;
+  color: #98acc5;
+  text-decoration: none;
+}
+a:hover,
+a[aria-current],
+strong {
+  color: #65f1cf;
+}
+h1 {
+  font-size: clamp(2rem, 5vw, 4.3rem);
+  letter-spacing: -0.055em;
+  margin: 36px 0 10px;
+  line-height: 1.1;
+}
+h2 {
+  font-size: 1.1rem;
+  letter-spacing: -0.02em;
+}
+p {
+  color: #b1c3da;
+}
+section,
+article {
+  border: 1px solid #29394f;
+  padding: 18px;
+  border-radius: 16px;
+  background: #101c2c;
+  margin: 16px 0;
+  min-width: 0;
+}
+article {
+  background: #0b1420;
+  overflow-wrap: anywhere;
+}
+form {
+  margin: 18px 0;
+}
+input,
+button,
+select {
+  font: inherit;
+  color: inherit;
+  border-radius: 8px;
+  border: 1px solid #304259;
+  background: #0d1521;
+  padding: 9px 13px;
+  margin: 4px;
+  max-width: calc(100% - 8px);
+}
+input[type='file'] {
+  width: 320px;
+}
+article input {
+  width: 100%;
+  border-color: transparent;
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+button {
+  cursor: pointer;
+  color: #6eead1;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+button:hover {
+  border-color: currentColor;
+}
+button:disabled {
+  opacity: 0.5;
+}
+.solid {
+  color: #041822;
+  background: #77f4cf;
+}
+pre {
+  white-space: pre-wrap;
+  color: #82dbfe;
+  overflow-wrap: anywhere;
+}
+#error {
+  color: #ff9d8d;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+  gap: 15px;
+}
+footer {
+  margin: 36px 0;
+  color: #8493a4;
+}

@@ -37,7 +37,10 @@ export function attachDevtools(
   function button(text: string, action: () => void) {
     const el = element('button', text, panel)
     el.type = 'button'
-    el.onclick = action
+    el.onclick = () => {
+      el.focus()
+      action()
+    }
     return el
   }
   const events: Entry[] = [],

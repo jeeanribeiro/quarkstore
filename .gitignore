@@ -22,6 +22,8 @@ lab/rust/target/
 lab/dist/
 artifacts/
 site/public/lab/
+site/public/studio/
+site/public/platform/
 
 # Package licenses are copied from the project root at build time.
 packages/core/LICENSE

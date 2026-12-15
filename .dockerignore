@@ -1,0 +1,6 @@
+**
+!packages/
+!packages/sync/
+!packages/sync/dist/
+!packages/sync/dist/server.js
+!packages/sync/dist/cli.js

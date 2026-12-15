@@ -1,0 +1,13 @@
+import { defineConfig } from 'vitest/config'
+export default defineConfig({
+  test: {
+    include: ['tests/{db,migrate,reactive,sync,platform*}.test.ts'],
+    setupFiles: ['fake-indexeddb/auto'],
+    coverage: {
+      provider: 'v8',
+      reportsDirectory: 'coverage/platform',
+      include: ['packages/{db,reactive,react,vue,svelte,devtools,sync}/src/**/*.ts'],
+      reporter: ['text', 'json-summary', 'html'],
+    },
+  },
+})

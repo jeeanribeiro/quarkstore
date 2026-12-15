@@ -14,7 +14,7 @@ Two local packages target projects that use IndexedDB transactions and versioned
 
 Independent esbuild measurements of the named export surface target ES2020 with minification and gzip level 9. An application's actual imports and current dependency version can change the outcome.
 
-See the [physical device checks](#physical-device-checks) for iPhone and Android results and downloadable reports.
+iPhone Safari and Android Chrome each passed [32/32 physical device checks](#physical-device-checks). Download the reports to inspect the tested modules and outcomes.
 
 ## Exporting and importing databases
 
@@ -137,6 +137,55 @@ The idb and Dexie previews passed 93 and 317 original tests per engine, respecti
 In Chromium the tldraw snapshot median increased from 10.3 to 12.0 ms in one job and from 13.2 to 14.2 ms in another. In the 100-pair follow-up, Chromium measured 29.8 vs 29.3 ms for the median snapshot and 81.3 vs 133.0 ms for p95. Reversing the initial seeding order changed the direction of the p95 difference. The first WebKit Vue sort comparison measured 2 vs 3 ms. The 100-pair repeat measured 3 vs 3 ms. See the [qualification report](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/QUALIFICATION.md) before migrating.
 
 ## Physical device checks
+
+On December 15, 2026, **both phones passed 32/32 checks** on build `703205d03e4fa1df`. The [five storage previews](./packages) used the same module hashes as the desktop checks in Chromium, Firefox and WebKit. The reports include each check, the browser version and the SHA-256 hashes.
+
+<div class="phone-results">
+  <article v-for="[id, phone, browser] in [['ios', 'iPhone', 'Safari 16.6.2'], ['android', 'Android', 'Chrome 158']]" :key="id">
+    <strong>{{ phone }} · {{ browser }}</strong>
+    <span>32/32 passed</span>
+    <a :href="withBase('/dec15/alpha6-' + id + '.json')" download>Download {{ phone }} report (JSON)</a>
+  </article>
+</div>
+
+The two new checks exercise **idb-keyval alpha.6**. The compact entry preserved the previous value after a failed batch. The dedicated worker rejected a duplicate unique index value with `ConstraintError` and kept both original records. Both phones also preserved native Blob and File data after reopening.
+
+::: details What did each phone test?
+| Package | Checks | Coverage |
+| --- | ---: | --- |
+| Core | 4 | Independent writes, rollback, concurrent updates and reopening |
+| localForage | 5 | Interoperability, callbacks, blobs, rollback and localStorage |
+| idb-keyval | 8 | Key types, atomic writes, updates, upgrades, reopening, per-file recovery, compact imports and the worker |
+| idb | 4 | Indexes, aborts, cursors and rollback |
+| Dexie | 11 | Connection limits, query cancellation, imports, blobs, key queries, aborts, React hooks, live queries and rollback |
+:::
+
+These checks used temporary data. They do not measure mobile speed or cover private browsing, background termination, storage pressure or the optional Wasm codec.
+
+<style scoped>
+.phone-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.phone-results article {
+  border: 1px solid var(--outline);
+  border-radius: 14px;
+  background: var(--panel);
+  padding: 18px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.phone-results span {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--accent);
+}
+</style>
+
+### Earlier alpha.5 checks
 
 With the alpha.5 key-value package on December 15, 2026, both phones passed **30/30 checks** on build `138ee06f3e329990`. The same tests passed on desktop Chromium, Firefox and WebKit. Each report includes the SHA-256 digests of the tested modules. Both phones preserved native Blob and File bytes and metadata after reopening. The ephemeral Windows WebKit profile failed that native probe. The portable format worked in all five environments.
 

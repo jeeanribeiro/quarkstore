@@ -42,6 +42,12 @@ for (const [device, platform] of [
   ['ios', 'iPhone'],
   ['android', 'Android'],
 ]) {
+  const phone = JSON.parse(readFileSync('site/public/dec15/alpha6-' + device + '.json'))
+  assert.equal(phone.buildId, '703205d03e4fa1df')
+  assert.deepEqual(phone.inputs, current.inputs)
+  assert.deepEqual(phone.checks, current.results.webkit.checks)
+  assert(phone.client.includes(platform) && !phone.failed && completeCurrent(phone))
+  assert.equal(phone.observed.nativeBlobs, 'true')
   const sample = JSON.parse(readFileSync('site/public/dec15/' + device + '.json'))
   assert.equal(sample.buildId, '138ee06f3e329990')
   assert.deepEqual(sample.inputs, alpha5.inputs)
@@ -186,7 +192,7 @@ for (const [device, platform, browser] of [
   assert(report.client.includes(platform) && report.client.includes(browser))
   assert(!report.failed && complete(report), 'Incomplete device report on ' + device)
 }
-console.log('Verified historical physical reports against their matching builds')
+console.log('Verified current and historical phone reports against their matching builds')
 
 let rows = 0
 for (const file of [

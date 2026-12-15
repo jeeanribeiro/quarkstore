@@ -5,7 +5,7 @@ import Applications from './.vitepress/theme/Applications.vue'
 
 # Choose a package
 
-The five storage packages are local previews. Core is at `1.0.0-alpha.3`, localForage and idb at `1.0.0-alpha.4`, idb-keyval at `1.0.0-alpha.6` and Dexie at `1.0.0-alpha.6`. Install one archive at a time in a test app. The [RC4 download](./guide) remains available separately.
+The five storage packages are local previews. Core is at `1.0.0-alpha.3`, localForage and idb at `1.0.0-alpha.4`, idb-keyval at `1.0.0-alpha.6` and Dexie at `1.0.0-alpha.6`. Both [iPhone Safari and Android Chrome](./databases#physical-device-checks) passed 32/32 checks across the five packages. Install one archive at a time in a test app. The [RC4 download](./guide) remains available separately.
 
 | Starting point | Preview | Default database and store | Keys |
 | --- | --- | --- | --- |
@@ -193,7 +193,7 @@ The alpha.5 batch implementation adds 487 gzip bytes to this integration over th
 
 The [December 15 report](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/QUALIFICATION.md) lists the size targets, regressions and test conditions. The December 15 charts use the alpha.5 key-value preview on Linux. The archive uses the earlier alpha.2 previews on Windows. Compare providers within each run. The [optional Wasm codec](./lab#optional-wasm-codec) is a separate experiment.
 
-The preview passed 878 checks across the pinned [localForage tests](https://github.com/localForage/localForage/tree/1.10.0/test) and [idb-keyval tests](https://github.com/jakearchibald/idb-keyval/blob/v6.3.0/test/index.ts) in Chromium, Firefox and WebKit. These counts cover the fixtures and drivers exercised on Windows. The [physical device checks](./databases#physical-device-checks) include 15 key-value cases on both phones. Desktop Safari still needs verification.
+The preview passed 878 checks across the pinned [localForage tests](https://github.com/localForage/localForage/tree/1.10.0/test) and [idb-keyval tests](https://github.com/jakearchibald/idb-keyval/blob/v6.3.0/test/index.ts) in Chromium, Firefox and WebKit. These counts cover the fixtures and drivers exercised on Windows. The [physical device checks](./databases#physical-device-checks) include 17 key-value checks per phone. Both phones passed all 32 checks, including the compact entry and the batch worker. Desktop Safari still needs verification.
 
 <Applications />
 

@@ -9,7 +9,7 @@ Small, typed key-value storage on IndexedDB. Zero runtime dependencies. MIT. Rel
 
 ## Scoped previews
 
-See the [December 15 qualification report](QUALIFICATION.md) for the five independent packages, file-level batch recovery, real-device tests and reproducible browser results. These builds remain in preview.
+On December 15, 2026, iPhone Safari 16.6.2 and Android Chrome 158 each passed **32/32 functional checks** across all five storage previews. [Inspect the results](QUALIFICATION.md#physical-device-checks) or download the [iPhone](site/public/dec15/alpha6-ios.json) and [Android](site/public/dec15/alpha6-android.json) reports. Mobile performance remains unmeasured.
 
 ## Install the candidate
 

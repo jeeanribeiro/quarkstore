@@ -12,7 +12,7 @@ Five previews can be installed independently. See the [key-value report](SCOPED-
 
 The package names are provisional until the npm owner and write permissions are confirmed. No package needs another scoped package at runtime. An application that uses both core and the localForage preview uses separate database connections. Measure both bundles together if both are imported.
 
-The [December 14 follow-up](SCOPED-FOLLOWUP.md) covers all five storage packages on iPhone Safari 16.6.2 and Android Chrome 158. Each phone passed all 25 checks. Repeat the earlier Safari abort scenario under backgrounding and storage pressure. Measure mobile performance separately.
+The [December 15 device results](QUALIFICATION.md#physical-device-checks) cover all five storage packages on iPhone Safari 16.6.2 and Android Chrome 158. Both phones passed 32/32 checks. Repeat the earlier Safari abort scenario under backgrounding and storage pressure. Measure mobile performance separately.
 
 ## First release
 

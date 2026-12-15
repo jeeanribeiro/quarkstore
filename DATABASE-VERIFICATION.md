@@ -60,7 +60,9 @@ The [seeded comparison](bench/evidence/2026-12-14/database-differential.json) pr
 
 ## Device checks
 
-**Five-package follow-up.** Both the [iPhone](site/public/scoped/all-device-ios.json) and [Android phone](site/public/scoped/all-device-android.json) passed all 25 checks on build `1bcf3ed6c8d056f2`. This includes the earlier ten checks, 14 key-value cases and a separate connection limit regression check. The Dexie package is now alpha.4. The [follow-up report](SCOPED-FOLLOWUP.md) covers this build. The remaining data in this document identifies the earlier alpha.3 database pair.
+**Latest five-package results.** Both phones passed [32/32 checks on December 15](QUALIFICATION.md#physical-device-checks), including compact imports and the batch worker.
+
+**Earlier five-package follow-up.** Both the [iPhone](site/public/scoped/all-device-ios.json) and [Android phone](site/public/scoped/all-device-android.json) passed all 25 checks on build `1bcf3ed6c8d056f2`. This includes the earlier ten checks, 14 key-value cases and a separate connection limit regression check. The Dexie package is now alpha.4. The [follow-up report](SCOPED-FOLLOWUP.md) covers this build. The remaining data in this document identifies the earlier alpha.3 database pair.
 
 ### Earlier database checks
 

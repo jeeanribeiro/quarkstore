@@ -82,6 +82,10 @@ async function copy() {
       <section class="feature more">
         <div class="eyebrow">02 / EXPLORE</div>
         <h2>Choose your starting point</h2>
+        <p>
+          Five package previews passed 32/32 checks on each phone.
+          <a :href="prefix + 'databases.html#physical-device-checks'">View iPhone and Android results →</a>
+        </p>
         <div class="paths">
           <a
             v-for="row in [

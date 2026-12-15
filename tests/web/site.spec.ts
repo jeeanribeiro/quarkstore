@@ -278,12 +278,29 @@ test('database previews show paired samples, versions and rollback evidence', as
 
 test('the physical device table links to both reports under the configured base', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 })
-  await page.goto('./databases.html#physical-device-checks')
+  await page.goto('./')
+  await page.getByRole('link', { name: 'View iPhone and Android results' }).click()
+  await expect(page).toHaveURL(/databases\.html#physical-device-checks$/)
   await expect(page.locator('#physical-device-checks')).toBeVisible()
   for (const [device, label, browser] of [
     ['ios', 'iPhone', 'Safari 16.6.2'],
     ['android', 'Android', 'Chrome 158'],
   ]) {
+    const card = page.locator('.phone-results article').filter({ hasText: browser })
+    await expect(card).toContainText('32/32 passed')
+    const file = new URL('./dec15/alpha6-' + device + '.json', page.url())
+    const reportLink = card.getByRole('link', { name: 'Download ' + label + ' report (JSON)' })
+    await expect(reportLink).toHaveAttribute('href', file.pathname)
+    const phone = await (await page.request.get(file.href)).json()
+    expect(phone.client).toContain(label)
+    expect(phone.buildId).toBe('703205d03e4fa1df')
+    expect(phone.checks).toHaveLength(32)
+    expect(phone.checks).toEqual(expect.arrayContaining(['kv-compact', 'kv-worker']))
+    expect(phone.observed).toMatchObject({
+      compact: 'pass',
+      worker: 'ConstraintError',
+      nativeBlobs: 'true',
+    })
     const current = page.getByRole('link', { name: 'Alpha.5 ' + label + ' report' })
     const url = new URL('./dec15/' + device + '.json', page.url())
     await expect(current).toHaveAttribute('href', url.pathname)

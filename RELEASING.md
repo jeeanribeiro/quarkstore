@@ -47,7 +47,7 @@ Run the [database checks](bench/advanced/README.md) for the idb and Dexie previe
 
 For the five scoped previews, verify the registry session with `npm whoami --registry=https://registry.npmjs.org/` and confirm the account can create public packages under [the organization scope](https://docs.npmjs.com/creating-and-publishing-an-organization-scoped-package/). Use [two-factor authentication](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages/) for an interactive release. Check each exact name and version again immediately before publishing. A public registry 404 gives no information about your write permissions.
 
-The current candidates are `@quarkstore/core` at `1.0.0-alpha.2`, `@quarkstore/localforage` and `@quarkstore/idb` at `1.0.0-alpha.3`, `@quarkstore/idb-keyval` at `1.0.0-alpha.4` and `@quarkstore/dexie` at `1.0.0-alpha.5`. Run `node bench/advanced/verify.mjs` after building the previews. Check current builds and historical [physical device reports](DATABASE-VERIFICATION.md#device-checks) against their respective hashes.
+The five storage previews use the following versions. Core is at `1.0.0-alpha.3`, localForage and idb are at `1.0.0-alpha.4`, and idb-keyval and Dexie are at `1.0.0-alpha.6`. Run `node bench/advanced/verify.mjs --current` after building. It compares the [32-check phone reports](QUALIFICATION.md#physical-device-checks) with their matching desktop and module hashes. For a new build, record separate results and retain the previous reports as historical evidence.
 
 Confirm each intended package has public access and the correct candidate tag. Review the individual tarball and checksum before any publication. Avoid publishing the workspace as a group.
 

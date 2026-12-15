@@ -8,7 +8,24 @@ Keep the scoped packages in preview. The file batching helper is useful for appl
 
 Both workflows completed successfully. Some performance targets remain open. The project does not claim complete equivalence with every version, driver or plugin.
 
+## Physical device checks
+
+On December 15, 2026, both phones ran build `703205d03e4fa1df`. The tested previews were core alpha.3, localForage and idb alpha.4, and idb-keyval and Dexie alpha.6. The [desktop report](bench/evidence/2026-12-15/alpha6-desktop.json) lists the same 11 module and worker hashes. See the [implementation](https://github.com/jeeanribeiro/quarkstore/commit/ba9765bbd4d2ae8d513914259a2bcc7812c23f87) and [CI results](https://github.com/jeeanribeiro/quarkstore/actions/runs/49474156787).
+
+| Physical phone | Browser | Received (UTC) | Checks passed | Raw report |
+| --- | --- | --- | ---: | --- |
+| iPhone | Safari 16.6.2 | 06:45:12 | 32/32 | [iPhone JSON](site/public/dec15/alpha6-ios.json) |
+| Android | Chrome 158 | 06:48:02 | 32/32 | [Android JSON](site/public/dec15/alpha6-android.json) |
+
+Each phone ran the same [32 checks](bench/advanced/all-phone.js). Both preserved the original records after a worker hit a unique index conflict, returned `ConstraintError` and rolled back an invalid compact batch. Both passed the native Blob and File probe, Unicode import, live-query cancellation and React hook checks. The optional Wasm codec, background termination, private browsing, storage pressure and mobile timings were outside this run.
+
+Run `node bench/advanced/verify.mjs --current` after building to check the reports against the matching JavaScript and desktop fixtures. Follow the [device instructions](bench/advanced/README.md#key-value-alpha6) to repeat the tests on a private network.
+
+The [alpha.6 Linux](site/public/dec15/excalidraw-batch-indexed-linux.json) and [Windows](site/public/dec15/excalidraw-batch-indexed-windows.json) file benchmarks are separate desktop measurements. In Windows WebKit, saving 48 files took 46 ms with direct imports and 16 ms with the optional worker. The worker won all 40 pairs. See [measurement details](site/packages.md#excalidraw-file-batches).
+
 ## Real applications
+
+The following benchmark tables describe the earlier December 15 build linked at the top of this report.
 
 The following are Linux runner medians in milliseconds. Compare the columns within a row. The Excalidraw fixture runs the pinned file callbacks with synthetic files. It excludes canvas rendering, network sync and image decoding.
 
@@ -74,7 +91,7 @@ In the [task dispatch experiment](site/public/dec15/responsiveness.json), moving
 - The pinned localForage and idb-keyval fixtures passed 878 checks. The idb and Dexie suites passed 279 and 951 tests respectively across Chromium, Firefox and WebKit.
 - The original 200 ms reactive matrix passed in all 18 preview sessions on Linux, covering isolated and concurrent Firefox and WebKit. Both implementations were exercised. This is a measured deadline under those test conditions.
 - The buffered extension passed 8/8 per engine in temporary on-disk profiles, 8/8 in a WebKit worker and 8/8 in ephemeral WebKit with explicit portable data. The 20,021,118-byte import restored keys and Unicode data and rolled back late conflicts in both directions.
-- [iPhone Safari](site/public/dec15/ios.json) and [Android Chrome](site/public/dec15/android.json) both passed 30/30 for build `138ee06f3e329990`. Both observed native Blob and File persistence. The ephemeral WebKit profile on Windows failed the native capability probe. Portable blobs require matching readers.
+- In the earlier idb-keyval alpha.5 run, [iPhone Safari](site/public/dec15/ios.json) and [Android Chrome](site/public/dec15/android.json) both passed 30/30 for build `138ee06f3e329990`. Both observed native Blob and File persistence. The ephemeral WebKit profile on Windows failed the native capability probe. Portable blobs require matching readers.
 - Four million randomized operations ran across fake-indexeddb, Chrome and Firefox. The resilience and 27-scenario full storage matrix jobs completed. The primary 15-round benchmark passed the existing gate on all three engines. QuarkStore's explicit auto-batching mode used shared rollback for that comparison.
 
 ## Performance decisions

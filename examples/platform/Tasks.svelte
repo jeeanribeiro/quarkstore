@@ -6,7 +6,7 @@
  import {readable} from 'svelte/store'
  const db=workspace('tasks')
  const local=window.demoToken
- let connected=$state(true),title=$state(''),conflicts=$state([]),error=$state('')
+ let connected=$state(true),title=$state(''),conflicts=$state.raw([]),error=$state('')
  const sync=local?createSync(db,{endpoint:'./api',workspace:'demo',token:()=>local,tables:['tasks'],fetch:(...args)=>connected?fetch(...args):Promise.reject(Error('Disconnected'))}):null
  const rows=createQuery(db.tasks.orderBy('id').limit(100))
  const add=createMutation(title=>db.tasks.put(task(title)))

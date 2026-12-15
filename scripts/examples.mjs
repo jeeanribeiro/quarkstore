@@ -77,7 +77,10 @@ for (const [name, title] of Object.entries(apps)) {
 if (process.argv.includes('--serve')) {
   mkdirSync('artifacts', { recursive: true })
   const demo = demoCredentials(),
-    service = createSyncServer({ file: 'artifacts/example.sqlite', authorize: demo.authorize })
+    service = createSyncServer({
+      file: process.env.QUARKSTORE_DEMO_DB || 'artifacts/example.sqlite',
+      authorize: demo.authorize,
+    })
   createServer((req, res) => {
     if (req.headers.host !== '127.0.0.1:4391') {
       res.writeHead(403)

@@ -22,12 +22,17 @@ if (process.argv.includes('--docker')) {
         'curl',
         '--retry',
         '8',
-        '--retry-connrefused',
+        '--retry-all-errors',
+        '--max-time',
+        '5',
         '--retry-delay',
         '1',
         '-f',
         'http://127.0.0.1:8787/health',
       )
+    } catch (error) {
+      run('docker', 'logs', 'quark-sync')
+      throw error
     } finally {
       run('docker', 'stop', 'quark-sync')
     }

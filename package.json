@@ -38,7 +38,7 @@
     "test:resilience": "node lab/resilience.mjs",
     "test:device": "node lab/device.mjs",
     "lab": "npm run build && npm run lab:build && npm run lab:codecs && npm run lab:engine && npm run lab:fresh && npm run lab:probes && npm run lab:report",
-    "verify": "node scripts/verify-platform.mjs && npm run check && npm run build && npm run coverage && npm run test:pack && npm run docs:build && npm run test:web && node scripts/verify-platform.mjs --docker",
+    "verify": "node scripts/verify-platform.mjs && npm run check && npm run build && npm run coverage && npm run test:pack && npm run docs:build && npm run test:web && npm run test:sync-app && node scripts/verify-platform.mjs --docker",
     "test:upstream": "node scripts/upstream.mjs",
     "bench:assess": "node bench/advanced/assess.mjs",
     "bench:responsiveness": "node bench/advanced/responsiveness.mjs",
@@ -57,6 +57,8 @@
     "examples": "node scripts/examples.mjs --serve",
     "test:db-phones": "node bench/db/phones.mjs",
     "bench:db": "node bench/db/run.mjs",
+    "test:sync-app": "node scripts/test-example-sync.mjs",
+    "bench:sync": "node bench/db/sync.mjs",
     "bench:db-report": "node bench/db/report.mjs",
     "size:db": "node scripts/platform-size.mjs"
   },

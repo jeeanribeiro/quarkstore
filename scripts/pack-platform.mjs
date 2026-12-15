@@ -37,8 +37,10 @@ try {
       ...archives,
       'fake-indexeddb',
       '@types/node@22',
-      'react@19',
-      '@types/react@19',
+      'react@18',
+      'react-dom@18',
+      '@types/react@18',
+      'jsdom@26',
       'svelte@5',
       'vue@3',
     ],
@@ -74,6 +76,36 @@ try {
     { cwd, stdio: 'inherit' },
   )
   execFileSync(process.execPath, ['smoke.js'], { cwd, stdio: 'inherit' })
+  writeFileSync(
+    join(cwd, 'hydrate.js'),
+    `
+    import 'fake-indexeddb/auto'
+    import { JSDOM } from 'jsdom'
+    import { createElement, StrictMode } from 'react'
+    import { renderToString } from 'react-dom/server'
+    import { database, table } from '@quarkstore/db'
+    import { useQuery } from '@quarkstore/react'
+    import assert from 'node:assert/strict'
+    const db=database('react18',{version:1,tables:{tasks:table().primaryKey('id')}})
+    const App=()=>{const result=useQuery(db.tasks.limit(5));return createElement('p',null,result.loading?'Waiting':result.data.length)}
+    const tree=createElement(StrictMode,null,createElement(App))
+    const dom=new JSDOM('<main>'+renderToString(tree)+'</main>')
+    globalThis.window=dom.window
+    globalThis.document=dom.window.document
+    const container=document.querySelector('main')
+    assert.equal(container.textContent,'Waiting')
+    await db.tasks.put({id:1})
+    const {hydrateRoot}=await import('react-dom/client')
+    const root=hydrateRoot(container,tree)
+    for(let i=0;i<100&&container.textContent==='Waiting';i++)await new Promise(resolve=>setTimeout(resolve,20))
+    assert.equal(container.textContent,'1')
+    root.unmount()
+    db.close()
+    dom.window.close()
+    console.log('React 18 SSR, hydration and unmount passed')
+  `,
+  )
+  execFileSync(process.execPath, ['hydrate.js'], { cwd, stdio: 'inherit', timeout: 30000 })
 } finally {
   rmSync(cwd, { recursive: true, force: true })
 }

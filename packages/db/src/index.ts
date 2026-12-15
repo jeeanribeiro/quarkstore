@@ -346,8 +346,15 @@ export class Database<S extends Spec = any> {
     const commands: Command[] = [],
       scope: Scope = Object.create(null)
     try {
-      for (const name of names) scope[name] = new Store(this, name, commands)
+      for (const name of names) {
+        const store = new Store(this, name, commands)
+        const methods = ['put', 'add', 'delete', 'clear', 'update', 'bulkPut', 'bulkDelete'] as const
+        scope[name] = Object.fromEntries(
+          methods.map((k) => [k, store[k].bind(store)]),
+        ) as unknown as Scope[string]
+      }
       synchronous(callback(scope as any))
+      Object.freeze(commands)
     } catch (e) {
       return Promise.reject(e)
     }
@@ -412,9 +419,8 @@ function plan(def: Definition, s: Settings) {
     const next = path[keys.length],
       hasRange = !!range && next === range.field
     const ordered = !order || order === next || Object.hasOwn(equal, order)
-    // An unused trailing component can be absent from an otherwise matching record.
-    if (path.length > 1 && path.length > keys.length + Number(hasRange || (order === next && !!order)))
-      continue
+    // A compound prefix is a contiguous interval of compound keys.
+    // Only fully populated records participate in compound indexes.
     if (!keys.length && !hasRange && !order && path[0] !== def.key) continue
     if (!keys.length && !hasRange && !order && (filters.length || range)) continue
     if (!keys.length && !hasRange && order && order !== next) continue
@@ -451,6 +457,16 @@ function bounds(p: Plan) {
   const { prefix, low, high, openLow, openHigh } = p.interval
   if (p.fields.length === prefix.length)
     return IDBKeyRange.only(prefix.length === 1 ? prefix[0] : prefix)
+  if (p.fields.length > prefix.length + 1) {
+    const start = low === undefined ? prefix : [...prefix, openLow ? after(low) : low]
+    const end =
+      high === undefined
+        ? prefix.length
+          ? [...prefix.slice(0, -1), after(prefix.at(-1)!)]
+          : undefined
+        : [...prefix, openHigh ? high : after(high)]
+    return end ? IDBKeyRange.bound(start, end, false, true) : IDBKeyRange.lowerBound(start)
+  }
   if (!prefix.length)
     return low === undefined
       ? high === undefined

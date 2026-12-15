@@ -6,7 +6,7 @@ Use a separate export file or a dedicated cache store. Encoding changes the valu
 
 ## Browser
 
-Install the local archive with `npm install ./quarkstore-wasm-0.1.0-alpha.2.tgz`. Serve `index.js`, `worker.js` and `dist/codec.wasm` with their relative layout intact or configure your bundler to emit the worker and Wasm assets. Serve the binary with `application/wasm`. A module worker requires an origin that permits it.
+Install the local archive with `npm install ./quarkstore-wasm-0.1.0-alpha.3.tgz`. Serve `index.js`, `worker.js` and `dist/codec.wasm` with their relative layout intact or configure your bundler to emit the worker and Wasm assets. Serve the binary with `application/wasm`. A module worker requires an origin that permits it.
 
 ```js
 import { createCodec, createWorkerCodec } from '@quarkstore/wasm'
@@ -37,3 +37,19 @@ The maximum unencoded input size is 16 MiB. A 12-byte header stores the two ASCI
 Measure the complete workload before enabling this package. Compression costs CPU, moves bytes between memories and can increase latency. The main storage API continues to use IndexedDB structured cloning.
 
 Default loads share the compiled module, with isolated memory per codec. With the WebAssembly MIME type, the browser can compile while downloading. Use `npm run wasm:build -- --variants` for scalar, SIMD and Binaryen comparisons. Only the portable scalar artifact ships.
+
+## Multi-block exports
+
+```js
+import { createWorkerCodec } from '@quarkstore/wasm'
+import { createFramedCodec } from '@quarkstore/wasm/frames'
+const worker = createWorkerCodec()
+const codec = createFramedCodec(worker, { blockSize: 1024 * 1024, maxOutput: 64 * 1024 * 1024 })
+try {
+  for await (const block of codec.compress(inputChunks)) await saveBlock(block)
+} finally {
+  worker.close()
+}
+```
+
+Feed complete blocks to `decompress(blocks)` in order. The QSF1 container records sequence numbers and a final marker. Each embedded QS1 frame identifies raw or LZ4 data and checks the decoded length and checksum. The codec also accepts legacy single frames through decode. Use the encode and decode methods as a byte codec for DB backup, restore or Sync attachments. Keep indexed values uncompressed. The size budget applies to the complete stream. Choose a limit appropriate to the device. The optional worker should be reused for the whole job.

@@ -149,6 +149,7 @@ jobs:
       - run: npm run bench:platform
       - run: npm run bench:responsiveness
       - run: npm run bench:batch -- --repeat
+      - run: npm run bench:vue -- firefox --legacy --repeat
       - name: Check Chromium tldraw snapshots against both baselines
         run: |
           npm run bench:databases -- idb chromium --snapshot
@@ -161,6 +162,7 @@ jobs:
           name: qualification-diagnostics
           path: |
             artifacts/excalidraw-batch-chromium-repeat.json
+            artifacts/vue-todo-legacy-firefox-repeat.json
             artifacts/platform.json
             artifacts/responsiveness.json
             artifacts/idb-apps-chromium-snapshot*.json

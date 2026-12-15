@@ -118,7 +118,7 @@ console.log(await get('draft', notes), await getMany(['b', 'a'], notes))
 
 The compact entry follows the original event-property and implicit commit model. Like the original, a synchronous exception from indexedDB.open can escape immediately. A custom provider should leave the request and transaction event properties available. Use the main entry for early commits, shared listeners, explicit AbortError normalization and the other eight operations. Give both entries the same provider if calls must share one connection. The batch helper treats compact providers as external.
 
-With esbuild targeting ES2020 and gzip level 9, get and set together use 334 bytes compared with 352 upstream. The five functions together use 419 instead of 429. The same two selections from the main entry use 509 and 575 bytes. All 31 nonempty compact selections were smaller after minification. With gzip, 18 were smaller, two tied and 11 grew by one to four bytes. Other bundlers and compressors can change these results.
+With esbuild targeting ES2020 and gzip level 9, get and set together use 334 bytes compared with 352 upstream. The five functions together use 419 instead of 429. The same two selections from the main entry use 509 and 575 bytes. All 31 nonempty compact selections were smaller after minification. With gzip, 18 were smaller, three tied and 10 grew by one to four bytes. Other bundlers and compressors can change these results.
 
 ### Optional file batches
 
@@ -162,15 +162,22 @@ A synchronous message clone failure leaves the batch on the sending side, where 
 
 ## Excalidraw file batches
 
-The [initial alpha.6 Linux run](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/site/public/dec15/excalidraw-batch-alpha6-linux.json) recorded 40 trials per method before the indexed-store commit guard was added to the main entry. All three engines used the in-page writer. Each integration preserved 47 good files and the original value of the invalid file.
+The [Linux run](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/site/public/dec15/excalidraw-batch-indexed-linux.json) and [Windows run](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/site/public/dec15/excalidraw-batch-indexed-windows.json) used the same alpha.6 application bundles. Each median covers 40 trials. Each provider saved 47 valid files and preserved the old value of the invalid file. The inputs were synthetic.
 
 | Save 48 files, median ms | Original | Direct | Explicit batch |
 | --- | ---: | ---: | ---: |
-| Chromium | 54.7 | 47.9 | 44.1 |
-| Firefox | 8 | 6 | 3 |
-| WebKit | 12 | 8 | 2 |
+| Linux Chromium | 79.5 | 73.1 | 67.9 |
+| Linux Firefox | 14 | 11 | 4 |
+| Linux WebKit | 20 | 14 | 4 |
+| Windows Chromium | 167 | 133.9 | 120.1 |
+| Windows Firefox | 22 | 17 | 7 |
+| Windows WebKit | 746 | 46 | 16 |
+| Windows Chrome | 7.5 | 4.9 | 2.5 |
+| Windows Edge | 15.9 | 11.1 | 5.1 |
 
-The optimized application bundle weighs 2,498 gzip bytes versus 1,473 for direct replacement. The optional dedicated worker is another 1,079 bytes when requested. Timing varies by browser. The three-load Chromium median rose from 65.9 to 73 ms. The paired interval includes zero. The faster write results do not justify enabling all helpers by default.
+Only Windows WebKit used the dedicated worker. Its first batch took 34 ms. With a warm connection the batch won all 40 paired trials and reduced p95 from 49 to 30 ms. Loading three times, including metadata writes, fell from 2,267 to 156 ms. Desktop WebKit does not establish Safari performance on a phone.
+
+The optimized application bundle weighs 2,504 gzip bytes versus 1,485 for direct replacement. The optional worker adds 1,085 bytes when requested. For writes only, use the batch writer and keep the original getMany read path. In Linux Chromium the three-load median rose from 94.8 to 103.1 ms. A [100-pair repeat](https://github.com/jeeanribeiro/quarkstore/actions/runs/49471484240) measured 117.9 and 123.7 ms respectively. Neither sample establishes a 5% upper bound on the slowdown.
 
 The historical alpha.5 chart compares the original provider, the previous QuarkStore build, a direct import change and an explicit batch integration. Each run uses the same [Excalidraw file callbacks](https://github.com/excalidraw/excalidraw/blob/3eeb6026bc7f25884491fbadc1941aaffe0ed104/excalidraw-app/data/LocalData.ts) with 48 synthetic files. A load includes three passes and a barrier for metadata writes. The canvas, image decoding and sync are outside the measurement.
 

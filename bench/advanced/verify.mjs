@@ -48,13 +48,23 @@ for (const [device, platform] of [
   assert(sample.client.includes(platform) && !sample.failed && completeAll(sample))
 }
 const measured = (file) => JSON.parse(readFileSync('site/public/dec15/' + file + '.json'))
-for (const suffix of ['linux', 'windows', 'alpha6-linux']) {
+for (const suffix of ['linux', 'windows', 'alpha6-linux', 'indexed-linux', 'indexed-windows']) {
   const { providers, engines } = measured('excalidraw-batch-' + suffix)
   assert.deepEqual(providers, ['Stock', 'Previous', 'Current', 'Optimized'])
   if (suffix === 'alpha6-linux')
-    assert.equal(measured('excalidraw-batch-' + suffix).worker.sha256, initial.inputs['keyval-batch-worker'])
+    assert.equal(
+      measured('excalidraw-batch-' + suffix).worker.sha256,
+      initial.inputs['keyval-batch-worker'],
+    )
   const expected = ['chromium', 'firefox', 'webkit']
-  if (suffix === 'windows') expected.push('chrome', 'msedge')
+  if (suffix.startsWith('indexed-')) {
+    const report = measured('excalidraw-batch-' + suffix)
+    assert.equal(report.worker.sha256, compiled['keyval-batch-worker'])
+    assert.deepEqual(report.sources, measured('excalidraw-batch-indexed-linux').sources)
+    for (const [engine, values] of Object.entries(engines))
+      assert.equal(values.threaded, suffix === 'indexed-windows' && engine === 'webkit')
+  }
+  if (suffix.endsWith('windows')) expected.push('chrome', 'msedge')
   assert.deepEqual(Object.keys(engines).sort(), expected.sort())
   for (const { stats, partial } of Object.values(engines)) {
     assert.equal(partial.length, 4)

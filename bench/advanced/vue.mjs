@@ -45,8 +45,8 @@ const { build } = await import(pathToFileURL(root + '/node_modules/vite/dist/nod
 const legacy = args.includes('--legacy')
 const quick = args.includes('--quick')
 const repeat = args.includes('--repeat')
-if (repeat && (quick || args.includes('--legacy') || !['firefox', 'webkit'].includes(engines.join())))
-  throw Error('Use --repeat with the current Dexie baseline and either Firefox or WebKit')
+if (repeat && (quick || !['firefox', 'webkit'].includes(engines.join())))
+  throw Error('Use --repeat with either Firefox or WebKit')
 const entries = [
   legacy ? root + '/node_modules/dexie/dist/dexie.mjs' : pathFor('dexie', true),
   pathFor('dexie', false),

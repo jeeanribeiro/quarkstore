@@ -142,7 +142,10 @@ export function optimize(name, code) {
     // Keep a task boundary for optimistic updates and batch all synchronous
     // invalidations. Timer clamping can postpone a burst behind unrelated work.
     code = patch(code, '    setTimeout(() => {', '    const notify = () => {')
-    code = patch(code, '    }, 0);', `    };
+    code = patch(
+      code,
+      '    }, 0);',
+      `    };
     if (typeof MessageChannel === 'undefined') {
       setTimeout(notify, 0);
     } else {
@@ -153,7 +156,8 @@ export function optimize(name, code) {
         notify();
       };
       port2.postMessage(0);
-    }`)
+    }`,
+    )
   }
   if (name === 'live-query/live-query.ts') {
     // start() may synchronously unsubscribe. Register before executing the
@@ -173,11 +177,45 @@ export function optimize(name, code) {
       catch (error) { ret = Promise.reject(error); }
       Promise.resolve(ret).then(`,
     )
+    // Cache and storage listeners can both invalidate one subscription in the
+    // same turn. Invalidate immediately, coalesce only until the microtask,
+    // then start from the latest snapshot. A later commit gets its own run.
+    code = patch(
+      code,
+      'const doQuery = () => execInGlobalContext(_doQuery);',
+      `
+      let generation = 0, queued = false;
+      const doQuery = () => {
+        if (closed || queued) return;
+        queued = true;
+        ++generation;
+        queueMicrotask(() => {
+          queued = false;
+          if (!closed) execInGlobalContext(_doQuery);
+        });
+      };`,
+    )
+    code = patch(
+      code,
+      '      accumMuts = {};\n      const subscr:',
+      '      const run = generation;\n      accumMuts = {};\n      const subscr:',
+    )
+    code = code.replaceAll(
+      'if (closed || ctx.signal.aborted)',
+      'if (run !== generation || closed || ctx.signal.aborted)',
+    )
+    // A stale failure can also belong to a newly observed range where a
+    // mutation arrived before its first successful delivery.
+    code = patch(
+      code,
+      '          hasValue = false;',
+      '          if (obsSetsOverlap(subscr, accumMuts)) return doQuery(); hasValue = false;',
+    )
     // An abort handler can itself cancel a subscription. Do not run a dead query.
     code = patch(
       code,
       '      abortController = new AbortController();',
-      '      if (closed) return;\n      abortController = new AbortController();',
+      '      if (closed || run !== generation) return;\n      abortController = new AbortController();',
     )
     // A superseded or unsubscribed async run must never replace the last
     // published value. Check the signal AND the final observation set first.

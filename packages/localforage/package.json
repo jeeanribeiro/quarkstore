@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/localforage",
-  "version": "1.0.0-alpha.3",
+  "version": "1.0.0-alpha.4",
   "description": "Independent localForage-compatible storage with IndexedDB, localStorage and custom drivers.",
   "license": "MIT",
   "homepage": "https://jeanribeiro.dev/quarkstore/",

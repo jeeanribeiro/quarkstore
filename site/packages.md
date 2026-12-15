@@ -4,7 +4,7 @@ import Applications from './.vitepress/theme/Applications.vue'
 
 # Choose a package
 
-The five storage packages are local previews. Core is at `1.0.0-alpha.2`, localForage and idb at `1.0.0-alpha.3`, idb-keyval at `1.0.0-alpha.4` and Dexie at `1.0.0-alpha.5`. Install one archive at a time in a test app. The [RC4 download](./guide) remains available separately.
+The five storage packages are local previews. Core is at `1.0.0-alpha.3`, localForage and idb at `1.0.0-alpha.4`, idb-keyval at `1.0.0-alpha.5` and Dexie at `1.0.0-alpha.6`. Install one archive at a time in a test app. The [RC4 download](./guide) remains available separately.
 
 | Starting point | Preview | Default database and store | Keys |
 | --- | --- | --- | --- |
@@ -27,23 +27,23 @@ From the [source branch containing the previews](https://github.com/jeeanribeiro
 ::: code-group
 
 ```sh [Core]
-npm install ./quarkstore-core-1.0.0-alpha.2.tgz
+npm install ./quarkstore-core-1.0.0-alpha.3.tgz
 ```
 
 ```sh [localForage]
-npm install ./quarkstore-localforage-1.0.0-alpha.3.tgz
+npm install ./quarkstore-localforage-1.0.0-alpha.4.tgz
 ```
 
 ```sh [idb-keyval]
-npm install ./quarkstore-idb-keyval-1.0.0-alpha.4.tgz
+npm install ./quarkstore-idb-keyval-1.0.0-alpha.5.tgz
 ```
 
 ```sh [idb]
-npm install ./quarkstore-idb-1.0.0-alpha.3.tgz
+npm install ./quarkstore-idb-1.0.0-alpha.4.tgz
 ```
 
 ```sh [Dexie]
-npm install ./quarkstore-dexie-1.0.0-alpha.5.tgz
+npm install ./quarkstore-dexie-1.0.0-alpha.6.tgz
 ```
 
 :::
@@ -87,7 +87,7 @@ Concurrent `getItem` calls on the same instance can share a read transaction. Wr
 
 ## idb-keyval
 
-The full alpha.4 export surface measures 1,716 minified bytes and **811 gzip bytes** versus 2,085 and 813 for idb-keyval 6.3.0. Both go through the same ES2020 esbuild configuration and gzip level 9. This comparison includes all 13 functions. A production build that imports just a few functions may differ. The default store can request an early commit. Custom providers retain control over their transactions.
+The full alpha.5 export surface measures 1,712 minified bytes and **809 gzip bytes** versus 2,085 and 813 for idb-keyval 6.3.0. Both go through the same ES2020 esbuild configuration and gzip level 9. This comparison includes all 13 functions. A production build that imports just a few functions may differ. The default store can request an early commit. Custom providers retain control over their transactions.
 
 The scoped package implements the 13 named functions in the [idb-keyval 6.3.0 main entry point](https://github.com/jakearchibald/idb-keyval/tree/v6.3.0). Existing custom store providers can be passed as the final argument. Check the values on the original application origin.
 
@@ -100,6 +100,24 @@ console.log(await previous.getMany(keys), await preview.getMany(keys))
 ```
 
 `update` resolves to `undefined` after commit. A batch containing an invalid key or an uncloneable value rolls back as a unit. This preview uses modern IndexedDB with `getAll` and `getAllKeys`. It does not implement legacy distribution paths. The [RC4 core migration](./migration#idb-keyval) has different key and return types.
+
+
+### Optional file batches
+
+```js
+import { createStore } from '@quarkstore/idb-keyval'
+import { setManySettled, getManyDense } from '@quarkstore/idb-keyval/batch'
+
+const files = createStore('drawing', 'files')
+const entries = [['a', { revision: 1 }], ['b', { revision: 2 }]]
+const results = await setManySettled(entries, files)
+const failed = entries.filter((_, i) => results[i].status === 'rejected')
+const saved = await getManyDense(['b', 'a'], files)
+```
+
+Distinct string IDs can commit together on a store created by this package. A synchronous DataCloneError followed by a confirmed abort triggers independent writes. Recovery can interleave with other writers and read getters again. Pass stable values. A transaction-level failure rejects the call without replay. Other key types, duplicate IDs and external providers use independent writes from the start. Ordinary set and setMany retain their existing semantics.
+
+For at least 16 distinct string IDs, getManyDense probes keys in one transaction. It fetches a whole range only on an exact match. For sparse data or small reads, prefer getMany to avoid the probe.
 
 ## Application results
 

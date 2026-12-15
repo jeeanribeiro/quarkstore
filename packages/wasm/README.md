@@ -6,7 +6,7 @@ Use a separate export file or a dedicated cache store. Encoding changes the valu
 
 ## Browser
 
-Install the local archive with `npm install ./quarkstore-wasm-0.1.0-alpha.1.tgz`. Serve `index.js`, `worker.js` and `dist/codec.wasm` with their relative layout intact or configure your bundler to emit the worker and Wasm assets. Serve the binary with `application/wasm`. A module worker requires an origin that permits it.
+Install the local archive with `npm install ./quarkstore-wasm-0.1.0-alpha.2.tgz`. Serve `index.js`, `worker.js` and `dist/codec.wasm` with their relative layout intact or configure your bundler to emit the worker and Wasm assets. Serve the binary with `application/wasm`. A module worker requires an origin that permits it.
 
 ```js
 import { createCodec, createWorkerCodec } from '@quarkstore/wasm'
@@ -35,3 +35,5 @@ try {
 The maximum unencoded input size is 16 MiB. A 12-byte header stores the two ASCII bytes QS, version 1, encoding 0 (raw) or 1 (LZ4 block), uncompressed length and Adler-32 over the original bytes. Both integers are unsigned, little-endian and four bytes wide. Payloads under 512 bytes stay raw. At 64 KiB and above a three-window probe can skip unproductive compression. The encoder only keeps a compressed block when it saves space. A raw frame still adds its header. The decoder bounds output size and rejects invalid headers, lengths and checksums. The checksum detects accidental damage. Use trusted input and separate authentication for data from another source.
 
 Measure the complete workload before enabling this package. Compression costs CPU, moves bytes between memories and can increase latency. The main storage API continues to use IndexedDB structured cloning.
+
+Default loads share the compiled module, with isolated memory per codec. With the WebAssembly MIME type, the browser can compile while downloading. Use `npm run wasm:build -- --variants` for scalar, SIMD and Binaryen comparisons. Only the portable scalar artifact ships.

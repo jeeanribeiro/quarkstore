@@ -1,6 +1,6 @@
 # @quarkstore/core
 
-Local preview · 1.0.0-alpha.2 · MIT · No runtime dependencies
+Local preview · 1.0.0-alpha.3 · MIT · No runtime dependencies
 
 Typed storage for string keys. The defaults are `quarkstore` for the database and `kv` for the object store. Use the original names if you already store data in the QuarkStore RC4 core.
 
@@ -21,10 +21,10 @@ Each write gets its own transaction by default. Explicit `setMany` and `deleteMa
 
 ## Install from a local archive
 
-From the [QuarkStore repository](https://github.com/jeeanribeiro/quarkstore), run `npm ci`, `npm run build` and `npm run test:pack`. Copy `artifacts/quarkstore-core-1.0.0-alpha.2.tgz` and its SHA-256 file to your app. Check the digest before installing.
+From the [QuarkStore repository](https://github.com/jeeanribeiro/quarkstore), run `npm ci`, `npm run build` and `npm run test:pack`. Copy `artifacts/quarkstore-core-1.0.0-alpha.3.tgz` and its SHA-256 file to your app. Check the digest before installing.
 
 ```sh
-npm install ./quarkstore-core-1.0.0-alpha.2.tgz
+npm install ./quarkstore-core-1.0.0-alpha.3.tgz
 ```
 
 Use a modern browser or worker with IndexedDB. Imports are safe during server rendering. Only access the database on the client.

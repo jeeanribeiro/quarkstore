@@ -11,10 +11,10 @@ function windowedStream(blob) {
   let start = 0
   let bytes = new Uint8Array(0)
   function buffered(n) {
+    if (!Number.isSafeInteger(n) || n < 1) throw new RangeError('Invalid chunk size')
     return start + bytes.length >= Math.min(blob.size, pos + n)
   }
   function next(n) {
-    if (!Number.isSafeInteger(n) || n < 1) throw new RangeError('Invalid chunk size')
     const length = Math.max(n, Math.floor(262144 / n) * n)
     return blob.slice(pos, pos + Math.min(length, blob.size - pos))
   }
@@ -34,7 +34,10 @@ function windowedStream(blob) {
   const stream = {
     buffered,
     async pullAsync(n) {
-      if (!buffered(n)) fill(await readBlobAsync(next(n)))
+      if (!buffered(n)) {
+        const slice = next(n)
+        fill(await (slice.arrayBuffer ? slice.arrayBuffer() : readBlobAsync(slice)))
+      }
       return consume(n)
     },
     pullSync(n) {
@@ -98,7 +101,9 @@ export async function buildExtension(dest) {
     writeFileSync(dest + '/portable-blobs' + ext, portable.outputFiles[0].text)
     writeFileSync(
       dest + '/portable-blobs.d.' + (esm ? 'ts' : 'cts'),
-      "import Dexie from '" + self + "'\nexport declare function portableBlobs(db: Dexie): void\n",
+      "import Dexie from '" +
+        self +
+        "'\nexport declare function portableBlobs(db: Dexie): void\nexport declare function probeNativeBlobs(factory?: IDBFactory): Promise<boolean>\n",
     )
     const result = await build({
       stdin: { contents: js.replace("from 'dexie'", "from '" + self + "'") },

@@ -1,4 +1,5 @@
 import { build } from 'esbuild'
+import { minify } from 'terser'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
@@ -9,7 +10,7 @@ import { metadata } from './packages.mjs'
 const specs = {
   core: { source: 'quarkstore', entry: 'index', types: ['engine', 'store'], limit: 3000 },
   localforage: { source: 'localforage', entry: 'index', types: [], limit: 6000 },
-  'idb-keyval': { source: 'idb-keyval', entry: 'index', types: [] },
+  'idb-keyval': { source: 'idb-keyval', entry: 'index', types: ['store', 'batch'] },
 }
 
 for (const id of ['idb-keyval', 'localforage'])
@@ -29,15 +30,43 @@ for (const id of Object.keys(specs)) {
     const commonJS = format === 'cjs'
     const direct = id === 'localforage' && commonJS
     const ext = commonJS ? '.cjs' : '.js'
-    await build({
-      format,
-      entryPoints: [root + '/src/' + entry + '.ts'],
-      target: 'es2020',
-      bundle: true,
-      outfile: out + 'index' + ext,
-      // require('localforage') returns the instance directly.
-      footer: direct ? { js: 'module.exports = module.exports.default' } : undefined,
-    })
+    if (id === 'idb-keyval') {
+      // Both public entry points must see the same private ownership registry.
+      for (const file of [entry, ...types]) {
+        const path = root + '/src/' + file + '.ts'
+        await build({
+          stdin: {
+            contents: readFileSync(path, 'utf8').replaceAll(".js'", ext + "'"),
+            loader: 'ts',
+            sourcefile: path,
+          },
+          format,
+          minifySyntax: true,
+          target: 'es2020',
+          outfile: out + file + ext,
+        })
+      }
+    } else
+      await build({
+        format,
+        entryPoints: [root + '/src/' + entry + '.ts'],
+        target: 'es2020',
+        bundle: true,
+        outfile: out + 'index' + ext,
+        // require('localforage') returns the instance directly.
+        footer: direct ? { js: 'module.exports = module.exports.default' } : undefined,
+      })
+    if (!commonJS && id !== 'idb-keyval') {
+      const path = out + 'index.js'
+      const { code } = await minify(readFileSync(path, 'utf8'), {
+        module: true,
+        ecma: 2020,
+        compress: { passes: 3 },
+        mangle: false,
+        format: { beautify: true },
+      })
+      writeFileSync(path, code + '\n')
+    }
     for (const name of [entry, ...types]) {
       const type = readFileSync(root + '/dist/' + name + '.d.ts', 'utf8')
       const file = out + (name === entry ? 'index' : name) + (commonJS ? '.d.cts' : '.d.ts')

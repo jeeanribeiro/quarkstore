@@ -109,3 +109,62 @@ export function portableBlobs(db) {
     },
   })
 }
+
+// Probe a private database, including persistence across connections.
+// No application records or schemas are touched by this diagnostic.
+export async function probeNativeBlobs(factory = indexedDB) {
+  const name = 'qs-blob-probe-' + Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
+  const wait = (req) =>
+    new Promise((resolve, reject) => {
+      req.onsuccess = () => resolve(req.result)
+      req.onerror = () => reject(req.error)
+    })
+  let db,
+    created = false
+  try {
+    const open = factory.open(name)
+    open.onupgradeneeded = () => {
+      created = true
+      open.result.createObjectStore('probe')
+    }
+    db = await wait(open)
+    if (!created) throw Error('Probe database collision')
+    const type = 'application/octet-stream'
+    const parts = [Uint8Array.of(0, 255, 128)]
+    const tx = db.transaction('probe', 'readwrite')
+    const committed = new Promise((resolve, reject) => {
+      tx.oncomplete = resolve
+      tx.onabort = () => reject(tx.error ?? new DOMException('', 'AbortError'))
+      try {
+        tx.objectStore('probe').put(
+          [new Blob(parts, { type }), new File(parts, 'probe.bin', { type, lastModified: 1234 })],
+          1,
+        )
+      } catch (error) {
+        tx.abort()
+        reject(error)
+      }
+    })
+    await committed
+    db.close()
+    db = await wait(factory.open(name))
+    const [blob, file] = await wait(db.transaction('probe').objectStore('probe').get(1))
+    const valid = async (part) =>
+      part instanceof Blob &&
+      part.type === type &&
+      new Uint8Array(await part.arrayBuffer()).join() === '0,255,128'
+    return (
+      file instanceof File &&
+      file.name === 'probe.bin' &&
+      file.lastModified === 1234 &&
+      (await valid(file)) &&
+      (await valid(blob))
+    )
+  } catch (error) {
+    if (['DataCloneError', 'UnknownError', 'NotReadableError'].includes(error?.name)) return false
+    throw error
+  } finally {
+    db?.close()
+    if (created) await wait(factory.deleteDatabase(name))
+  }
+}

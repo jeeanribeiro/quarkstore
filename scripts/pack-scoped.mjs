@@ -55,6 +55,11 @@ for (const id of scoped) {
   const files = packed.files.map((f) => f.path)
   for (const required of [
     'LICENSE',
+    ...(id === 'idb-keyval'
+      ? ['store', 'batch'].flatMap((name) =>
+          ['js', 'cjs', 'd.ts', 'd.cts'].map((ext) => 'dist/' + name + '.' + ext),
+        )
+      : []),
     ...(id === 'idb' ? ['UPSTREAM-LICENSE', 'dist/umd.js', 'dist/entry.d.ts', 'dist/entry.d.cts'] : []),
     ...(id === 'dexie'
       ? [
@@ -80,6 +85,7 @@ for (const id of scoped) {
   if (
     files.some(
       (path) =>
+        !(id === 'idb-keyval' && /^dist\/(batch|store)\.(js|cjs|d\.ts|d\.cts)$/.test(path)) &&
         !(
           id === 'idb' &&
           /^(UPSTREAM-LICENSE|dist\/(umd\.js|(async-iterators|database-extras|entry|util|wrap-idb-value)\.d\.(ts|cts)))$/.test(
@@ -112,7 +118,29 @@ for (const id of scoped) {
     const cjs = 'require("' + pkg.name + '")\n'
     writeFileSync(join(temp, 'test.mjs'), esm + check)
     writeFileSync(join(temp, 'test.cjs'), 'const api = ' + cjs + check)
-    writeFileSync(join(temp, 'test.mts'), esm + types)
+    if (id === 'idb-keyval') {
+      for (const [file, load] of [
+        ['test.mjs', 'import * as batch from "@quarkstore/idb-keyval/batch"'],
+        ['test.cjs', 'const batch = require("@quarkstore/idb-keyval/batch")'],
+      ]) {
+        const path = join(temp, file)
+        writeFileSync(
+          path,
+          readFileSync(path, 'utf8') +
+            '\n' +
+            load +
+            '\nif (!batch.setManySettled || !batch.getManyDense) throw Error("Missing batch exports")',
+        )
+      }
+    }
+    writeFileSync(
+      join(temp, 'test.mts'),
+      esm +
+        types +
+        (id === 'idb-keyval'
+          ? '\nimport { setManySettled } from "@quarkstore/idb-keyval/batch"\nconst settled:Promise<PromiseSettledResult<void>[]>=setManySettled([[1,2]], use)'
+          : ''),
+    )
     writeFileSync(join(temp, 'test.cts'), 'import api = ' + cjs + types)
     if (id === 'dexie') {
       for (const [ext, head] of [

@@ -5,7 +5,7 @@ import DatabaseResults from './.vitepress/theme/DatabaseResults.vue'
 
 # Database previews
 
-Two local packages target projects that use IndexedDB transactions and versioned schemas. Install the [matching archive](./packages#install-locally) in a test checkout. The idb preview is at `1.0.0-alpha.3` and Dexie is at `1.0.0-alpha.5`. Both ship without runtime dependencies.
+Two local packages target projects that use IndexedDB transactions and versioned schemas. Install the [matching archive](./packages#install-locally) in a test checkout. The idb preview is at `1.0.0-alpha.4` and Dexie is at `1.0.0-alpha.6`. Both ship without runtime dependencies.
 
 | Package | API target | Original gzip | Preview gzip |
 | --- | --- | ---: | ---: |
@@ -187,3 +187,7 @@ The [idb fixtures](https://github.com/jakearchibald/idb/tree/v8.0.4/test) and [D
 2. Change the main import or alias in a test build. Keep one provider per transaction and use matching types.
 3. Verify records and keys, failed writes, migrations, live subscriptions and cross-tab upgrades. Reopen the test data with the original package.
 4. Measure your production bundle and workload. Revert the import if any required behavior differs. A code rollback cannot reverse a destructive schema migration.
+
+### Native Blob support
+
+Use `await probeNativeBlobs()` from `@quarkstore/dexie/portable-blobs` to check a temporary database in the current browser profile. It verifies Blob and File bytes, MIME type, file name and modification time after reopening. A failed round trip returns false. Access or quota errors may reject. Enable `portableBlobs` explicitly on a dedicated store with matching readers. The probe never converts application data.

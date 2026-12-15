@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/idb",
-  "version": "1.0.0-alpha.3",
+  "version": "1.0.0-alpha.4",
   "description": "Typed IndexedDB transactions, promise-based requests and async cursors for idb 8 applications.",
   "license": "(MIT AND ISC)",
   "homepage": "https://jeanribeiro.dev/quarkstore/",

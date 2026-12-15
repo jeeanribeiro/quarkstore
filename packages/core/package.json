@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/core",
-  "version": "1.0.0-alpha.2",
+  "version": "1.0.0-alpha.3",
   "description": "Typed string-keyed IndexedDB storage with independent writes and optional atomic batches.",
   "license": "MIT",
   "homepage": "https://jeanribeiro.dev/quarkstore/",

@@ -5,15 +5,40 @@ function check(bytes, decode) {
   if (bytes.byteLength > MAX + (decode ? HEADER : 0)) throw new RangeError('Input exceeds 16 MiB')
 }
 
+let loading
+async function load() {
+  const response = await fetch(new URL('./dist/codec.wasm', import.meta.url))
+  if (!response.ok) throw Error('Could not load QuarkStore codec')
+  if (
+    WebAssembly.instantiateStreaming &&
+    response.headers.get('content-type')?.toLowerCase() === 'application/wasm'
+  )
+    return WebAssembly.instantiateStreaming(response)
+  return WebAssembly.instantiate(await response.arrayBuffer())
+}
+
 // No network, compilation or thread startup on import.
 export async function createCodec(source) {
-  if (source === undefined) {
-    const response = await fetch(new URL('./dist/codec.wasm', import.meta.url))
-    if (!response.ok) throw Error('Could not load QuarkStore codec')
-    source = await response.arrayBuffer()
+  // Share compilation and in-flight fetches, never linear memories. Reuse
+  // the very first instance so a cold start instantiates only once.
+  let instance
+  if (source !== undefined) {
+    const result = await WebAssembly.instantiate(source)
+    instance = result.instance || result
+  } else if (loading) {
+    instance = new WebAssembly.Instance(await loading)
+  } else {
+    const first = load()
+    loading = first.then((result) => result.module)
+    try {
+      await loading
+      instance = (await first).instance
+    } catch (error) {
+      loading = undefined
+      throw error
+    }
   }
-  const result = await WebAssembly.instantiate(source)
-  const wasm = (result.instance || result).exports
+  const wasm = instance.exports
   const encoder = new TextEncoder()
   const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
   function reserve(size) {

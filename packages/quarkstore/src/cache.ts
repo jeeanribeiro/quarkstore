@@ -1,5 +1,7 @@
 import { engine } from './engine.js'
 export interface CacheOptions<T> {
+  /** Use the IndexedDB factory of a dedicated Storage Bucket. */
+  factory?: IDBFactory
   name?: string
   ttl?: number
   maxEntries?: number
@@ -29,6 +31,7 @@ export function createCache<T = unknown>(options: CacheOptions<T> = {}) {
     storeName: 'items',
     onBlocked,
     cache: true,
+    factory: options.factory,
     setup(_, s) {
       s.createIndex('expires', 'expires')
       s.createIndex('rank', 'rank')

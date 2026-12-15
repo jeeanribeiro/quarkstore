@@ -28,6 +28,12 @@ test.beforeEach(async ({ page }) => {
       route.fulfill({ path: resolve(file), contentType: 'text/javascript' }),
     )
   }
+  await page.route('**/store.js', (route) =>
+    route.fulfill({
+      path: resolve('packages/idb-keyval/dist/store.js'),
+      contentType: 'text/javascript',
+    }),
+  )
   await page.goto('./scoped.html')
   await page.addScriptTag({ path: resolve('node_modules/localforage/dist/localforage.js') })
   await page.addScriptTag({

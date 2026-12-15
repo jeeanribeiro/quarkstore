@@ -12,6 +12,7 @@ type Task = {
   prepare?: (db: IDBDatabase) => Promise<void>
   group?: boolean
   key?: string
+  position?: number
 }
 interface State extends Settings {
   db?: IDBDatabase
@@ -19,6 +20,7 @@ interface State extends Settings {
   work: (Task[] | { remove: CompatOptions; resolve: () => void; reject: (error: unknown) => void })[]
   running?: boolean
   gap?: string
+  skips?: number
 }
 
 // Adjacent instances often address different stores in one database. A weak
@@ -160,18 +162,24 @@ function decode(value: any) {
 // A sparse range or a duplicate needs independent point reads (separate clones).
 function planRange(state: State, group: Task[]) {
   if (group.length < 8) return
-  const keys = new Set<string>()
+  const keys = new Map<string, Task>()
   let low = group[0].key!,
     high = low
-  for (const { key } of group) {
-    keys.add(key!)
+  for (const task of group) {
+    const { key } = task
+    if (keys.has(key!)) return
+    keys.set(key!, task)
     if (key! < low) low = key!
     if (key! > high) high = key!
   }
   const gap = state.gap
   // This hint may only disable a probe. It can never authorize a range read.
-  if (keys.size !== group.length || (gap !== undefined && gap > low && gap < high && !keys.has(gap)))
-    return
+  if (gap !== undefined && gap > low && gap < high && !keys.has(gap)) {
+    // Re-probe occasionally. Another tab may have deleted the unrelated key.
+    state.skips = (state.skips ?? 0) + 1
+    if (state.skips < 32) return
+    state.gap = undefined
+  }
   return { keys, range: IDBKeyRange.bound(low, high) }
 }
 
@@ -190,6 +198,7 @@ function readRange(
       try {
         const skipped = probe.result.find((key) => !keys.has(key as string))
         if (skipped !== undefined) {
+          state.skips = 0
           state.gap = typeof skipped === 'string' && skipped.length <= 128 ? skipped : undefined
           return
         }
@@ -201,12 +210,13 @@ function readRange(
     }
     tx.oncomplete = () => {
       if (!values) return resolve(false)
-      const rows = new Map<string, unknown>()
       const data = values.result
-      probe.result.forEach((key, i) => rows.set(key as string, data[i]))
+      // Keep callback resolution in caller order, even for an unordered request.
+      const found = probe.result
+      for (let i = 0; i < found.length; i++) keys.get(found[i] as string)!.position = i
       for (const task of group) {
         try {
-          task.resolve(decode(rows.get(task.key!)))
+          task.resolve(task.position === undefined ? null : decode(data[task.position]))
         } catch (error) {
           task.reject(error)
         }

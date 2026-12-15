@@ -58,11 +58,11 @@ for (const all of [false, true]) {
       )
       await page.goto(url)
       assert.equal((await response).status(), 200)
-      await page.getByText(all ? /All 29 checks passed/ : /All 10 checks passed/).waitFor()
+      await page.getByText(all ? /All 30 checks passed/ : /All 10 checks passed/).waitFor()
       const data = await report
       for (const name of all ? ['core', 'idb-keyval', 'localforage', 'dexie', 'idb'] : ['idb', 'dexie'])
         assert.equal(data.inputs[name], sha(readFileSync(pathFor(name, false))))
-      assert.equal(data.checks.length, all ? 29 : 10)
+      assert.equal(data.checks.length, all ? 30 : 10)
       assert.equal(valid({ ...data, checks: data.checks.slice(1) }), false)
       assert.equal(valid(data), true)
       assert.equal(valid({ ...data, observed: { ...data.observed, afterReopen: '001' } }), false)

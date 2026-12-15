@@ -45,11 +45,13 @@ export function completeAll({ checks, observed }) {
   const current = ['live-cancel', 'portable-rollback', 'unicode-import', 'portable-blob']
   return (
     Array.isArray(checks) &&
-    current.every((key, i) => checks[additional.length + i] === key) &&
+    checks[additional.length - 1] === 'kv-settled' &&
+    ['true', 'false'].includes(observed?.nativeBlobs) &&
+    current.every((key, i) => checks[additional.length + 1 + i] === key) &&
     completeArchived({
       checks: checks
-        .slice(0, additional.length)
-        .concat(checks.slice(additional.length + current.length)),
+        .slice(0, additional.length - 1)
+        .concat(checks[additional.length], checks.slice(additional.length + 1 + current.length)),
       observed,
     })
   )

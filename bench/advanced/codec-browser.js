@@ -31,10 +31,19 @@ export async function measure(quick) {
   const worker = createWorkerCodec()
   await worker.memoryBytes()
   const workerMs = time() - beforeWorker
-  const gzip =
-    typeof CompressionStream === 'function'
-      ? createWorkerCodec(new Worker('./gzip-worker.js', { type: 'module' }))
-      : null
+  const streams = new Map()
+  for (const format of ['gzip', 'brotli', 'zstd']) {
+    try {
+      new CompressionStream(format)
+      new DecompressionStream(format)
+      streams.set(
+        format + '-transfer',
+        createWorkerCodec(new Worker('./gzip-worker.js?format=' + format, { type: 'module' })),
+      )
+    } catch {
+      /* Unsupported in this browser. Keep persisted frames portable. */
+    }
+  }
   const rows = []
   try {
     for (const n of quick ? [1000, 100000] : [1000, 10000, 100000, 1000000, 10000000]) {
@@ -47,7 +56,7 @@ export async function measure(quick) {
           'wasm',
           'worker-copy',
           'worker-transfer',
-          ...(gzip ? ['gzip-transfer'] : []),
+          ...streams.keys(),
         ]
         const samples = Object.fromEntries(modes.map((k) => [k, []]))
         for (let round = -1; round < (quick ? 1 : 5); round++) {
@@ -55,7 +64,7 @@ export async function measure(quick) {
             const mode = modes[(i + round + 1) % modes.length]
             const native = mode === 'native'
             const transfers = mode.endsWith('-transfer')
-            const api = mode === 'gzip-transfer' ? gzip : worker
+            const api = streams.get(mode) ?? worker
             const opts = transfers ? transfer : undefined
             // Each binary trial owns identical input. A transferred buffer cannot be reused.
             const input = json ? source : source.slice()
@@ -122,7 +131,7 @@ export async function measure(quick) {
     return { mainMs, workerMs, rows }
   } finally {
     worker.close()
-    gzip?.close()
+    for (const codec of streams.values()) codec.close()
     db.close()
     await request(indexedDB.deleteDatabase('codec-bench'))
   }

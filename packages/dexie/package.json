@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/dexie",
-  "version": "1.0.0-alpha.5",
+  "version": "1.0.0-alpha.6",
   "description": "Modern build of Dexie 4.4.7 with optimized primary-key queries.",
   "license": "Apache-2.0",
   "homepage": "https://jeanribeiro.dev/quarkstore/",

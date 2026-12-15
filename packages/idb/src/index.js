@@ -93,11 +93,10 @@ function extra(raw, key) {
       const req = source[op](...args)
       req.onerror = () => reject(req.error)
       tx.onabort = () => reject(abort(tx))
-      const finish = () => resolve(req.result)
       if (write) {
-        tx.oncomplete = finish
+        tx.oncomplete = () => resolve(req.result)
         tx.commit?.()
-      } else req.onsuccess = finish
+      } else req.onsuccess = () => resolve(req.result)
     })
   })
 }
@@ -111,7 +110,10 @@ const handler = {
         return names.length === 1 ? wrap(raw.objectStore(names[0])) : undefined
       }
     }
-    return extra(raw, key) || wrap(raw[key])
+    // Native store and index operations need no database shortcut lookup.
+    if (raw instanceof IDBDatabase || key === Symbol.asyncIterator || key === 'iterate')
+      return extra(raw, key) || wrap(raw[key])
+    return wrap(raw[key])
   },
   has(raw, key) {
     return (
@@ -172,5 +174,5 @@ export function openDB(name, version, { upgrade, blocked, blocking, terminated }
 export function deleteDB(name, { blocked } = {}) {
   const req = indexedDB.deleteDatabase(name)
   if (blocked) listen(req, 'blocked', (e) => blocked(e.oldVersion, e))
-  return request(req).then(() => undefined)
+  return request(req)
 }

@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/idb-keyval",
-  "version": "1.0.0-alpha.4",
+  "version": "1.0.0-alpha.5",
   "description": "QuarkStore key-value functions for IndexedDB with native keys and atomic batches.",
   "license": "MIT",
   "homepage": "https://jeanribeiro.dev/quarkstore/",
@@ -35,6 +35,17 @@
         "default": "./dist/index.cjs"
       },
       "default": "./dist/index.js"
+    },
+    "./batch": {
+      "import": {
+        "types": "./dist/batch.d.ts",
+        "default": "./dist/batch.js"
+      },
+      "require": {
+        "types": "./dist/batch.d.cts",
+        "default": "./dist/batch.cjs"
+      },
+      "default": "./dist/batch.js"
     }
   },
   "files": [

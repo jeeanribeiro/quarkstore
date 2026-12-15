@@ -3,10 +3,11 @@ import { createStore } from '@quarkstore/core'
 import lf from '@quarkstore/localforage'
 import previous from 'localforage'
 import * as kv from '@quarkstore/idb-keyval'
+import { setManySettled, getManyDense } from '@quarkstore/idb-keyval/batch'
 import * as original from 'idb-keyval'
 import Dexie, { liveQuery } from '@quarkstore/dexie'
 import { exportDB, importInto } from '@quarkstore/dexie/export-import'
-import { portableBlobs } from '@quarkstore/dexie/portable-blobs'
+import { portableBlobs, probeNativeBlobs } from '@quarkstore/dexie/portable-blobs'
 
 const rejected = (promise) =>
   promise.then(
@@ -115,6 +116,19 @@ export async function check(observed) {
     assert((await kv.entries(use)).length === 6 && (await kv.get('n', use)) === 10, 'kv-upgrade')
     await kv.delMany([1, '1'], use)
     assert((await original.keys(use)).length === 4, 'kv-reopen')
+    const ids = Array.from({ length: 48 }, (_, i) => 'file-' + i)
+    await kv.set(ids[23], 'old', use)
+    const results = await setManySettled(
+      ids.map((id, i) => [id, i === 23 ? () => 0 : i]),
+      use,
+    )
+    const files = await getManyDense(ids, use)
+    assert(
+      results.every((x, i) => x.status === (i === 23 ? 'rejected' : 'fulfilled')) &&
+        files.every((x, i) => x === (i === 23 ? 'old' : i)),
+      'kv-settled',
+    )
+    observed.nativeBlobs = String(await probeNativeBlobs())
   } finally {
     await drop(name)
   }

@@ -10,6 +10,7 @@ struct Buffers {
     input: Vec<u8>,
     output: Vec<u8>,
     sample: Vec<u8>,
+    raw: bool,
 }
 thread_local! { static STATE: RefCell<Buffers> = RefCell::default(); }
 
@@ -83,6 +84,12 @@ fn decode(src: &[u8], out: &mut Vec<u8>) -> Option<usize> {
         return None;
     }
     let block = &src[HEADER..];
+    if !matches!(src[3], 0 | 1)
+        || (src[3] == 0 && block.len() != len)
+        || (src[3] == 1 && block.len() >= len)
+    {
+        return None;
+    }
     if out.len() < len {
         out.resize(len, 0);
     }
@@ -116,11 +123,27 @@ pub extern "C" fn transform(op: u32, len: usize) -> i32 {
             input,
             output,
             sample,
+            raw,
         } = &mut *state.borrow_mut();
         if len > input.len() {
             return -1;
         }
         let src = &input[..len];
+        // Uncompressed frames are already in our private input memory. The
+        // JS caller copies out once or decodes directly from this view.
+        *raw = op == 1 && len >= HEADER && src[3] == 0;
+        if *raw {
+            let data = &src[HEADER..];
+            return if &src[..3] == MAGIC
+                && data.len() <= LIMIT
+                && (data.len() as u32).to_le_bytes() == src[4..8]
+                && checksum(data).to_le_bytes() == src[8..12]
+            {
+                data.len() as i32
+            } else {
+                -1
+            };
+        }
         let bytes = match op {
             0 => encode(src, output, sample),
             1 => decode(src, output),
@@ -132,7 +155,14 @@ pub extern "C" fn transform(op: u32, len: usize) -> i32 {
 
 #[no_mangle]
 pub extern "C" fn output() -> *const u8 {
-    STATE.with(|s| s.borrow().output.as_ptr())
+    STATE.with(|s| {
+        let state = s.borrow();
+        if state.raw {
+            state.input[HEADER..].as_ptr()
+        } else {
+            state.output.as_ptr()
+        }
+    })
 }
 
 #[cfg(test)]

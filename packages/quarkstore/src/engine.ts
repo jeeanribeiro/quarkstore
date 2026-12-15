@@ -7,7 +7,14 @@ export interface Options {
 }
 type DB = IDBDatabase
 type Slot = { db?: DB; tail: Promise<void>; refs: number; last?: Group[] }
-const pool = new Map<string, Slot>()
+const standardPool = new Map<string, Slot>()
+const buckets = new WeakMap<IDBFactory, Map<string, Slot>>()
+function connections(factory?: IDBFactory) {
+  if (!factory) return standardPool
+  let pool = buckets.get(factory)
+  if (!pool) buckets.set(factory, (pool = new Map()))
+  return pool
+}
 type Action = (store: IDBObjectStore, fail: (error: unknown) => void) => () => unknown
 type Put = readonly [string, unknown]
 type Plan = { gap?: string; skips: number }
@@ -22,7 +29,13 @@ type Job = {
 export type Mode = 'readonly' | 'readwrite'
 type Group = { mode: Mode; jobs: Job[] }
 type Setup = (db: DB, store: IDBObjectStore) => void
-type Settings = Options & { version?: number; setup?: Setup; existingOnly?: boolean; cache?: boolean }
+type Settings = Options & {
+  factory?: IDBFactory
+  version?: number
+  setup?: Setup
+  existingOnly?: boolean
+  cache?: boolean
+}
 
 function forget(slot: Slot) {
   slot.db?.close()
@@ -34,7 +47,7 @@ function forget(slot: Slot) {
 function open(slot: Slot, options: Settings, version?: number, remove = false) {
   const { name = 'quarkstore', storeName = 'kv', onBlocked, setup, existingOnly } = options
   return new Promise<DB>((resolve, reject) => {
-    const request = indexedDB.open(name, version)
+    const request = (options.factory ?? indexedDB).open(name, version)
     request.onblocked = () => onBlocked?.(name)
     request.onupgradeneeded = () => {
       const db = request.result
@@ -157,8 +170,9 @@ export function readBatch(s: IDBObjectStore, keys: string[], fail: (e: unknown) 
       }
       const values = s.getAll(range, n)
       result = () => {
-        const ordered = new Array(n).fill(undefined)
         const rows = values.result
+        if (found.length === n && found.every((key, i) => key === keys[i])) return rows
+        const ordered = new Array(n).fill(undefined)
         for (let i = 0; i < rows.length; i++) ordered[positions.get(found[i])!] = rows[i]
         return ordered
       }
@@ -251,19 +265,7 @@ function issue(db: DB, storeName: string, { jobs, mode }: Group, plan: Plan) {
       return
     }
     if (mode === 'readwrite' && jobs.every((job) => typeof job.action !== 'function')) {
-      let sorted = true
-      for (let i = 1; i < jobs.length; i++) {
-        if (valid((jobs[i].action as Put)[0]) <= valid((jobs[i - 1].action as Put)[0])) {
-          sorted = false
-          break
-        }
-      }
-      if (sorted) {
-        for (const job of jobs) {
-          const put = job.action as Put
-          store.put(put[1], put[0])
-        }
-      } else batch(jobs.map((job) => job.action as Put)).put(store)
+      batch(jobs.map((job) => job.action as Put)).put(store)
       tx.oncomplete = () => {
         for (const job of jobs) job.resolve(undefined)
       }
@@ -309,6 +311,7 @@ function issue(db: DB, storeName: string, { jobs, mode }: Group, plan: Plan) {
 
 export function engine(input: Settings) {
   const o = { ...input }
+  const pool = connections(o.factory)
   const plan: Plan = { skips: 0 }
   const { name = 'quarkstore', storeName = 'kv' } = o
   let closed = false
@@ -330,7 +333,11 @@ export function engine(input: Settings) {
     })
     ref.tail = ref.tail
       .then(async () => {
-        const db = await ensure(ref, o)
+        // A warm slot can be used directly until a schema change retires it.
+        const db =
+          ref.db && ref.db.version >= (o.version || 1) && ref.db.objectStoreNames.contains(storeName)
+            ? ref.db
+            : await ensure(ref, o)
         for (const g of work) {
           try {
             for (const job of g.jobs) if (job.prepare) await job.prepare(db)
@@ -383,7 +390,13 @@ export function engine(input: Settings) {
   }
 }
 
-export function drop(name: string, storeName?: string, blocked?: (name: string) => void) {
+export function drop(
+  name: string,
+  storeName?: string,
+  blocked?: (name: string) => void,
+  factory?: IDBFactory,
+) {
+  const pool = connections(factory)
   if (name.startsWith('quarkstore-cache:'))
     return Promise.reject(new TypeError('Reserved cache database'))
   const ref = pool.get(name) ?? ({ tail: Promise.resolve(), refs: 0 } as Slot)
@@ -393,7 +406,7 @@ export function drop(name: string, storeName?: string, blocked?: (name: string) 
   const task = ref.tail.then(async () => {
     forget(ref)
     if (storeName !== undefined) {
-      const o = { name, storeName, onBlocked: blocked }
+      const o = { name, storeName, onBlocked: blocked, factory }
       const db = await open(ref, o, undefined, true)
       if (db.objectStoreNames.contains(storeName)) {
         forget(ref)
@@ -402,7 +415,7 @@ export function drop(name: string, storeName?: string, blocked?: (name: string) 
       forget(ref)
     } else {
       await new Promise<void>((resolve, reject) => {
-        const r = indexedDB.deleteDatabase(name)
+        const r = (factory ?? indexedDB).deleteDatabase(name)
         r.onblocked = () => blocked?.(name)
         r.onerror = () => reject(r.error)
         r.onsuccess = () => resolve()

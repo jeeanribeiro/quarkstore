@@ -1,6 +1,6 @@
 # @quarkstore/localforage
 
-Local preview · 1.0.0-alpha.2 · MIT · No runtime dependencies
+Local preview · 1.0.0-alpha.4 · MIT · No runtime dependencies
 
 An independent storage adapter for localForage 1.10 applications. It supports IndexedDB, localStorage, user-defined drivers, promises, callbacks and the legacy serializer. Both the default ESM export and `require('@quarkstore/localforage')` return the default instance.
 
@@ -42,5 +42,5 @@ Import the types you use explicitly. For example, use `import type { LocalForage
 Run `npm ci`, `npm run build` and `npm run test:pack` in the QuarkStore checkout. Copy the tarball and SHA-256 file from `artifacts/` into the test app. Verify the hash before installing.
 
 ```sh
-npm install ./quarkstore-localforage-1.0.0-alpha.3.tgz
+npm install ./quarkstore-localforage-1.0.0-alpha.4.tgz
 ```

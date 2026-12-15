@@ -47,6 +47,9 @@ const inputs = Object.fromEntries(
 if (all)
   for (const extension of ['export-import', 'portable-blobs'])
     inputs[extension] = sha(readFileSync('packages/dexie/dist/' + extension + '.js'))
+if (all)
+  for (const file of ['batch', 'store'])
+    inputs['keyval-' + file] = sha(readFileSync('packages/idb-keyval/dist/' + file + '.js'))
 const buildId = sha(script).slice(0, 16)
 const host = process.argv.slice(2).find((arg) => arg !== '--all')
 if (host === '--reports') {

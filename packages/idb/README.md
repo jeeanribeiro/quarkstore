@@ -1,6 +1,6 @@
 # @quarkstore/idb
 
-Local preview · 1.0.0-alpha.3 · Zero runtime dependencies
+Local preview · 1.0.0-alpha.4 · Zero runtime dependencies
 
 An implementation of the [idb 8.0.4](https://github.com/jakearchibald/idb/tree/v8.0.4) main entry point for modern IndexedDB. The JavaScript runtime implements `openDB`, `deleteDB`, `wrap` and `unwrap`, including database shortcuts, indexes, transactions, cursors and async iteration. The published TypeScript declarations from idb are retained under the ISC notice in UPSTREAM-LICENSE.
 

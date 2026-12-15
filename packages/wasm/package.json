@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/wasm",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "description": "Opt-in Rust and WebAssembly byte compression for QuarkStore exports and caches.",
   "license": "MIT",
   "homepage": "https://jeanribeiro.dev/quarkstore/",

@@ -1,6 +1,6 @@
 # @quarkstore/dexie
 
-Local preview · 1.0.0-alpha.5 · Apache-2.0 · Zero runtime dependencies
+Local preview · 1.0.0-alpha.6 · Apache-2.0 · Zero runtime dependencies
 
 A modified modern build of [Dexie 4.4.7](https://github.com/dexie/Dexie.js/tree/v4.4.7). The upstream implementation and declarations remain the basis of this package. See LICENSE and NOTICE for attribution. QuarkStore builds against a pinned source map and adds a guarded path for primary-key `anyOf(...).toArray()` queries. It retains native schema handling, transaction context, hooks and live queries.
 
@@ -51,3 +51,7 @@ await cache.table('attachments').put({ id: 1, data: new Blob(['example']) })
 ```
 
 Pass `portableBlobs` alongside any other per-instance add-ons. For a restore, create the destination with the same add-ons, open it and use `importInto`. Use this mode for structured records with blobs or files, arrays, plain objects, sets and maps. The adapter buffers each blob in memory. Large files can run into browser memory or IndexedDB limits. Neither the default database format nor the original extension is patched globally.
+
+### Native Blob support
+
+Use `await probeNativeBlobs()` from `@quarkstore/dexie/portable-blobs` to check a temporary database in the current browser profile. It verifies Blob and File bytes, MIME type, file name and modification time after reopening. A failed round trip returns false. Access or quota errors may reject. Enable `portableBlobs` explicitly on a dedicated store with matching readers. The probe never converts application data.

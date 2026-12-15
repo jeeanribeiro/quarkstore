@@ -23,7 +23,7 @@ for (const engine of engines) {
       ? await page.evaluate(async (quick) => (await import('/benchmark.js')).measure(quick), quick)
       : await page.evaluate(async () => {
           const { createCodec, createWorkerCodec } = await import('/index.js')
-          const inline = await createCodec()
+          const [inline, second] = await Promise.all([createCodec(), createCodec()])
           const worker = createWorkerCodec()
           let count = 0
           function check(t) {
@@ -36,6 +36,10 @@ for (const engine of engines) {
               () => true,
             )
           try {
+            const coldBytes = second.memoryBytes()
+            inline.encode(new Uint8Array(4 * 1024 * 1024))
+            check(second.memoryBytes() === coldBytes && inline.memoryBytes() > coldBytes)
+            check(second.decodeText(inline.encodeText('shared module')) === 'shared module')
             const text = '🦀 UTF-8 '.repeat(20000)
             const zipped = await worker.encodeText(text)
             check(zipped[3] === 1 && inline.decodeText(zipped) === text)

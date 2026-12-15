@@ -24,7 +24,11 @@ for (const name of ['export-import', 'portable-blobs'])
   compiled[name] = createHash('sha256')
     .update(readFileSync('packages/dexie/dist/' + name + '.js'))
     .digest('hex')
-const current = JSON.parse(readFileSync('bench/evidence/2026-12-14-compat/desktop.json'))
+for (const file of ['batch', 'store'])
+  compiled['keyval-' + file] = createHash('sha256')
+    .update(readFileSync('packages/idb-keyval/dist/' + file + '.js'))
+    .digest('hex')
+const current = JSON.parse(readFileSync('bench/evidence/2026-12-15/desktop.json'))
 assert.deepEqual(compiled, current.inputs, 'Desktop checks must be repeated after rebuilding')
 for (const name of ['chromium', 'firefox', 'webkit']) assert(completeAll(current.results[name]))
 if (process.argv.includes('--current')) {
@@ -50,7 +54,11 @@ assert.equal(
   'f5054ed2d1050552e34150d348841ce1b7941286eb05e58377b4ac7031aae9c6',
 )
 assert.equal(historical.localforage, '5b814aaad1fadfae8487c66fd4cb52edbd6263634f9ce313dc767ac97c7c7d57')
-for (const pkg of ['core', 'idb']) assert.equal(historical[pkg], compiled[pkg])
+for (const pkg of ['core', 'idb'])
+  assert.equal(
+    historical[pkg],
+    JSON.parse(readFileSync('bench/evidence/2026-12-14-compat/desktop.json')).inputs[pkg],
+  )
 for (const engine of ['chromium', 'firefox', 'webkit']) {
   assert(completeArchived(desktop.results[engine]), engine + ' combined device fixture')
   for (const [pkg, expected] of [

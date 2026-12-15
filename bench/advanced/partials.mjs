@@ -40,6 +40,8 @@ for (let mask = 1; mask < 32; mask++) {
     }
     files.set('/' + id + '-' + mask + '.js', Buffer.from(code))
   }
+  if (sizes.compact.min >= sizes.stock.min || sizes.compact.gzip > sizes.stock.gzip + 4)
+    throw Error('Compact size regression for ' + pick.join(', '))
   report.selections.push({ mask, pick, sizes })
 }
 mkdirSync('artifacts', { recursive: true })

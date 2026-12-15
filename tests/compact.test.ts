@@ -67,6 +67,23 @@ test('compact rolls back failed writes, releases version changes and rejects an 
   upgraded.close()
   expect(await tiny.get('a', store)).toBe(1)
 })
+test('compact matches synchronous open failures and can retry the same provider', async () => {
+  const denied = new DOMException('Storage is unavailable', 'SecurityError')
+  for (const provider of [stock, tiny]) {
+    const use = provider.createStore(crypto.randomUUID(), 'records')
+    const open = vi.spyOn(indexedDB, 'open').mockImplementationOnce(() => {
+      throw denied
+    })
+    try {
+      expect(() => provider.get('a', use)).toThrow(denied)
+    } finally {
+      open.mockRestore()
+    }
+    await provider.set('a', 1, use)
+    expect(await provider.get('a', use)).toBe(1)
+  }
+})
+
 test('compact retries asynchronous open failures and rejects constraint failures', async () => {
   const name = crypto.randomUUID(),
     store = tiny.createStore(name, 'files')

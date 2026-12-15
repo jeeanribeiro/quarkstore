@@ -26,7 +26,7 @@ npm install ./quarkstore-idb-keyval-1.0.0-alpha.6.tgz
 
 Use a modern browser or worker with IndexedDB. Imports are safe during server rendering. Only access the database on the client.
 
-Direct calls on stores returned by `createStore` request an early commit when supported. Each ordinary write still uses its own transaction and settles on completion. A custom or wrapped provider controls its own transaction. `getMany` waits for the requested reads, so a provider can queue unrelated work in the same transaction.
+Direct calls on stores returned by `createStore` request an early commit when supported and the store has no secondary indexes. Indexed stores wait for the browser to commit so unique constraint errors survive. Each ordinary write still uses its own transaction and settles on completion. A custom or wrapped provider controls its own transaction. `getMany` waits for the requested reads, so a provider can queue unrelated work in the same transaction.
 
 ### Compact imports
 
@@ -41,9 +41,9 @@ await setMany([['a', 1], ['b', 2]], notes)
 console.log(await get('draft', notes), await getMany(['b', 'a'], notes))
 ```
 
-The compact entry follows the original event-property and implicit commit model. A custom provider should leave the request and transaction event properties available. Use the main entry for early commits, shared listeners, explicit AbortError normalization and the other eight operations. Give both entries the same provider if calls must share one connection. The batch helper treats compact providers as external.
+The compact entry follows the original event-property and implicit commit model. Like the original, a synchronous exception from indexedDB.open can escape immediately. A custom provider should leave the request and transaction event properties available. Use the main entry for early commits, shared listeners, explicit AbortError normalization and the other eight operations. Give both entries the same provider if calls must share one connection. The batch helper treats compact providers as external.
 
-With esbuild targeting ES2020 and gzip level 9, get and set together use 339 bytes compared with 352 upstream. The five functions together use 425 instead of 429. The same two selections from the main entry use 494 and 560 bytes. Different selections and bundlers can reverse the comparison.
+With esbuild targeting ES2020 and gzip level 9, get and set together use 334 bytes compared with 352 upstream. The five functions together use 419 instead of 429. The same two selections from the main entry use 509 and 575 bytes. All 31 nonempty compact selections were smaller after minification. With gzip, 18 were smaller, two tied and 11 grew by one to four bytes. Other bundlers and compressors can change these results.
 
 ### Optional file batches
 

@@ -20,8 +20,8 @@ function write(use: UseStore, submit: Write, read?: (store: IDBObjectStore) => I
     // Only update awaits an IDB request. Never wait for a user promise in a transaction.
     try {
       submit(store, read && (await promisifyRequest(read(store))))
-      // Only directly selected built-in providers can commit early.
-      if (owned.has(use)) tx.commit?.()
+      // Early commit on indexed stores can hide a failing unique key behind AbortError.
+      if (owned.has(use) && !store.indexNames.length) tx.commit?.()
     } catch (error) {
       tx.abort()
       throw error

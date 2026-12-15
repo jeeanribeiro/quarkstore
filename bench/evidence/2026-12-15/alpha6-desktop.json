@@ -2,15 +2,15 @@
   "inputs": {
     "core": "129d6a93a19bb8929ac74743306a45067be5f75ef5660270a0812bcb1fed2d15",
     "localforage": "06a365a2908e88b24ec178edb9a8e0abd92eea14d78cd7dc0fbe9cef66903b8f",
-    "idb-keyval": "2fc9a9ca346f3bf9fb2a8a6b310965a18eac67e8f9fd136f92005d5726f39053",
+    "idb-keyval": "8d26da226fbfda848173c52e5d79d0709fadbc01f856d2305ca93850ca7a4232",
     "idb": "a829bd2892cbf118d4f66afc9f2479eb6285d08a290d8a31bccd3200b7511a64",
     "dexie": "f6cf3981119c5d863d55bc20410c430802a45dfef38f74c7d1c5a1a6ba739e63",
     "export-import": "aa3a3eab2d052f033e5e5bea9c321c2d99185581b6b8a4d9d853e3ffb2e46001",
     "portable-blobs": "5f7119ff22c6dde088190eea639da669340f7fd4ac234b65cec89963c06a8dbf",
     "keyval-batch": "a273af8fc3285effbbf560947fd6d95ef7245d209a48f79265750a3a0a5c9f41",
     "keyval-store": "2a8590835dd01678394d1f464f83313481f6975c74bc91f6a530dd11ebfaddb4",
-    "keyval-compact": "6353902546b16c0267e9c6e471cd13c3d0f791380c33785f0d9c87539ae1d9b6",
-    "keyval-batch-worker": "722cb7386206b4346697c6afb092f808860f45291fcce187ec124097b45de2d1"
+    "keyval-compact": "c5e778d26ebfbcffcb6463155d5abf95a93fd6e26b3e6db646e52c91d5acd38a",
+    "keyval-batch-worker": "449c787d77522526da9099c47e0cdc512ee37392e8ad3d43639b9866dd0a8c1b"
   },
   "results": {
     "chromium": {

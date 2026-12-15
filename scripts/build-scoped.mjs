@@ -113,10 +113,11 @@ for (const id of Object.keys(specs)) {
   const size = (sizes[pkg.name] = await measure(pkg.name))
   const { gzip } = size
   if (id === 'idb-keyval') {
-    // The main entry retains early commits. The compact entry must beat upstream.
+    // The main entry guards early commit on indexed stores (+15 gzip bytes).
+    // Keep the smaller compact selections below their pinned upstream equivalents.
     for (const [imports, ceiling] of [
-      ['get,set', 494],
-      ['get,set,getMany,setMany,createStore', 560],
+      ['get,set', 509],
+      ['get,set,getMany,setMany,createStore', 575],
     ]) {
       const compact = pkg.name + '/compact'
       for (const name of [id, pkg.name, compact])

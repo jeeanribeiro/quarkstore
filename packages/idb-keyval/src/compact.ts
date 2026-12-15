@@ -5,15 +5,15 @@ export type { UseStore } from './store.js'
 // Keep it independent of the main entry's ownership registry and early commits.
 const request = <T = undefined>(target: IDBRequest<T> | IDBTransaction) =>
   new Promise<T>((resolve, reject) => {
-    ;(target as IDBRequest).onsuccess = (target as IDBTransaction).oncomplete = () =>
+    ;(target as IDBTransaction).oncomplete = (target as IDBRequest).onsuccess = () =>
       resolve((target as IDBRequest<T>).result)
-    ;(target as IDBRequest).onerror = (target as IDBTransaction).onabort = (event: Event) =>
+    ;(target as IDBTransaction).onabort = (target as IDBRequest).onerror = (event: Event) =>
       reject((event.target as IDBRequest).error)
   })
 
 export const createStore = (dbName: string, storeName: string): UseStore => {
-  let connection: Promise<IDBDatabase> | null
-  return async (mode, run) => {
+  let connection: Promise<IDBDatabase> | null | void
+  return (mode, run) => {
     if (!connection) {
       const open = indexedDB.open(dbName)
       open.onupgradeneeded = () => open.result.createObjectStore(storeName)
@@ -22,17 +22,17 @@ export const createStore = (dbName: string, storeName: string): UseStore => {
         (db) =>
           (db.onversionchange = db.onclose =
             () => {
-              connection = null
-              db.close()
+              // close() returns undefined, so the next use opens a new connection.
+              connection = db.close()
             }),
         () => (connection = null),
       )
     }
-    return run((await connection).transaction(storeName, mode).objectStore(storeName))
+    return connection.then((db) => run(db.transaction(storeName, mode).objectStore(storeName)))
   }
 }
 
-const standard = createStore('keyval-store', 'keyval')
+const standard = /* @__PURE__ */ createStore('keyval-store', 'keyval')
 
 export const setMany = (
   entries: readonly (readonly [IDBValidKey, any])[],

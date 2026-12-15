@@ -30,6 +30,8 @@ for (const file of ['batch', 'store', 'compact', 'batch-worker'])
     .digest('hex')
 const alpha5 = JSON.parse(readFileSync('bench/evidence/2026-12-15/desktop.json'))
 for (const result of Object.values(alpha5.results)) assert(completeAll(result))
+const initial = JSON.parse(readFileSync('bench/evidence/2026-12-15/alpha6-initial-desktop.json'))
+for (const result of Object.values(initial.results)) assert(completeCurrent(result))
 const current = JSON.parse(readFileSync('bench/evidence/2026-12-15/alpha6-desktop.json'))
 assert.deepEqual(compiled, current.inputs, 'Desktop checks must be repeated after rebuilding')
 for (const name of ['chromium', 'firefox', 'webkit']) {
@@ -50,7 +52,7 @@ for (const suffix of ['linux', 'windows', 'alpha6-linux']) {
   const { providers, engines } = measured('excalidraw-batch-' + suffix)
   assert.deepEqual(providers, ['Stock', 'Previous', 'Current', 'Optimized'])
   if (suffix === 'alpha6-linux')
-    assert.equal(measured('excalidraw-batch-' + suffix).worker.sha256, compiled['keyval-batch-worker'])
+    assert.equal(measured('excalidraw-batch-' + suffix).worker.sha256, initial.inputs['keyval-batch-worker'])
   const expected = ['chromium', 'firefox', 'webkit']
   if (suffix === 'windows') expected.push('chrome', 'msedge')
   assert.deepEqual(Object.keys(engines).sort(), expected.sort())

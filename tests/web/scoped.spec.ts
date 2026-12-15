@@ -400,6 +400,21 @@ test('compact and a real batch worker share records, recover failed files and pr
           () => '',
           (err) => err.name,
         )
+      const failures = []
+      for (const api of [keyval, compact]) {
+        const rejected = (cause: DOMException) => cause?.name
+        const single = await api.set('x', { code: 0 }, writer.store).then(() => '', rejected)
+        const group = await api
+          .setMany(
+            [
+              ['x', { code: 49 }],
+              ['y', { code: 49 }],
+            ],
+            writer.store,
+          )
+          .then(() => '', rejected)
+        failures.push(single, group)
+      }
       const unchanged = await compact.getMany(['x', 'y'], writer.store)
       await compact.set(ids[7], { code: 77 }, writer.store)
       const partial = await writer.write(ids.map((k, i) => [k, i === 7 ? () => 0 : { code: 100 + i }]))
@@ -417,6 +432,7 @@ test('compact and a real batch worker share records, recover failed files and pr
         first.filter((r) => r.status === 'fulfilled').length,
         values.every((v, i) => v.code === i),
         error,
+        failures,
         unchanged,
         partial.filter((r) => r.status === 'rejected').length,
         partial[7].status,
@@ -431,6 +447,7 @@ test('compact and a real batch worker share records, recover failed files and pr
     48,
     true,
     'ConstraintError',
+    Array(4).fill('ConstraintError'),
     [undefined, undefined],
     1,
     'rejected',

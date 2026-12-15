@@ -678,3 +678,5 @@
     scroll-behavior: auto !important;
   }
 }
+
+.db-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin:32px auto 0;padding:24px;background:var(--vp-c-bg-soft);border:1px solid var(--vp-c-divider);border-radius:16px}.db-banner strong{font-size:22px}.db-banner small{color:var(--vp-c-brand-1);font:11px monospace;letter-spacing:.08em;margin-left:14px}.db-banner p{margin:5px 0}

@@ -5,6 +5,8 @@ import Applications from './.vitepress/theme/Applications.vue'
 
 # Choose a package
 
+Building a new application? [Explore QuarkStore DB](./db) for typed schemas, committed live queries and optional synchronization.
+
 The five storage packages are local previews. Core is at `1.0.0-alpha.3`, localForage and idb at `1.0.0-alpha.4`, idb-keyval at `1.0.0-alpha.6` and Dexie at `1.0.0-alpha.6`. Both [iPhone Safari and Android Chrome](./databases#physical-device-checks) passed 32/32 checks across the five packages. Install one archive at a time in a test app. The [RC4 download](./guide) remains available separately.
 
 | Starting point | Preview | Default database and store | Keys |

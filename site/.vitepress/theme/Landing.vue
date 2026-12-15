@@ -61,6 +61,11 @@ async function copy() {
       </section>
     </div>
     <div class="wrap">
+      <section class="db-banner">
+        <div><strong>QuarkStore DB</strong><small>DEVELOPER PREVIEW</small>
+        <p>Starting a new project? Define typed tables, query indexes and keep views up to date.</p></div>
+        <a class="action main" :href="prefix + 'db.html'">Explore DB →</a>
+      </section>
       <section class="metrics">
         <div>
           <strong>{{ (sizes.index.gzip / 1000).toFixed(2) }} <small>KB</small></strong

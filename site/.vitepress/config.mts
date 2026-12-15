@@ -40,6 +40,11 @@ export default defineConfig({
   themeConfig: {
     nav: [{ text: 'Guide', link: guide.link }, packages, api, migration, benchmarks, lab],
     sidebar: [
+      { text: 'QuarkStore DB', items: [
+        {text:'Get started',link:'/db'},
+        {text:'DB performance',link:'/db-benchmarks'},
+        ...['db','reactive','react','vue','svelte','wasm','sync','devtools'].map(id=>({text:'@quarkstore/'+id,link:'/platform/'+id}))
+      ] },
       { text: 'Documentation', items: [guide, packages, databases, api, migration, examples, benchmarks, lab] },
     ],
     outline: { label: 'On this page', level: [2, 3] },

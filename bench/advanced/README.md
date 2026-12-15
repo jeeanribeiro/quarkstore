@@ -128,7 +128,7 @@ Run `npm run build` first. Run timing commands separately on an idle machine. Ea
 - `npm run bench:variants` needs the locked Rust target and Binaryen dependency. All variants must round-trip the same inputs and reject corrupted checksums. Sizes include both the full namespace wrapper and partial imports.
 - `node bench/advanced/assess.mjs artifacts/excalidraw-batch.json artifacts/downstream.json` recomputes median and p95 values plus a paired 95% bootstrap interval for the difference in medians, in milliseconds. Every operation is assessed separately across browsers using an equal-weight geometric mean of median latency ratios. A zero median makes the ratio indeterminate. A new fast path needs at least 10% lower aggregate latency and at most 5% higher median latency on any browser. Functional failures block promotion regardless of speed. Explicit batching keeps its separate visibility contract.
 
-The five-package device fixture now runs 30 checks, including the native blob capability observation. The latest reports live in `site/public/dec15/` and retain the exact distribution hashes.
+The five-package device fixture now runs 30 checks and records native blob capability separately. The latest reports live in `site/public/dec15/` and retain the exact distribution hashes.
 
 After `npm run wasm:build`, run `npm run bench:responsiveness` to measure queued task delay while a codec runs, separately from storage timings. The recorded memory is Wasm linear memory. The task delay is a proxy for event-loop availability. It does not measure user interaction latency.
 

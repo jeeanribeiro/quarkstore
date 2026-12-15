@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { withBase } from 'vitepress'
 
-const dataset = ref('applications')
+const dataset = ref('downstream-linux')
 const engine = ref('chromium')
 const metric = ref('p50')
 const runs = ref({})
@@ -18,13 +18,18 @@ const labels = {
   lists: 'List all 90 settings 3 times',
 }
 const sources = {
-  applications: 'Application modules',
-  jupyterlite: 'JupyterLite app',
-  repeat: 'Chromium repeat',
+  'downstream-linux': 'Application modules · Dec 15',
+  'jupyterlite-linux': 'JupyterLite app · Dec 15',
+  'downstream-chromium-repeat-linux': 'Module repeat · Dec 15',
+  'jupyterlite-repeat-linux': 'Workspace repeat · Dec 15',
+  applications: 'Application modules · Archive',
+  jupyterlite: 'JupyterLite app · Archive',
+  repeat: 'Chromium repeat · Archive',
 }
-const path = (key) => withBase('/scoped/' + key + '.json')
+const current = computed(() => dataset.value.endsWith('-linux'))
+const path = (key) => withBase((key.endsWith('-linux') ? '/dec15/' : '/scoped/') + key + '.json')
 const data = computed(() => runs.value[dataset.value])
-const ui = computed(() => dataset.value === 'jupyterlite')
+const ui = computed(() => dataset.value.startsWith('jupyterlite'))
 const engines = computed(() => data.value?.results || data.value?.engines || {})
 const chosen = computed(() => engines.value[engine.value])
 const rows = computed(() => {
@@ -66,7 +71,7 @@ onMounted(async () => {
       <p v-else-if="!chosen">Loading paired measurements…</p>
       <template v-else>
         <p>
-          {{ engine }} {{ chosen.version }} · Windows x64 ·
+          {{ engine }} {{ chosen.version }} · {{ current ? 'Linux' : 'Windows' }} x64 ·
           {{ ui ? data.rounds : data.settings.rounds }} pairs ·
           <a :href="path(dataset)" download>Download samples</a>
         </p>

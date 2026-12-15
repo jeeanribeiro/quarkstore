@@ -1,0 +1,5159 @@
+{
+  "rows": [
+    {
+      "name": "dexie-apps-chromium.json",
+      "engine": "chromium",
+      "operation": "batch",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        13.10000000000582,
+        12.299999999988358
+      ],
+      "p95": [
+        14.60000000000582,
+        13.89999999999418
+      ],
+      "ratio": 0.9389312977086178,
+      "deltaMs95": [
+        -1.6000000000058208,
+        0.1000000000349246
+      ],
+      "wins": 13
+    },
+    {
+      "name": "dexie-apps-chromium.json",
+      "engine": "chromium",
+      "operation": "sparse",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        22.89999999999418,
+        13.60000000000582
+      ],
+      "p95": [
+        31.5,
+        18.099999999976717
+      ],
+      "ratio": 0.5938864628825012,
+      "deltaMs95": [
+        -10.60000000000582,
+        -7.399999999994179
+      ],
+      "wins": 20
+    },
+    {
+      "name": "dexie-apps-chromium.json",
+      "engine": "chromium",
+      "operation": "thread",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        0.5,
+        0.5
+      ],
+      "p95": [
+        0.6000000000058208,
+        0.6000000000058208
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -0.09999999997671694,
+        0.10000000000582077
+      ],
+      "wins": 8
+    },
+    {
+      "name": "dexie-apps-chromium.json",
+      "engine": "chromium",
+      "operation": "messages",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2.8999999999941792,
+        2.8999999999941792
+      ],
+      "p95": [
+        7.2000000000116415,
+        6.600000000005821
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1.3999999999941792,
+        0.5999999999767169
+      ],
+      "wins": 12
+    },
+    {
+      "name": "dexie-apps-chromium.json",
+      "engine": "chromium",
+      "operation": "topic",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1.2999999999883585,
+        1.2999999999883585
+      ],
+      "p95": [
+        2.099999999976717,
+        1.8000000000174623
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -0.09999999997671694,
+        0.10000000000582077
+      ],
+      "wins": 9
+    },
+    {
+      "name": "dexie-apps-firefox-repeat.json",
+      "engine": "firefox",
+      "operation": "batch",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        10,
+        10
+      ],
+      "p95": [
+        12,
+        12
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 48
+    },
+    {
+      "name": "dexie-apps-firefox-repeat.json",
+      "engine": "firefox",
+      "operation": "sparse",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        11,
+        11
+      ],
+      "p95": [
+        15,
+        19
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 48
+    },
+    {
+      "name": "dexie-apps-firefox-repeat.json",
+      "engine": "firefox",
+      "operation": "thread",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        0,
+        0
+      ],
+      "p95": [
+        1,
+        1
+      ],
+      "ratio": null,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 21
+    },
+    {
+      "name": "dexie-apps-firefox-repeat.json",
+      "engine": "firefox",
+      "operation": "messages",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        1,
+        4
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 7
+    },
+    {
+      "name": "dexie-apps-firefox-repeat.json",
+      "engine": "firefox",
+      "operation": "topic",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        1,
+        1
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 43
+    },
+    {
+      "name": "dexie-apps-firefox.json",
+      "engine": "firefox",
+      "operation": "batch",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        12,
+        11
+      ],
+      "p95": [
+        13,
+        14
+      ],
+      "ratio": 0.9166666666666666,
+      "deltaMs95": [
+        -2,
+        0
+      ],
+      "wins": 13
+    },
+    {
+      "name": "dexie-apps-firefox.json",
+      "engine": "firefox",
+      "operation": "sparse",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        13,
+        12
+      ],
+      "p95": [
+        16,
+        19
+      ],
+      "ratio": 0.9230769230769231,
+      "deltaMs95": [
+        -2,
+        0
+      ],
+      "wins": 10
+    },
+    {
+      "name": "dexie-apps-firefox.json",
+      "engine": "firefox",
+      "operation": "thread",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        0
+      ],
+      "p95": [
+        2,
+        2
+      ],
+      "ratio": null,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 7
+    },
+    {
+      "name": "dexie-apps-firefox.json",
+      "engine": "firefox",
+      "operation": "messages",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        2,
+        4
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 4
+    },
+    {
+      "name": "dexie-apps-firefox.json",
+      "engine": "firefox",
+      "operation": "topic",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        0,
+        1
+      ],
+      "p95": [
+        1,
+        3
+      ],
+      "ratio": null,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 4
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "chromium",
+      "operation": "batch",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        11.199999999982538,
+        11.299999999988358
+      ],
+      "p95": [
+        14,
+        12.700000000011642
+      ],
+      "ratio": 1.008928571429105,
+      "deltaMs95": [
+        -1.099999999976717,
+        1.2999999999883585
+      ],
+      "wins": 11
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "chromium",
+      "operation": "sparse",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        22.300000000017462,
+        12.800000000017462
+      ],
+      "p95": [
+        24.20000000001164,
+        14.700000000011642
+      ],
+      "ratio": 0.5739910313904681,
+      "deltaMs95": [
+        -10.299999999988358,
+        -7
+      ],
+      "wins": 20
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "chromium",
+      "operation": "thread",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        0.5,
+        0.40000000002328306
+      ],
+      "p95": [
+        0.7000000000116415,
+        0.5
+      ],
+      "ratio": 0.8000000000465661,
+      "deltaMs95": [
+        -0.20000000001164153,
+        0
+      ],
+      "wins": 13
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "chromium",
+      "operation": "messages",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2.7000000000116415,
+        2.6000000000058208
+      ],
+      "p95": [
+        8.099999999976717,
+        6
+      ],
+      "ratio": 0.9629629629609668,
+      "deltaMs95": [
+        -0.1000000000349246,
+        0
+      ],
+      "wins": 14
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "chromium",
+      "operation": "topic",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1.3000000000174623,
+        1.2000000000116415
+      ],
+      "p95": [
+        1.3999999999941792,
+        1.3000000000174623
+      ],
+      "ratio": 0.9230769230734789,
+      "deltaMs95": [
+        -0.1999999999825377,
+        -2.9103830456733704e-11
+      ],
+      "wins": 18
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "firefox",
+      "operation": "batch",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        11,
+        10
+      ],
+      "p95": [
+        14,
+        15
+      ],
+      "ratio": 0.9090909090909091,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 9
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "firefox",
+      "operation": "sparse",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        12,
+        12
+      ],
+      "p95": [
+        14,
+        16
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        1
+      ],
+      "wins": 6
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "firefox",
+      "operation": "thread",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        0,
+        0
+      ],
+      "p95": [
+        1,
+        1
+      ],
+      "ratio": null,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 7
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "firefox",
+      "operation": "messages",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        4,
+        3
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 5
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "firefox",
+      "operation": "topic",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        2,
+        2
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 8
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "webkit",
+      "operation": "batch",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        20,
+        18
+      ],
+      "p95": [
+        21,
+        19
+      ],
+      "ratio": 0.9,
+      "deltaMs95": [
+        -3,
+        -1
+      ],
+      "wins": 19
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "webkit",
+      "operation": "sparse",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        54,
+        27
+      ],
+      "p95": [
+        67,
+        30
+      ],
+      "ratio": 0.5,
+      "deltaMs95": [
+        -28,
+        -26
+      ],
+      "wins": 20
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "webkit",
+      "operation": "thread",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        1,
+        1
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 0
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "webkit",
+      "operation": "messages",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        4,
+        4
+      ],
+      "p95": [
+        4,
+        4
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        1
+      ],
+      "wins": 3
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "engine": "webkit",
+      "operation": "topic",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2,
+        2
+      ],
+      "p95": [
+        3,
+        3
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 6
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "chromium",
+      "operation": "batch",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        13.800000000017462,
+        12.5
+      ],
+      "p95": [
+        15.799999999988358,
+        14.300000000017462
+      ],
+      "ratio": 0.9057971014481292,
+      "deltaMs95": [
+        -1.8000000000174623,
+        -0.6000000000058208
+      ],
+      "wins": 17
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "chromium",
+      "operation": "sparse",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        22.60000000000582,
+        13.5
+      ],
+      "p95": [
+        25.10000000000582,
+        17.199999999982538
+      ],
+      "ratio": 0.597345132743209,
+      "deltaMs95": [
+        -11.200000000011642,
+        -7.800000000017462
+      ],
+      "wins": 20
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "chromium",
+      "operation": "thread",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        0.5,
+        0.5
+      ],
+      "p95": [
+        0.6000000000058208,
+        0.5999999999767169
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -0.09999999997671694,
+        0.09999999997671694
+      ],
+      "wins": 8
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "chromium",
+      "operation": "messages",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2.6000000000058208,
+        2.599999999976717
+      ],
+      "p95": [
+        6.600000000005821,
+        6
+      ],
+      "ratio": 0.9999999999888062,
+      "deltaMs95": [
+        -0.1999999999825377,
+        0.1999999999825377
+      ],
+      "wins": 11
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "chromium",
+      "operation": "topic",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1.2000000000116415,
+        1.2999999999883585
+      ],
+      "p95": [
+        1.3000000000174623,
+        1.3000000000174623
+      ],
+      "ratio": 1.0833333333131223,
+      "deltaMs95": [
+        -0.09999999997671694,
+        0.09999999997671694
+      ],
+      "wins": 9
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "firefox",
+      "operation": "batch",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        12,
+        12
+      ],
+      "p95": [
+        16,
+        14
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -2,
+        0
+      ],
+      "wins": 11
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "firefox",
+      "operation": "sparse",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        14,
+        13
+      ],
+      "p95": [
+        18,
+        17
+      ],
+      "ratio": 0.9285714285714286,
+      "deltaMs95": [
+        -2,
+        0
+      ],
+      "wins": 12
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "firefox",
+      "operation": "thread",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        0,
+        0
+      ],
+      "p95": [
+        1,
+        1
+      ],
+      "ratio": null,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 9
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "firefox",
+      "operation": "messages",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        3,
+        3
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        1
+      ],
+      "wins": 5
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "firefox",
+      "operation": "topic",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        1,
+        3
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 6
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "webkit",
+      "operation": "batch",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        20,
+        18
+      ],
+      "p95": [
+        26,
+        26
+      ],
+      "ratio": 0.9,
+      "deltaMs95": [
+        -2,
+        -1
+      ],
+      "wins": 16
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "webkit",
+      "operation": "sparse",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        55,
+        28
+      ],
+      "p95": [
+        59,
+        29
+      ],
+      "ratio": 0.509090909090909,
+      "deltaMs95": [
+        -29,
+        -27
+      ],
+      "wins": 20
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "webkit",
+      "operation": "thread",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        2,
+        1
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 2
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "webkit",
+      "operation": "messages",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        4,
+        4
+      ],
+      "p95": [
+        4,
+        5
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 4
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "engine": "webkit",
+      "operation": "topic",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2,
+        2
+      ],
+      "p95": [
+        2,
+        3
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 0
+    },
+    {
+      "name": "idb-apps-firefox-repeat.json",
+      "engine": "firefox",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        9,
+        9
+      ],
+      "p95": [
+        13,
+        12
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 43
+    },
+    {
+      "name": "idb-apps-firefox-repeat.json",
+      "engine": "firefox",
+      "operation": "change",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        2,
+        2
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 25
+    },
+    {
+      "name": "idb-apps-firefox-repeat.json",
+      "engine": "firefox",
+      "operation": "load",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        1,
+        1
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 26
+    },
+    {
+      "name": "idb-apps-firefox-repeat.json",
+      "engine": "firefox",
+      "operation": "timestamps",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        4,
+        3
+      ],
+      "p95": [
+        5,
+        7
+      ],
+      "ratio": 0.75,
+      "deltaMs95": [
+        -1,
+        -1
+      ],
+      "wins": 69
+    },
+    {
+      "name": "idb-apps-firefox-repeat.json",
+      "engine": "firefox",
+      "operation": "queueIndex",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        2,
+        2
+      ],
+      "p95": [
+        13,
+        3
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 62
+    },
+    {
+      "name": "idb-apps-firefox-repeat.json",
+      "engine": "firefox",
+      "operation": "queueDelete",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        11,
+        7
+      ],
+      "p95": [
+        114,
+        17
+      ],
+      "ratio": 0.6363636363636364,
+      "deltaMs95": [
+        -4,
+        -3
+      ],
+      "wins": 93
+    },
+    {
+      "name": "idb-apps-firefox-snapshot-control.json",
+      "engine": "firefox",
+      "operation": "snapshot",
+      "comparison": "original control",
+      "trials": 100,
+      "p50": [
+        9,
+        9
+      ],
+      "p95": [
+        11,
+        11
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 42
+    },
+    {
+      "name": "idb-apps-firefox-snapshot-reversed.json",
+      "engine": "firefox",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        9,
+        9
+      ],
+      "p95": [
+        12,
+        13
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        1
+      ],
+      "wins": 28
+    },
+    {
+      "name": "idb-apps-firefox-snapshot.json",
+      "engine": "firefox",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        9,
+        9
+      ],
+      "p95": [
+        12,
+        13
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 38
+    },
+    {
+      "name": "idb-apps-firefox.json",
+      "engine": "firefox",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        10,
+        10
+      ],
+      "p95": [
+        12,
+        13
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 5
+    },
+    {
+      "name": "idb-apps-firefox.json",
+      "engine": "firefox",
+      "operation": "change",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        2,
+        2
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 5
+    },
+    {
+      "name": "idb-apps-firefox.json",
+      "engine": "firefox",
+      "operation": "load",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        1,
+        2
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 5
+    },
+    {
+      "name": "idb-apps-firefox.json",
+      "engine": "firefox",
+      "operation": "timestamps",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        5,
+        3
+      ],
+      "p95": [
+        7,
+        5
+      ],
+      "ratio": 0.6,
+      "deltaMs95": [
+        -2,
+        -1
+      ],
+      "wins": 16
+    },
+    {
+      "name": "idb-apps-firefox.json",
+      "engine": "firefox",
+      "operation": "queueIndex",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2,
+        1
+      ],
+      "p95": [
+        5,
+        3
+      ],
+      "ratio": 0.5,
+      "deltaMs95": [
+        -2,
+        0
+      ],
+      "wins": 14
+    },
+    {
+      "name": "idb-apps-firefox.json",
+      "engine": "firefox",
+      "operation": "queueDelete",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        12,
+        7
+      ],
+      "p95": [
+        14,
+        11
+      ],
+      "ratio": 0.5833333333333334,
+      "deltaMs95": [
+        -5,
+        -3
+      ],
+      "wins": 18
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "chromium",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        12.89999999999418,
+        12.60000000000582
+      ],
+      "p95": [
+        17.70000000001164,
+        17.5
+      ],
+      "ratio": 0.9767441860474035,
+      "deltaMs95": [
+        -2.000000000029104,
+        1.5
+      ],
+      "wins": 10
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "chromium",
+      "operation": "change",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1.3999999999941792,
+        1.400000000023283
+      ],
+      "p95": [
+        1.7999999999883585,
+        1.8000000000174623
+      ],
+      "ratio": 1.0000000000207885,
+      "deltaMs95": [
+        -0.10000000000582077,
+        0.20000000001164153
+      ],
+      "wins": 7
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "chromium",
+      "operation": "load",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1.2000000000116415,
+        1.2000000000116415
+      ],
+      "p95": [
+        2,
+        1.900000000023283
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -0.10000000000582077,
+        0
+      ],
+      "wins": 9
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "chromium",
+      "operation": "timestamps",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2.8000000000174623,
+        2.3999999999941792
+      ],
+      "p95": [
+        3.3000000000174623,
+        3.8000000000174623
+      ],
+      "ratio": 0.8571428571354327,
+      "deltaMs95": [
+        -0.6000000000058208,
+        -0.1000000000349246
+      ],
+      "wins": 16
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "chromium",
+      "operation": "queueIndex",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3,
+        2.7999999999883585
+      ],
+      "p95": [
+        3.2000000000116415,
+        3
+      ],
+      "ratio": 0.9333333333294528,
+      "deltaMs95": [
+        -0.3999999999650754,
+        0
+      ],
+      "wins": 15
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "chromium",
+      "operation": "queueDelete",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        11.39999999999418,
+        7.800000000017462
+      ],
+      "p95": [
+        14.39999999999418,
+        9.700000000011642
+      ],
+      "ratio": 0.6842105263176707,
+      "deltaMs95": [
+        -4.600000000005821,
+        -2.3000000000174623
+      ],
+      "wins": 20
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "firefox",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        11,
+        10
+      ],
+      "p95": [
+        15,
+        12
+      ],
+      "ratio": 0.9090909090909091,
+      "deltaMs95": [
+        -2,
+        1
+      ],
+      "wins": 10
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "firefox",
+      "operation": "change",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2,
+        2
+      ],
+      "p95": [
+        4,
+        2
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 5
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "firefox",
+      "operation": "load",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        2,
+        3
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 4
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "firefox",
+      "operation": "timestamps",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        5,
+        3
+      ],
+      "p95": [
+        9,
+        7
+      ],
+      "ratio": 0.6,
+      "deltaMs95": [
+        -3,
+        -1
+      ],
+      "wins": 17
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "firefox",
+      "operation": "queueIndex",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3,
+        2
+      ],
+      "p95": [
+        6,
+        3
+      ],
+      "ratio": 0.6666666666666666,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 12
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "firefox",
+      "operation": "queueDelete",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        12,
+        7
+      ],
+      "p95": [
+        17,
+        13
+      ],
+      "ratio": 0.5833333333333334,
+      "deltaMs95": [
+        -5,
+        -3
+      ],
+      "wins": 18
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "webkit",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        6,
+        6
+      ],
+      "p95": [
+        7,
+        6
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 6
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "webkit",
+      "operation": "change",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2,
+        2
+      ],
+      "p95": [
+        2,
+        2
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 4
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "webkit",
+      "operation": "load",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        2,
+        2
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 7
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "webkit",
+      "operation": "timestamps",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3,
+        2
+      ],
+      "p95": [
+        4,
+        3
+      ],
+      "ratio": 0.6666666666666666,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 13
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "webkit",
+      "operation": "queueIndex",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3,
+        3
+      ],
+      "p95": [
+        4,
+        3
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 6
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "engine": "webkit",
+      "operation": "queueDelete",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        12,
+        7
+      ],
+      "p95": [
+        14,
+        9
+      ],
+      "ratio": 0.5833333333333334,
+      "deltaMs95": [
+        -6,
+        -4
+      ],
+      "wins": 19
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "chromium",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        10.299999999988358,
+        12
+      ],
+      "p95": [
+        17.5,
+        17.19999999999709
+      ],
+      "ratio": 1.1650485436906373,
+      "deltaMs95": [
+        -0.3000000000029104,
+        2.3000000000029104
+      ],
+      "wins": 8
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "chromium",
+      "operation": "change",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1.2999999999883585,
+        1.3000000000029104
+      ],
+      "p95": [
+        2.099999999991269,
+        3.6999999999970896
+      ],
+      "ratio": 1.0000000000111937,
+      "deltaMs95": [
+        -0.10000000000582077,
+        0.1999999999825377
+      ],
+      "wins": 9
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "chromium",
+      "operation": "load",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1.1999999999970896,
+        1.1000000000058208
+      ],
+      "p95": [
+        2,
+        1.8999999999941792
+      ],
+      "ratio": 0.9166666666737405,
+      "deltaMs95": [
+        -0.10000000000582077,
+        0.09999999999126885
+      ],
+      "wins": 12
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "chromium",
+      "operation": "timestamps",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2.5,
+        2.099999999991269
+      ],
+      "p95": [
+        3.3000000000029104,
+        2.6999999999970896
+      ],
+      "ratio": 0.8399999999965075,
+      "deltaMs95": [
+        -0.5999999999912689,
+        -0.19999999999708962
+      ],
+      "wins": 17
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "chromium",
+      "operation": "queueIndex",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2.7000000000116415,
+        2.7000000000116415
+      ],
+      "p95": [
+        3.099999999991269,
+        2.8999999999941792
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -0.10000000000582077,
+        0.10000000000582077
+      ],
+      "wins": 7
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "chromium",
+      "operation": "queueDelete",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        11.39999999999418,
+        7.30000000000291
+      ],
+      "p95": [
+        16,
+        9.599999999976717
+      ],
+      "ratio": 0.6403508771935648,
+      "deltaMs95": [
+        -5.999999999985448,
+        -2.8999999999941792
+      ],
+      "wins": 20
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "firefox",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        10,
+        10
+      ],
+      "p95": [
+        12,
+        13
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        2
+      ],
+      "wins": 6
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "firefox",
+      "operation": "change",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2,
+        2
+      ],
+      "p95": [
+        3,
+        2
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        1
+      ],
+      "wins": 4
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "firefox",
+      "operation": "load",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        1,
+        2
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        1
+      ],
+      "wins": 3
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "firefox",
+      "operation": "timestamps",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        5,
+        3
+      ],
+      "p95": [
+        7,
+        4
+      ],
+      "ratio": 0.6,
+      "deltaMs95": [
+        -2,
+        -1
+      ],
+      "wins": 16
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "firefox",
+      "operation": "queueIndex",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2,
+        2
+      ],
+      "p95": [
+        3,
+        3
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 10
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "firefox",
+      "operation": "queueDelete",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        12,
+        8
+      ],
+      "p95": [
+        14,
+        9
+      ],
+      "ratio": 0.6666666666666666,
+      "deltaMs95": [
+        -5,
+        -3
+      ],
+      "wins": 19
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "webkit",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        5,
+        5
+      ],
+      "p95": [
+        7,
+        6
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 8
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "webkit",
+      "operation": "change",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        2,
+        2
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        1
+      ],
+      "wins": 4
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "webkit",
+      "operation": "load",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        2,
+        2
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 8
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "webkit",
+      "operation": "timestamps",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3,
+        2
+      ],
+      "p95": [
+        4,
+        3
+      ],
+      "ratio": 0.6666666666666666,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 11
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "webkit",
+      "operation": "queueIndex",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3,
+        2
+      ],
+      "p95": [
+        4,
+        3
+      ],
+      "ratio": 0.6666666666666666,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 13
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "engine": "webkit",
+      "operation": "queueDelete",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        11,
+        6
+      ],
+      "p95": [
+        12,
+        7
+      ],
+      "ratio": 0.5454545454545454,
+      "deltaMs95": [
+        -5,
+        -5
+      ],
+      "wins": 20
+    },
+    {
+      "name": "tldraw-editor.json",
+      "engine": "chromium",
+      "operation": "mount",
+      "comparison": "original to direct",
+      "trials": 12,
+      "p50": [
+        48.89999999999418,
+        51.10000000000582
+      ],
+      "p95": [
+        60.20000000001164,
+        86.70000000001164
+      ],
+      "ratio": 1.0449897750513681,
+      "deltaMs95": [
+        -1.1999999999825377,
+        5
+      ],
+      "wins": 3
+    },
+    {
+      "name": "tldraw-editor.json",
+      "engine": "chromium",
+      "operation": "edit",
+      "comparison": "original to direct",
+      "trials": 12,
+      "p50": [
+        362.20000000001164,
+        362.80000000001746
+      ],
+      "p95": [
+        371.8999999999942,
+        370.79999999998836
+      ],
+      "ratio": 1.0016565433462337,
+      "deltaMs95": [
+        -2.099999999976717,
+        2.1000000000058208
+      ],
+      "wins": 4
+    },
+    {
+      "name": "tldraw-editor.json",
+      "engine": "chromium",
+      "operation": "write",
+      "comparison": "original to direct",
+      "trials": 12,
+      "p50": [
+        4.399999999994179,
+        4.300000000017462
+      ],
+      "p95": [
+        13.200000000011642,
+        4.899999999994179
+      ],
+      "ratio": 0.9772727272779889,
+      "deltaMs95": [
+        -0.1999999999825377,
+        0.09999999997671694
+      ],
+      "wins": 6
+    },
+    {
+      "name": "vue-todo-firefox-repeat.json",
+      "engine": "firefox",
+      "operation": "toggle",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        6,
+        6
+      ],
+      "p95": [
+        18,
+        28
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 32
+    },
+    {
+      "name": "vue-todo-firefox-repeat.json",
+      "engine": "firefox",
+      "operation": "sort",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        2,
+        2
+      ],
+      "p95": [
+        6,
+        7
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 37
+    },
+    {
+      "name": "vue-todo-legacy.json",
+      "engine": "chromium",
+      "operation": "toggle",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3.400000000023283,
+        3.2000000000116415
+      ],
+      "p95": [
+        3.800000000046566,
+        3.800000000046566
+      ],
+      "ratio": 0.9411764705852141,
+      "deltaMs95": [
+        -0.40000000002328306,
+        0.09999999997671694
+      ],
+      "wins": 13
+    },
+    {
+      "name": "vue-todo-legacy.json",
+      "engine": "chromium",
+      "operation": "sort",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2.6000000000349246,
+        1.6000000000349246
+      ],
+      "p95": [
+        3.2000000000116415,
+        5.5
+      ],
+      "ratio": 0.6153846153897817,
+      "deltaMs95": [
+        -1.1000000000349246,
+        -0.7999999999883585
+      ],
+      "wins": 17
+    },
+    {
+      "name": "vue-todo-legacy.json",
+      "engine": "firefox",
+      "operation": "toggle",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        5,
+        6
+      ],
+      "p95": [
+        8,
+        6
+      ],
+      "ratio": 1.2,
+      "deltaMs95": [
+        0,
+        1
+      ],
+      "wins": 5
+    },
+    {
+      "name": "vue-todo-legacy.json",
+      "engine": "firefox",
+      "operation": "sort",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        4,
+        2
+      ],
+      "p95": [
+        7,
+        3
+      ],
+      "ratio": 0.5,
+      "deltaMs95": [
+        -2,
+        -2
+      ],
+      "wins": 18
+    },
+    {
+      "name": "vue-todo-legacy.json",
+      "engine": "webkit",
+      "operation": "toggle",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        6,
+        6
+      ],
+      "p95": [
+        12,
+        8
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 6
+    },
+    {
+      "name": "vue-todo-legacy.json",
+      "engine": "webkit",
+      "operation": "sort",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        6,
+        3
+      ],
+      "p95": [
+        11,
+        3
+      ],
+      "ratio": 0.5,
+      "deltaMs95": [
+        -3,
+        -3
+      ],
+      "wins": 19
+    },
+    {
+      "name": "vue-todo-webkit-repeat.json",
+      "engine": "webkit",
+      "operation": "toggle",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        7,
+        7
+      ],
+      "p95": [
+        10,
+        9
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        1
+      ],
+      "wins": 36
+    },
+    {
+      "name": "vue-todo-webkit-repeat.json",
+      "engine": "webkit",
+      "operation": "sort",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        3,
+        3
+      ],
+      "p95": [
+        4,
+        4
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 21
+    },
+    {
+      "name": "extended-timings/vue-todo.json",
+      "engine": "chromium",
+      "operation": "toggle",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3.599999999976717,
+        3.3000000000174623
+      ],
+      "p95": [
+        4.2999999999883585,
+        4.100000000005821
+      ],
+      "ratio": 0.9166666666774459,
+      "deltaMs95": [
+        -0.7000000000116415,
+        -0.09999999997671694
+      ],
+      "wins": 17
+    },
+    {
+      "name": "extended-timings/vue-todo.json",
+      "engine": "chromium",
+      "operation": "sort",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1.6999999999825377,
+        1.599999999976717
+      ],
+      "p95": [
+        1.8999999999941792,
+        3.7000000000116415
+      ],
+      "ratio": 0.9411764705842071,
+      "deltaMs95": [
+        -0.20000000001164153,
+        0.10000000000582077
+      ],
+      "wins": 9
+    },
+    {
+      "name": "extended-timings/vue-todo.json",
+      "engine": "firefox",
+      "operation": "toggle",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        6,
+        6
+      ],
+      "p95": [
+        11,
+        10
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -2,
+        1
+      ],
+      "wins": 10
+    },
+    {
+      "name": "extended-timings/vue-todo.json",
+      "engine": "firefox",
+      "operation": "sort",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2,
+        2
+      ],
+      "p95": [
+        5,
+        3
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 6
+    },
+    {
+      "name": "extended-timings/vue-todo.json",
+      "engine": "webkit",
+      "operation": "toggle",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        6,
+        6
+      ],
+      "p95": [
+        7,
+        7
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 8
+    },
+    {
+      "name": "extended-timings/vue-todo.json",
+      "engine": "webkit",
+      "operation": "sort",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2,
+        3
+      ],
+      "p95": [
+        3,
+        3
+      ],
+      "ratio": 1.5,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 4
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "chromium",
+      "operation": "batch",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        15.799999999988358,
+        14.5
+      ],
+      "p95": [
+        18.20000000001164,
+        16.100000000034925
+      ],
+      "ratio": 0.9177215189880179,
+      "deltaMs95": [
+        -2.5000000000582077,
+        0.09999999997671694
+      ],
+      "wins": 16
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "chromium",
+      "operation": "sparse",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        26.79999999998836,
+        14.900000000023283
+      ],
+      "p95": [
+        29.5,
+        17.800000000046566
+      ],
+      "ratio": 0.5559701492548417,
+      "deltaMs95": [
+        -12.699999999953434,
+        -10.29999999993015
+      ],
+      "wins": 20
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "chromium",
+      "operation": "thread",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        0.6000000000349246,
+        0.6000000000349246
+      ],
+      "p95": [
+        0.7999999999883585,
+        0.7000000000116415
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -0.1000000000349246,
+        5.820766091346741e-11
+      ],
+      "wins": 13
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "chromium",
+      "operation": "messages",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2.900000000023283,
+        2.8999999999650754
+      ],
+      "p95": [
+        6,
+        7.600000000034925
+      ],
+      "ratio": 0.9999999999799284,
+      "deltaMs95": [
+        -0.20000000001164153,
+        0.19999999995343387
+      ],
+      "wins": 9
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "chromium",
+      "operation": "topic",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1.400000000023283,
+        1.5
+      ],
+      "p95": [
+        1.5,
+        1.6000000000349246
+      ],
+      "ratio": 1.0714285714107528,
+      "deltaMs95": [
+        -0.09999999997671694,
+        0.1000000000349246
+      ],
+      "wins": 5
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "firefox",
+      "operation": "batch",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        14,
+        13
+      ],
+      "p95": [
+        17,
+        18
+      ],
+      "ratio": 0.9285714285714286,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 13
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "firefox",
+      "operation": "sparse",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        17,
+        17
+      ],
+      "p95": [
+        21,
+        21
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -3,
+        2
+      ],
+      "wins": 10
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "firefox",
+      "operation": "thread",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        0,
+        1
+      ],
+      "p95": [
+        1,
+        1
+      ],
+      "ratio": null,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 6
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "firefox",
+      "operation": "messages",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        3,
+        4
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 8
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "firefox",
+      "operation": "topic",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        2,
+        2
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        1
+      ],
+      "wins": 3
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "webkit",
+      "operation": "batch",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        25,
+        22
+      ],
+      "p95": [
+        29,
+        24
+      ],
+      "ratio": 0.88,
+      "deltaMs95": [
+        -4,
+        -2
+      ],
+      "wins": 19
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "webkit",
+      "operation": "sparse",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        70,
+        35
+      ],
+      "p95": [
+        75,
+        40
+      ],
+      "ratio": 0.5,
+      "deltaMs95": [
+        -37,
+        -31
+      ],
+      "wins": 20
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "webkit",
+      "operation": "thread",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        2,
+        1
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 2
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "webkit",
+      "operation": "messages",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        4,
+        4
+      ],
+      "p95": [
+        5,
+        5
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 5
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "engine": "webkit",
+      "operation": "topic",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2,
+        2
+      ],
+      "p95": [
+        3,
+        3
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 7
+    },
+    {
+      "name": "downstream-chromium-repeat.json",
+      "engine": "chromium",
+      "operation": "settingsSave",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        18.099999999976717,
+        11
+      ],
+      "p95": [
+        26.70000000001164,
+        16.79999999998836
+      ],
+      "ratio": 0.607734806630616,
+      "deltaMs95": [
+        -8.200000000011642,
+        -6.2999999999883585
+      ],
+      "wins": 96
+    },
+    {
+      "name": "downstream-chromium-repeat.json",
+      "engine": "chromium",
+      "operation": "settingsList",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        24.79999999998836,
+        15.300000000046566
+      ],
+      "p95": [
+        32.59999999997672,
+        33.399999999965075
+      ],
+      "ratio": 0.616935483873135,
+      "deltaMs95": [
+        -9.900000000023283,
+        -8.600000000034925
+      ],
+      "wins": 93
+    },
+    {
+      "name": "downstream-chromium-repeat.json",
+      "engine": "chromium",
+      "operation": "filesSave",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        60.20000000001164,
+        56.79999999998836
+      ],
+      "p95": [
+        82.89999999996508,
+        85.40000000002328
+      ],
+      "ratio": 0.9435215946840095,
+      "deltaMs95": [
+        -9,
+        1.7000000000116415
+      ],
+      "wins": 51
+    },
+    {
+      "name": "downstream-chromium-repeat.json",
+      "engine": "chromium",
+      "operation": "filesLoad",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        240.90000000002328,
+        237
+      ],
+      "p95": [
+        285.8999999999651,
+        291.0999999999767
+      ],
+      "ratio": 0.983810709838012,
+      "deltaMs95": [
+        -9.599999999976717,
+        4.599999999976717
+      ],
+      "wins": 58
+    },
+    {
+      "name": "downstream-chromium-repeat.json",
+      "engine": "chromium",
+      "operation": "libraryRoundTrip",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        26.399999999965075,
+        25.79999999998836
+      ],
+      "p95": [
+        38.300000000046566,
+        34.79999999998836
+      ],
+      "ratio": 0.9772727272735792,
+      "deltaMs95": [
+        -1,
+        -0.20000000001164153
+      ],
+      "wins": 59
+    },
+    {
+      "name": "downstream.json",
+      "engine": "chromium",
+      "operation": "settingsSave",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        17.70000000001164,
+        10.300000000046566
+      ],
+      "p95": [
+        19.79999999998836,
+        11.200000000011642
+      ],
+      "ratio": 0.5819209039570504,
+      "deltaMs95": [
+        -8.800000000046566,
+        -5.5
+      ],
+      "wins": 20
+    },
+    {
+      "name": "downstream.json",
+      "engine": "chromium",
+      "operation": "settingsList",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        25.79999999998836,
+        16.099999999976717
+      ],
+      "p95": [
+        30.29999999998836,
+        23.600000000034925
+      ],
+      "ratio": 0.6240310077513171,
+      "deltaMs95": [
+        -11.100000000034925,
+        -8.900000000023283
+      ],
+      "wins": 19
+    },
+    {
+      "name": "downstream.json",
+      "engine": "chromium",
+      "operation": "filesSave",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        20.400000000023283,
+        16.900000000023283
+      ],
+      "p95": [
+        27.399999999965075,
+        27
+      ],
+      "ratio": 0.8284313725492154,
+      "deltaMs95": [
+        -6.2999999999883585,
+        -0.49999999994179234
+      ],
+      "wins": 15
+    },
+    {
+      "name": "downstream.json",
+      "engine": "chromium",
+      "operation": "filesLoad",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        79.70000000001164,
+        77.39999999996508
+      ],
+      "p95": [
+        92.5,
+        89.20000000001164
+      ],
+      "ratio": 0.9711417816807248,
+      "deltaMs95": [
+        -11.699999999953434,
+        5.100000000034925
+      ],
+      "wins": 13
+    },
+    {
+      "name": "downstream.json",
+      "engine": "chromium",
+      "operation": "libraryRoundTrip",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        4.600000000034925,
+        8.199999999953434
+      ],
+      "p95": [
+        14.700000000011642,
+        14.099999999976717
+      ],
+      "ratio": 1.7826086956285168,
+      "deltaMs95": [
+        -8.5,
+        8
+      ],
+      "wins": 7
+    },
+    {
+      "name": "downstream.json",
+      "engine": "firefox",
+      "operation": "settingsSave",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        19,
+        14
+      ],
+      "p95": [
+        65,
+        16
+      ],
+      "ratio": 0.7368421052631579,
+      "deltaMs95": [
+        -8,
+        -5
+      ],
+      "wins": 20
+    },
+    {
+      "name": "downstream.json",
+      "engine": "firefox",
+      "operation": "settingsList",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        42,
+        29
+      ],
+      "p95": [
+        54,
+        51
+      ],
+      "ratio": 0.6904761904761905,
+      "deltaMs95": [
+        -16,
+        -9
+      ],
+      "wins": 19
+    },
+    {
+      "name": "downstream.json",
+      "engine": "firefox",
+      "operation": "filesSave",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        9,
+        7
+      ],
+      "p95": [
+        11,
+        8
+      ],
+      "ratio": 0.7777777777777778,
+      "deltaMs95": [
+        -5,
+        -1
+      ],
+      "wins": 18
+    },
+    {
+      "name": "downstream.json",
+      "engine": "firefox",
+      "operation": "filesLoad",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        16,
+        16
+      ],
+      "p95": [
+        18,
+        23
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 9
+    },
+    {
+      "name": "downstream.json",
+      "engine": "firefox",
+      "operation": "libraryRoundTrip",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        8,
+        7
+      ],
+      "p95": [
+        11,
+        10
+      ],
+      "ratio": 0.875,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 9
+    },
+    {
+      "name": "downstream.json",
+      "engine": "webkit",
+      "operation": "settingsSave",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        21,
+        13
+      ],
+      "p95": [
+        23,
+        15
+      ],
+      "ratio": 0.6190476190476191,
+      "deltaMs95": [
+        -9,
+        -8
+      ],
+      "wins": 20
+    },
+    {
+      "name": "downstream.json",
+      "engine": "webkit",
+      "operation": "settingsList",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        22,
+        15
+      ],
+      "p95": [
+        25,
+        18
+      ],
+      "ratio": 0.6818181818181818,
+      "deltaMs95": [
+        -8,
+        -5
+      ],
+      "wins": 19
+    },
+    {
+      "name": "downstream.json",
+      "engine": "webkit",
+      "operation": "filesSave",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        14,
+        9
+      ],
+      "p95": [
+        18,
+        10
+      ],
+      "ratio": 0.6428571428571429,
+      "deltaMs95": [
+        -5,
+        -4
+      ],
+      "wins": 19
+    },
+    {
+      "name": "downstream.json",
+      "engine": "webkit",
+      "operation": "filesLoad",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        13,
+        13
+      ],
+      "p95": [
+        15,
+        15
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 9
+    },
+    {
+      "name": "downstream.json",
+      "engine": "webkit",
+      "operation": "libraryRoundTrip",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        8,
+        7
+      ],
+      "p95": [
+        10,
+        9
+      ],
+      "ratio": 0.875,
+      "deltaMs95": [
+        -2,
+        0
+      ],
+      "wins": 16
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "chromium",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        13.200000000011642,
+        14.199999999953434
+      ],
+      "p95": [
+        20,
+        19.79999999998836
+      ],
+      "ratio": 1.0757575757530993,
+      "deltaMs95": [
+        0.29999999998835847,
+        2
+      ],
+      "wins": 6
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "chromium",
+      "operation": "change",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1.6000000000349246,
+        1.7000000000116415
+      ],
+      "p95": [
+        2.099999999976717,
+        2
+      ],
+      "ratio": 1.0624999999840838,
+      "deltaMs95": [
+        0,
+        0.20000000001164153
+      ],
+      "wins": 6
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "chromium",
+      "operation": "load",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1.400000000023283,
+        1.400000000023283
+      ],
+      "p95": [
+        1.900000000023283,
+        1.900000000023283
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -0.09999999997671694,
+        0.09999999997671694
+      ],
+      "wins": 8
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "chromium",
+      "operation": "timestamps",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3.5,
+        2.8999999999650754
+      ],
+      "p95": [
+        4.2999999999883585,
+        3.300000000046566
+      ],
+      "ratio": 0.8285714285614502,
+      "deltaMs95": [
+        -0.7000000000116415,
+        -0.49999999994179234
+      ],
+      "wins": 17
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "chromium",
+      "operation": "queueIndex",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3.099999999976717,
+        3
+      ],
+      "p95": [
+        3.3999999999650754,
+        3.400000000023283
+      ],
+      "ratio": 0.9677419354911394,
+      "deltaMs95": [
+        -0.20000000001164153,
+        5.820766091346741e-11
+      ],
+      "wins": 9
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "chromium",
+      "operation": "queueDelete",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        13.700000000011642,
+        9
+      ],
+      "p95": [
+        16.400000000023283,
+        11.299999999988358
+      ],
+      "ratio": 0.6569343065687848,
+      "deltaMs95": [
+        -5.200000000069849,
+        -3.7000000000116415
+      ],
+      "wins": 20
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "firefox",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        13,
+        13
+      ],
+      "p95": [
+        16,
+        16
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 9
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "firefox",
+      "operation": "change",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2,
+        2
+      ],
+      "p95": [
+        3,
+        5
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 6
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "firefox",
+      "operation": "load",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1,
+        1
+      ],
+      "p95": [
+        2,
+        2
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 7
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "firefox",
+      "operation": "timestamps",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        6,
+        4
+      ],
+      "p95": [
+        7,
+        5
+      ],
+      "ratio": 0.6666666666666666,
+      "deltaMs95": [
+        -2,
+        0
+      ],
+      "wins": 14
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "firefox",
+      "operation": "queueIndex",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3,
+        2
+      ],
+      "p95": [
+        8,
+        3
+      ],
+      "ratio": 0.6666666666666666,
+      "deltaMs95": [
+        -2,
+        -1
+      ],
+      "wins": 17
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "firefox",
+      "operation": "queueDelete",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        14,
+        9
+      ],
+      "p95": [
+        23,
+        14
+      ],
+      "ratio": 0.6428571428571429,
+      "deltaMs95": [
+        -7,
+        -4
+      ],
+      "wins": 20
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "webkit",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        6,
+        7
+      ],
+      "p95": [
+        7,
+        8
+      ],
+      "ratio": 1.1666666666666667,
+      "deltaMs95": [
+        0,
+        1
+      ],
+      "wins": 2
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "webkit",
+      "operation": "change",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2,
+        2
+      ],
+      "p95": [
+        2,
+        2
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 7
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "webkit",
+      "operation": "load",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        2,
+        1
+      ],
+      "p95": [
+        2,
+        2
+      ],
+      "ratio": 0.5,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 10
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "webkit",
+      "operation": "timestamps",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3,
+        2
+      ],
+      "p95": [
+        4,
+        4
+      ],
+      "ratio": 0.6666666666666666,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 10
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "webkit",
+      "operation": "queueIndex",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        4,
+        3
+      ],
+      "p95": [
+        6,
+        4
+      ],
+      "ratio": 0.75,
+      "deltaMs95": [
+        -1,
+        0
+      ],
+      "wins": 10
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "engine": "webkit",
+      "operation": "queueDelete",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        16,
+        9
+      ],
+      "p95": [
+        20,
+        11
+      ],
+      "ratio": 0.5625,
+      "deltaMs95": [
+        -8,
+        -6
+      ],
+      "wins": 20
+    },
+    {
+      "name": "jupyterlite-repeat.json",
+      "engine": "chromium",
+      "operation": "restore",
+      "comparison": "original to direct",
+      "trials": 60,
+      "p50": [
+        334.30000000004657,
+        330
+      ],
+      "p95": [
+        352.79999999993015,
+        354.5999999999767
+      ],
+      "ratio": 0.9871373018245708,
+      "deltaMs95": [
+        -8.70000000006985,
+        0
+      ],
+      "wins": 32
+    },
+    {
+      "name": "jupyterlite-repeat.json",
+      "engine": "chromium",
+      "operation": "command",
+      "comparison": "original to direct",
+      "trials": 60,
+      "p50": [
+        151.5,
+        133.70000000006985
+      ],
+      "p95": [
+        173.40000000002328,
+        150.80000000004657
+      ],
+      "ratio": 0.8825082508255435,
+      "deltaMs95": [
+        -23.400000000023283,
+        -9.199999999953434
+      ],
+      "wins": 46
+    },
+    {
+      "name": "jupyterlite-repeat.json",
+      "engine": "chromium",
+      "operation": "lists",
+      "comparison": "original to direct",
+      "trials": 60,
+      "p50": [
+        30.099999999976717,
+        20.29999999993015
+      ],
+      "p95": [
+        71.59999999997672,
+        58.10000000009313
+      ],
+      "ratio": 0.6744186046493639,
+      "deltaMs95": [
+        -12.29999999993015,
+        -7.999999999883585
+      ],
+      "wins": 49
+    },
+    {
+      "name": "jupyterlite.json",
+      "engine": "chromium",
+      "operation": "restore",
+      "comparison": "original to direct",
+      "trials": 12,
+      "p50": [
+        329,
+        335.20000000001164
+      ],
+      "p95": [
+        342.8999999999651,
+        371.70000000001164
+      ],
+      "ratio": 1.018844984802467,
+      "deltaMs95": [
+        -18.499999999941792,
+        12.000000000058208
+      ],
+      "wins": 6
+    },
+    {
+      "name": "jupyterlite.json",
+      "engine": "chromium",
+      "operation": "command",
+      "comparison": "original to direct",
+      "trials": 12,
+      "p50": [
+        142.60000000003492,
+        129.09999999997672
+      ],
+      "p95": [
+        159.59999999997672,
+        175.09999999997672
+      ],
+      "ratio": 0.9053295932674972,
+      "deltaMs95": [
+        -29.20000000001164,
+        16.899999999965075
+      ],
+      "wins": 9
+    },
+    {
+      "name": "jupyterlite.json",
+      "engine": "chromium",
+      "operation": "lists",
+      "comparison": "original to direct",
+      "trials": 12,
+      "p50": [
+        31.70000000001164,
+        21.400000000023283
+      ],
+      "p95": [
+        71.10000000003492,
+        60.79999999998836
+      ],
+      "ratio": 0.6750788643537988,
+      "deltaMs95": [
+        -37.40000000002328,
+        6.5
+      ],
+      "wins": 8
+    },
+    {
+      "name": "jupyterlite.json",
+      "engine": "firefox",
+      "operation": "restore",
+      "comparison": "original to direct",
+      "trials": 12,
+      "p50": [
+        967,
+        957
+      ],
+      "p95": [
+        1468,
+        1053
+      ],
+      "ratio": 0.9896587383660806,
+      "deltaMs95": [
+        -52,
+        48
+      ],
+      "wins": 8
+    },
+    {
+      "name": "jupyterlite.json",
+      "engine": "firefox",
+      "operation": "command",
+      "comparison": "original to direct",
+      "trials": 12,
+      "p50": [
+        187,
+        164
+      ],
+      "p95": [
+        748,
+        220
+      ],
+      "ratio": 0.8770053475935828,
+      "deltaMs95": [
+        -57,
+        -9
+      ],
+      "wins": 11
+    },
+    {
+      "name": "jupyterlite.json",
+      "engine": "firefox",
+      "operation": "lists",
+      "comparison": "original to direct",
+      "trials": 12,
+      "p50": [
+        48,
+        38
+      ],
+      "p95": [
+        223,
+        231
+      ],
+      "ratio": 0.7916666666666666,
+      "deltaMs95": [
+        -26,
+        2
+      ],
+      "wins": 9
+    },
+    {
+      "name": "scoped-timings/vue-todo.json",
+      "engine": "chromium",
+      "operation": "toggle",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3.5,
+        3.2999999999883585
+      ],
+      "p95": [
+        4.100000000034925,
+        3.7000000000116415
+      ],
+      "ratio": 0.9428571428538167,
+      "deltaMs95": [
+        -0.40000000002328306,
+        -0.09999999997671694
+      ],
+      "wins": 18
+    },
+    {
+      "name": "scoped-timings/vue-todo.json",
+      "engine": "chromium",
+      "operation": "sort",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        1.7999999999883585,
+        1.8000000000465661
+      ],
+      "p95": [
+        2,
+        4.099999999976717
+      ],
+      "ratio": 1.0000000000323377,
+      "deltaMs95": [
+        0,
+        0.19999999995343387
+      ],
+      "wins": 6
+    },
+    {
+      "name": "scoped-timings/vue-todo.json",
+      "engine": "firefox",
+      "operation": "toggle",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        7,
+        7
+      ],
+      "p95": [
+        12,
+        13
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        3
+      ],
+      "wins": 8
+    },
+    {
+      "name": "scoped-timings/vue-todo.json",
+      "engine": "firefox",
+      "operation": "sort",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3,
+        3
+      ],
+      "p95": [
+        3,
+        3
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 6
+    },
+    {
+      "name": "scoped-timings/vue-todo.json",
+      "engine": "webkit",
+      "operation": "toggle",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        8,
+        7
+      ],
+      "p95": [
+        11,
+        9
+      ],
+      "ratio": 0.875,
+      "deltaMs95": [
+        -2,
+        0
+      ],
+      "wins": 10
+    },
+    {
+      "name": "scoped-timings/vue-todo.json",
+      "engine": "webkit",
+      "operation": "sort",
+      "comparison": "original to direct",
+      "trials": 20,
+      "p50": [
+        3,
+        3
+      ],
+      "p95": [
+        4,
+        4
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 1
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "chromium",
+      "operation": "load",
+      "comparison": "original to direct",
+      "trials": 40,
+      "p50": [
+        67,
+        67.79999999998836
+      ],
+      "p95": [
+        117.90000000002328,
+        112.10000000003492
+      ],
+      "ratio": 1.011940298507289,
+      "deltaMs95": [
+        -12.799999999988358,
+        9.300000000046566
+      ],
+      "wins": 21
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "chromium",
+      "operation": "load",
+      "comparison": "previous to direct",
+      "trials": 40,
+      "p50": [
+        62,
+        67.79999999998836
+      ],
+      "p95": [
+        116.89999999996508,
+        112.10000000003492
+      ],
+      "ratio": 1.0935483870965865,
+      "deltaMs95": [
+        -4.600000000034925,
+        17.70000000001164
+      ],
+      "wins": 23
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "chromium",
+      "operation": "load",
+      "comparison": "direct to batch",
+      "trials": 40,
+      "p50": [
+        67.79999999998836,
+        66.69999999995343
+      ],
+      "p95": [
+        112.10000000003492,
+        111.40000000002328
+      ],
+      "ratio": 0.9837758112089217,
+      "deltaMs95": [
+        -7.000000000058208,
+        11.000000000058208
+      ],
+      "wins": 21
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "chromium",
+      "operation": "load",
+      "comparison": "original to batch",
+      "trials": 40,
+      "p50": [
+        67,
+        66.69999999995343
+      ],
+      "p95": [
+        117.90000000002328,
+        111.40000000002328
+      ],
+      "ratio": 0.9955223880590065,
+      "deltaMs95": [
+        -14.499999999941792,
+        13.599999999976717
+      ],
+      "wins": 20
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "chromium",
+      "operation": "save",
+      "comparison": "original to direct",
+      "trials": 40,
+      "p50": [
+        52.90000000002328,
+        53.70000000001164
+      ],
+      "p95": [
+        75.60000000003492,
+        74.40000000002328
+      ],
+      "ratio": 1.015122873345709,
+      "deltaMs95": [
+        -8.700000000011642,
+        9.70000000006985
+      ],
+      "wins": 18
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "chromium",
+      "operation": "save",
+      "comparison": "previous to direct",
+      "trials": 40,
+      "p50": [
+        55.100000000034925,
+        53.70000000001164
+      ],
+      "p95": [
+        70.20000000001164,
+        74.40000000002328
+      ],
+      "ratio": 0.9745916515422433,
+      "deltaMs95": [
+        -10.500000000058208,
+        9.000000000058208
+      ],
+      "wins": 17
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "chromium",
+      "operation": "save",
+      "comparison": "direct to batch",
+      "trials": 40,
+      "p50": [
+        53.70000000001164,
+        47.800000000046566
+      ],
+      "p95": [
+        74.40000000002328,
+        72.59999999997672
+      ],
+      "ratio": 0.8901303538181788,
+      "deltaMs95": [
+        -15.09999999991851,
+        3.099999999976717
+      ],
+      "wins": 25
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "chromium",
+      "operation": "save",
+      "comparison": "original to batch",
+      "trials": 40,
+      "p50": [
+        52.90000000002328,
+        47.800000000046566
+      ],
+      "p95": [
+        75.60000000003492,
+        72.59999999997672
+      ],
+      "ratio": 0.9035916824201423,
+      "deltaMs95": [
+        -11.900000000023283,
+        2.3999999999650754
+      ],
+      "wins": 26
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "firefox",
+      "operation": "load",
+      "comparison": "original to direct",
+      "trials": 40,
+      "p50": [
+        12,
+        13
+      ],
+      "p95": [
+        16,
+        16
+      ],
+      "ratio": 1.0833333333333333,
+      "deltaMs95": [
+        -1,
+        2
+      ],
+      "wins": 15
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "firefox",
+      "operation": "load",
+      "comparison": "previous to direct",
+      "trials": 40,
+      "p50": [
+        12,
+        13
+      ],
+      "p95": [
+        15,
+        16
+      ],
+      "ratio": 1.0833333333333333,
+      "deltaMs95": [
+        -1,
+        3
+      ],
+      "wins": 16
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "firefox",
+      "operation": "load",
+      "comparison": "direct to batch",
+      "trials": 40,
+      "p50": [
+        13,
+        10
+      ],
+      "p95": [
+        16,
+        12
+      ],
+      "ratio": 0.7692307692307693,
+      "deltaMs95": [
+        -4,
+        -1
+      ],
+      "wins": 32
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "firefox",
+      "operation": "load",
+      "comparison": "original to batch",
+      "trials": 40,
+      "p50": [
+        12,
+        10
+      ],
+      "p95": [
+        16,
+        12
+      ],
+      "ratio": 0.8333333333333334,
+      "deltaMs95": [
+        -4,
+        -1
+      ],
+      "wins": 30
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "firefox",
+      "operation": "save",
+      "comparison": "original to direct",
+      "trials": 40,
+      "p50": [
+        9,
+        6
+      ],
+      "p95": [
+        11,
+        11
+      ],
+      "ratio": 0.6666666666666666,
+      "deltaMs95": [
+        -3,
+        -1
+      ],
+      "wins": 28
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "firefox",
+      "operation": "save",
+      "comparison": "previous to direct",
+      "trials": 40,
+      "p50": [
+        6,
+        6
+      ],
+      "p95": [
+        7,
+        11
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        1
+      ],
+      "wins": 15
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "firefox",
+      "operation": "save",
+      "comparison": "direct to batch",
+      "trials": 40,
+      "p50": [
+        6,
+        3
+      ],
+      "p95": [
+        11,
+        4
+      ],
+      "ratio": 0.5,
+      "deltaMs95": [
+        -5,
+        -3
+      ],
+      "wins": 35
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "firefox",
+      "operation": "save",
+      "comparison": "original to batch",
+      "trials": 40,
+      "p50": [
+        9,
+        3
+      ],
+      "p95": [
+        11,
+        4
+      ],
+      "ratio": 0.3333333333333333,
+      "deltaMs95": [
+        -7,
+        -5
+      ],
+      "wins": 39
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "webkit",
+      "operation": "load",
+      "comparison": "original to direct",
+      "trials": 40,
+      "p50": [
+        10,
+        10
+      ],
+      "p95": [
+        11,
+        11
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 9
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "webkit",
+      "operation": "load",
+      "comparison": "previous to direct",
+      "trials": 40,
+      "p50": [
+        10,
+        10
+      ],
+      "p95": [
+        11,
+        11
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        0,
+        0
+      ],
+      "wins": 9
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "webkit",
+      "operation": "load",
+      "comparison": "direct to batch",
+      "trials": 40,
+      "p50": [
+        10,
+        9
+      ],
+      "p95": [
+        11,
+        10
+      ],
+      "ratio": 0.9,
+      "deltaMs95": [
+        -1,
+        -1
+      ],
+      "wins": 31
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "webkit",
+      "operation": "load",
+      "comparison": "original to batch",
+      "trials": 40,
+      "p50": [
+        10,
+        9
+      ],
+      "p95": [
+        11,
+        10
+      ],
+      "ratio": 0.9,
+      "deltaMs95": [
+        -1,
+        -1
+      ],
+      "wins": 33
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "webkit",
+      "operation": "save",
+      "comparison": "original to direct",
+      "trials": 40,
+      "p50": [
+        12,
+        7
+      ],
+      "p95": [
+        14,
+        8
+      ],
+      "ratio": 0.5833333333333334,
+      "deltaMs95": [
+        -5,
+        -4
+      ],
+      "wins": 40
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "webkit",
+      "operation": "save",
+      "comparison": "previous to direct",
+      "trials": 40,
+      "p50": [
+        7,
+        7
+      ],
+      "p95": [
+        8,
+        8
+      ],
+      "ratio": 1,
+      "deltaMs95": [
+        -1,
+        1
+      ],
+      "wins": 9
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "webkit",
+      "operation": "save",
+      "comparison": "direct to batch",
+      "trials": 40,
+      "p50": [
+        7,
+        2
+      ],
+      "p95": [
+        8,
+        2
+      ],
+      "ratio": 0.2857142857142857,
+      "deltaMs95": [
+        -6,
+        -5
+      ],
+      "wins": 40
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "engine": "webkit",
+      "operation": "save",
+      "comparison": "original to batch",
+      "trials": 40,
+      "p50": [
+        12,
+        2
+      ],
+      "p95": [
+        14,
+        2
+      ],
+      "ratio": 0.16666666666666666,
+      "deltaMs95": [
+        -10,
+        -10
+      ],
+      "wins": 40
+    },
+    {
+      "name": "idb-apps-chromium-snapshot-control.json",
+      "engine": "chromium",
+      "operation": "snapshot",
+      "comparison": "original control",
+      "trials": 100,
+      "p50": [
+        33.30000000000291,
+        29.60000000000582
+      ],
+      "p95": [
+        115.89999999999418,
+        90.19999999999709
+      ],
+      "ratio": 0.888888888888986,
+      "deltaMs95": [
+        -13,
+        11.19999999999709
+      ],
+      "wins": 48
+    },
+    {
+      "name": "idb-apps-chromium-snapshot-previous.json",
+      "engine": "chromium",
+      "operation": "snapshot",
+      "comparison": "previous to direct",
+      "trials": 100,
+      "p50": [
+        30.10000000000582,
+        30.09999999999127
+      ],
+      "p95": [
+        81.29999999998836,
+        129
+      ],
+      "ratio": 0.9999999999995165,
+      "deltaMs95": [
+        -12.69999999999709,
+        12.900000000008731
+      ],
+      "wins": 53
+    },
+    {
+      "name": "idb-apps-chromium-snapshot-reversed.json",
+      "engine": "chromium",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        30.5,
+        28.69999999999709
+      ],
+      "p95": [
+        91.10000000000582,
+        83.90000000000873
+      ],
+      "ratio": 0.9409836065572816,
+      "deltaMs95": [
+        -18.09999999999127,
+        12.19999999999709
+      ],
+      "wins": 55
+    },
+    {
+      "name": "idb-apps-chromium-snapshot.json",
+      "engine": "chromium",
+      "operation": "snapshot",
+      "comparison": "original to direct",
+      "trials": 100,
+      "p50": [
+        29.80000000000291,
+        29.29999999998836
+      ],
+      "p95": [
+        81.30000000000291,
+        133
+      ],
+      "ratio": 0.9832214765095805,
+      "deltaMs95": [
+        -13.5,
+        15.400000000008731
+      ],
+      "wins": 47
+    }
+  ],
+  "decisions": [
+    {
+      "name": "dexie-apps-chromium.json",
+      "operation": "batch / original to direct",
+      "engines": 1,
+      "ratio": 0.9389312977086178,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "dexie-apps-chromium.json",
+      "operation": "sparse / original to direct",
+      "engines": 1,
+      "ratio": 0.5938864628825012,
+      "decision": "within budget"
+    },
+    {
+      "name": "dexie-apps-chromium.json",
+      "operation": "thread / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "dexie-apps-chromium.json",
+      "operation": "messages / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "dexie-apps-chromium.json",
+      "operation": "topic / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "dexie-apps-firefox-repeat.json",
+      "operation": "batch / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "dexie-apps-firefox-repeat.json",
+      "operation": "sparse / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "dexie-apps-firefox-repeat.json",
+      "operation": "thread / original to direct",
+      "engines": 1,
+      "decision": "insufficient timer resolution"
+    },
+    {
+      "name": "dexie-apps-firefox-repeat.json",
+      "operation": "messages / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "dexie-apps-firefox-repeat.json",
+      "operation": "topic / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "dexie-apps-firefox.json",
+      "operation": "batch / original to direct",
+      "engines": 1,
+      "ratio": 0.9166666666666666,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "dexie-apps-firefox.json",
+      "operation": "sparse / original to direct",
+      "engines": 1,
+      "ratio": 0.9230769230769231,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "dexie-apps-firefox.json",
+      "operation": "thread / original to direct",
+      "engines": 1,
+      "decision": "insufficient timer resolution"
+    },
+    {
+      "name": "dexie-apps-firefox.json",
+      "operation": "messages / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "dexie-apps-firefox.json",
+      "operation": "topic / original to direct",
+      "engines": 1,
+      "decision": "insufficient timer resolution"
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "operation": "batch / original to direct",
+      "engines": 3,
+      "ratio": 0.9380732424882366,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "operation": "sparse / original to direct",
+      "engines": 3,
+      "ratio": 0.6596167929240391,
+      "decision": "within budget"
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "operation": "thread / original to direct",
+      "engines": 3,
+      "decision": "insufficient timer resolution"
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "operation": "messages / original to direct",
+      "engines": 3,
+      "ratio": 0.9874986894684412,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "dexie-apps-legacy.json",
+      "operation": "topic / original to direct",
+      "engines": 3,
+      "ratio": 0.9736718881662273,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "operation": "batch / original to direct",
+      "engines": 3,
+      "ratio": 0.9341669078678461,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "operation": "sparse / original to direct",
+      "engines": 3,
+      "ratio": 0.6560626733127661,
+      "decision": "within budget"
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "operation": "thread / original to direct",
+      "engines": 3,
+      "decision": "insufficient timer resolution"
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "operation": "messages / original to direct",
+      "engines": 3,
+      "ratio": 0.9999999999962688,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "extended-timings/dexie-apps.json",
+      "operation": "topic / original to direct",
+      "engines": 3,
+      "ratio": 1.0270400246184528,
+      "decision": "over 5% in at least one browser"
+    },
+    {
+      "name": "idb-apps-firefox-repeat.json",
+      "operation": "snapshot / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-firefox-repeat.json",
+      "operation": "change / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-firefox-repeat.json",
+      "operation": "load / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-firefox-repeat.json",
+      "operation": "timestamps / original to direct",
+      "engines": 1,
+      "ratio": 0.75,
+      "decision": "within budget"
+    },
+    {
+      "name": "idb-apps-firefox-repeat.json",
+      "operation": "queueIndex / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-firefox-repeat.json",
+      "operation": "queueDelete / original to direct",
+      "engines": 1,
+      "ratio": 0.6363636363636364,
+      "decision": "within budget"
+    },
+    {
+      "name": "idb-apps-firefox-snapshot-control.json",
+      "operation": "snapshot / original control",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-firefox-snapshot-reversed.json",
+      "operation": "snapshot / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-firefox-snapshot.json",
+      "operation": "snapshot / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-firefox.json",
+      "operation": "snapshot / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-firefox.json",
+      "operation": "change / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-firefox.json",
+      "operation": "load / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-firefox.json",
+      "operation": "timestamps / original to direct",
+      "engines": 1,
+      "ratio": 0.6,
+      "decision": "within budget"
+    },
+    {
+      "name": "idb-apps-firefox.json",
+      "operation": "queueIndex / original to direct",
+      "engines": 1,
+      "ratio": 0.5,
+      "decision": "within budget"
+    },
+    {
+      "name": "idb-apps-firefox.json",
+      "operation": "queueDelete / original to direct",
+      "engines": 1,
+      "ratio": 0.5833333333333334,
+      "decision": "within budget"
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "operation": "snapshot / original to direct",
+      "engines": 3,
+      "ratio": 0.9611607992653206,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "operation": "change / original to direct",
+      "engines": 3,
+      "ratio": 1.0000000000069296,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "operation": "load / original to direct",
+      "engines": 3,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "operation": "timestamps / original to direct",
+      "engines": 3,
+      "ratio": 0.6999028047731808,
+      "decision": "within budget"
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "operation": "queueIndex / original to direct",
+      "engines": 3,
+      "ratio": 0.853719443323813,
+      "decision": "within budget"
+    },
+    {
+      "name": "idb-apps-legacy.json",
+      "operation": "queueDelete / original to direct",
+      "engines": 3,
+      "ratio": 0.6151878928200226,
+      "decision": "within budget"
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "operation": "snapshot / original to direct",
+      "engines": 3,
+      "ratio": 1.0522396769688172,
+      "decision": "over 5% in at least one browser"
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "operation": "change / original to direct",
+      "engines": 3,
+      "ratio": 1.0000000000037312,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "operation": "load / original to direct",
+      "engines": 3,
+      "ratio": 0.9714127805444082,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "operation": "timestamps / original to direct",
+      "engines": 3,
+      "ratio": 0.6952053289763265,
+      "decision": "within budget"
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "operation": "queueIndex / original to direct",
+      "engines": 3,
+      "ratio": 0.8735804647362988,
+      "decision": "within budget"
+    },
+    {
+      "name": "extended-timings/idb-apps.json",
+      "operation": "queueDelete / original to direct",
+      "engines": 3,
+      "ratio": 0.6152171568237241,
+      "decision": "within budget"
+    },
+    {
+      "name": "tldraw-editor.json",
+      "operation": "mount / original to direct",
+      "engines": 1,
+      "ratio": 1.0449897750513681,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "tldraw-editor.json",
+      "operation": "edit / original to direct",
+      "engines": 1,
+      "ratio": 1.0016565433462337,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "tldraw-editor.json",
+      "operation": "write / original to direct",
+      "engines": 1,
+      "ratio": 0.9772727272779889,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "vue-todo-firefox-repeat.json",
+      "operation": "toggle / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "vue-todo-firefox-repeat.json",
+      "operation": "sort / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "vue-todo-legacy.json",
+      "operation": "toggle / original to direct",
+      "engines": 3,
+      "ratio": 1.041399670131161,
+      "decision": "over 5% in at least one browser"
+    },
+    {
+      "name": "vue-todo-legacy.json",
+      "operation": "sort / original to direct",
+      "engines": 3,
+      "ratio": 0.5358322898386237,
+      "decision": "within budget"
+    },
+    {
+      "name": "vue-todo-webkit-repeat.json",
+      "operation": "toggle / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "vue-todo-webkit-repeat.json",
+      "operation": "sort / original to direct",
+      "engines": 1,
+      "ratio": 1,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "extended-timings/vue-todo.json",
+      "operation": "toggle / original to direct",
+      "engines": 3,
+      "ratio": 0.971412780545717,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "extended-timings/vue-todo.json",
+      "operation": "sort / original to direct",
+      "engines": 3,
+      "ratio": 1.1218137877587666,
+      "decision": "over 5% in at least one browser"
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "operation": "batch / original to direct",
+      "engines": 3,
+      "ratio": 0.908523784589521,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "operation": "sparse / original to direct",
+      "engines": 3,
+      "ratio": 0.6526402077821873,
+      "decision": "within budget"
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "operation": "thread / original to direct",
+      "engines": 3,
+      "decision": "insufficient timer resolution"
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "operation": "messages / original to direct",
+      "engines": 3,
+      "ratio": 0.9999999999933095,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "scoped-timings/dexie-apps.json",
+      "operation": "topic / original to direct",
+      "engines": 3,
+      "ratio": 1.0232641080881406,
+      "decision": "over 5% in at least one browser"
+    },
+    {
+      "name": "downstream-chromium-repeat.json",
+      "operation": "settingsSave / original to direct",
+      "engines": 1,
+      "ratio": 0.607734806630616,
+      "decision": "within budget"
+    },
+    {
+      "name": "downstream-chromium-repeat.json",
+      "operation": "settingsList / original to direct",
+      "engines": 1,
+      "ratio": 0.616935483873135,
+      "decision": "within budget"
+    },
+    {
+      "name": "downstream-chromium-repeat.json",
+      "operation": "filesSave / original to direct",
+      "engines": 1,
+      "ratio": 0.9435215946840095,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "downstream-chromium-repeat.json",
+      "operation": "filesLoad / original to direct",
+      "engines": 1,
+      "ratio": 0.983810709838012,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "downstream-chromium-repeat.json",
+      "operation": "libraryRoundTrip / original to direct",
+      "engines": 1,
+      "ratio": 0.9772727272735792,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "downstream.json",
+      "operation": "settingsSave / original to direct",
+      "engines": 3,
+      "ratio": 0.6426691951977692,
+      "decision": "within budget"
+    },
+    {
+      "name": "downstream.json",
+      "operation": "settingsList / original to direct",
+      "engines": 3,
+      "ratio": 0.6647747039175493,
+      "decision": "within budget"
+    },
+    {
+      "name": "downstream.json",
+      "operation": "filesSave / original to direct",
+      "engines": 3,
+      "ratio": 0.7454333987256986,
+      "decision": "within budget"
+    },
+    {
+      "name": "downstream.json",
+      "operation": "filesLoad / original to direct",
+      "engines": 3,
+      "ratio": 0.9902865482402514,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "downstream.json",
+      "operation": "libraryRoundTrip / original to direct",
+      "engines": 3,
+      "ratio": 1.1092362201250845,
+      "decision": "over 5% in at least one browser"
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "operation": "snapshot / original to direct",
+      "engines": 3,
+      "ratio": 1.0786661932232802,
+      "decision": "over 5% in at least one browser"
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "operation": "change / original to direct",
+      "engines": 3,
+      "ratio": 1.0204137754742417,
+      "decision": "over 5% in at least one browser"
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "operation": "load / original to direct",
+      "engines": 3,
+      "ratio": 0.7937005259840998,
+      "decision": "within budget"
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "operation": "timestamps / original to direct",
+      "engines": 3,
+      "ratio": 0.7167743878156456,
+      "decision": "within budget"
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "operation": "queueIndex / original to direct",
+      "engines": 3,
+      "ratio": 0.785072663021346,
+      "decision": "within budget"
+    },
+    {
+      "name": "scoped-timings/idb-apps.json",
+      "operation": "queueDelete / original to direct",
+      "engines": 3,
+      "ratio": 0.6193264777947352,
+      "decision": "within budget"
+    },
+    {
+      "name": "jupyterlite-repeat.json",
+      "operation": "restore / original to direct",
+      "engines": 1,
+      "ratio": 0.9871373018245708,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "jupyterlite-repeat.json",
+      "operation": "command / original to direct",
+      "engines": 1,
+      "ratio": 0.8825082508255435,
+      "decision": "within budget"
+    },
+    {
+      "name": "jupyterlite-repeat.json",
+      "operation": "lists / original to direct",
+      "engines": 1,
+      "ratio": 0.6744186046493639,
+      "decision": "within budget"
+    },
+    {
+      "name": "jupyterlite.json",
+      "operation": "restore / original to direct",
+      "engines": 2,
+      "ratio": 1.004145827183591,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "jupyterlite.json",
+      "operation": "command / original to direct",
+      "engines": 2,
+      "ratio": 0.8910549335648832,
+      "decision": "within budget"
+    },
+    {
+      "name": "jupyterlite.json",
+      "operation": "lists / original to direct",
+      "engines": 2,
+      "ratio": 0.731052278759933,
+      "decision": "within budget"
+    },
+    {
+      "name": "scoped-timings/vue-todo.json",
+      "operation": "toggle / original to direct",
+      "engines": 3,
+      "ratio": 0.9378887276823489,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "scoped-timings/vue-todo.json",
+      "operation": "sort / original to direct",
+      "engines": 3,
+      "ratio": 1.0000000000107792,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "operation": "load / original to direct",
+      "engines": 3,
+      "ratio": 1.0311115836498776,
+      "decision": "over 5% in at least one browser"
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "operation": "load / previous to direct",
+      "engines": 3,
+      "ratio": 1.0581162161383357,
+      "decision": "over 5% in at least one browser"
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "operation": "load / direct to batch",
+      "engines": 3,
+      "ratio": 0.8798293236513646,
+      "decision": "within budget"
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "operation": "load / original to batch",
+      "engines": 3,
+      "ratio": 0.9072022072517594,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "operation": "save / original to direct",
+      "engines": 3,
+      "ratio": 0.73358095793008,
+      "decision": "within budget"
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "operation": "save / previous to direct",
+      "engines": 3,
+      "ratio": 0.9914577889171514,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "operation": "save / direct to batch",
+      "engines": 3,
+      "ratio": 0.5028655183920898,
+      "decision": "within budget"
+    },
+    {
+      "name": "excalidraw-batch.json",
+      "operation": "save / original to batch",
+      "engines": 3,
+      "ratio": 0.36889256869207565,
+      "decision": "within budget"
+    },
+    {
+      "name": "idb-apps-chromium-snapshot-control.json",
+      "operation": "snapshot / original control",
+      "engines": 1,
+      "ratio": 0.888888888888986,
+      "decision": "within budget"
+    },
+    {
+      "name": "idb-apps-chromium-snapshot-previous.json",
+      "operation": "snapshot / previous to direct",
+      "engines": 1,
+      "ratio": 0.9999999999995165,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-chromium-snapshot-reversed.json",
+      "operation": "snapshot / original to direct",
+      "engines": 1,
+      "ratio": 0.9409836065572816,
+      "decision": "below 10% aggregate gain"
+    },
+    {
+      "name": "idb-apps-chromium-snapshot.json",
+      "operation": "snapshot / original to direct",
+      "engines": 1,
+      "ratio": 0.9832214765095805,
+      "decision": "below 10% aggregate gain"
+    }
+  ]
+}

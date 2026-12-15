@@ -7,6 +7,10 @@ Small, typed key-value storage on IndexedDB. Zero runtime dependencies. MIT. Rel
 
 [Live demo](https://jeanribeiro.dev/quarkstore/#playground) · [Getting started](https://jeanribeiro.dev/quarkstore/guide.html) · [API](https://jeanribeiro.dev/quarkstore/api.html) · [Migration](https://jeanribeiro.dev/quarkstore/migration.html) · [Benchmarks](https://jeanribeiro.dev/quarkstore/benchmarks.html)
 
+## Scoped previews
+
+See the [December 15 qualification report](QUALIFICATION.md) for the five independent packages, file-level batch recovery, real-device tests and reproducible browser results. These builds remain in preview.
+
 ## Install the candidate
 
 [Download the tarball](https://jeanribeiro.dev/quarkstore/quarkstore-idb-1.0.0-rc.4.tgz), then run `npm install ./quarkstore-idb-1.0.0-rc.4.tgz` in your application. The candidate is distributed directly while npm publication is pending. Requires a browser or worker with IndexedDB. Importing from an SSR process is safe. Open the database on the client.

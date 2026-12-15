@@ -31,6 +31,62 @@ for (const file of ['batch', 'store'])
 const current = JSON.parse(readFileSync('bench/evidence/2026-12-15/desktop.json'))
 assert.deepEqual(compiled, current.inputs, 'Desktop checks must be repeated after rebuilding')
 for (const name of ['chromium', 'firefox', 'webkit']) assert(completeAll(current.results[name]))
+for (const [device, platform] of [
+  ['ios', 'iPhone'],
+  ['android', 'Android'],
+]) {
+  const sample = JSON.parse(readFileSync('site/public/dec15/' + device + '.json'))
+  assert.equal(sample.buildId, '138ee06f3e329990')
+  assert.deepEqual(sample.inputs, current.inputs)
+  assert(sample.client.includes(platform) && !sample.failed && completeAll(sample))
+}
+const measured = (file) => JSON.parse(readFileSync('site/public/dec15/' + file + '.json'))
+for (const suffix of ['linux', 'windows']) {
+  const { providers, engines } = measured('excalidraw-batch-' + suffix)
+  assert.deepEqual(providers, ['Stock', 'Previous', 'Current', 'Optimized'])
+  const expected = ['chromium', 'firefox', 'webkit']
+  if (suffix === 'windows') expected.push('chrome', 'msedge')
+  assert.deepEqual(Object.keys(engines).sort(), expected.sort())
+  for (const { stats, partial } of Object.values(engines)) {
+    assert.equal(partial.length, 4)
+    assert(partial.every((x) => x.saved === 47 && x.failed === 1 && x.unchanged))
+    assert.deepEqual(
+      stats.map((x) => x.method),
+      ['load', 'save'],
+    )
+    for (const result of stats) {
+      assert.equal(result.samples.length, 40)
+      assert(
+        result.samples.every(
+          (row) => row.length === 4 && row.every((x) => Number.isFinite(x) && x >= 0),
+        ),
+      )
+      for (const q of [50, 95]) {
+        const expected = providers.map(
+          (_, i) =>
+            +result.samples
+              .map((row) => row[i])
+              .sort((a, b) => a - b)
+              [Math.ceil((q * result.samples.length) / 100) - 1].toFixed(2),
+        )
+        assert.deepEqual(result['p' + q], expected)
+      }
+    }
+  }
+}
+for (const file of ['downstream-linux', 'downstream-chromium-repeat-linux']) {
+  const report = measured(file)
+  for (const key of ['localforage', 'idb-keyval']) assert.equal(report.packages[key], compiled[key])
+}
+for (const file of ['jupyterlite-linux', 'jupyterlite-repeat-linux']) {
+  const report = measured(file)
+  assert.equal(report.package, compiled.localforage)
+  assert(Object.values(report.engines).every((engine) => engine.rollback))
+}
+const codecs = measured('variants-linux')
+assert.equal(codecs.interop, 3000)
+assert.equal(codecs.corruption, 3000)
+assert.equal(measured('wasm-roundtrip-linux').sources['/dist/codec.wasm'], codecs.wasm.Oz.sha256)
 if (process.argv.includes('--current')) {
   const local = (file) => JSON.parse(readFileSync('artifacts/' + file + '.json'))
   const ran = local('all-devices-desktop')

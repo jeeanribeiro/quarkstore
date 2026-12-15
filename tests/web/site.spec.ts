@@ -197,6 +197,10 @@ test('application evidence matches raw samples, including the slower scenarios',
   const select = section.getByLabel('Application comparison')
   const workloads = section.locator('.workload')
   for (const [key, engine, length] of [
+    ['downstream-linux', 'firefox', 5],
+    ['jupyterlite-linux', 'chromium', 3],
+    ['jupyterlite-repeat-linux', 'chromium', 3],
+    ['downstream-chromium-repeat-linux', 'chromium', 5],
     ['applications', 'webkit', 5],
     ['jupyterlite', 'firefox', 3],
     ['repeat', 'chromium', 5],
@@ -206,7 +210,9 @@ test('application evidence matches raw samples, including the slower scenarios',
     await section.getByLabel('Application engine').selectOption(engine)
     await expect(workloads).toHaveCount(length)
     const href = await section.getByRole('link', { name: 'Download samples' }).getAttribute('href')
-    expect(href).toBe(new URL('./scoped/' + key + '.json', page.url()).pathname)
+    expect(href).toBe(
+      new URL((key.endsWith('-linux') ? './dec15/' : './scoped/') + key + '.json', page.url()).pathname,
+    )
     const data = await (await page.request.get(new URL(href!, page.url()).href)).json()
     const row = data.engines ? data.engines[engine].restore : data.results[engine].results.settingsSave
     for (const metric of ['p50', 'p95']) {
@@ -278,6 +284,16 @@ test('the physical device table links to both reports under the configured base'
     ['ios', 'iPhone', 'Safari 16.6.2'],
     ['android', 'Android', 'Chrome 158'],
   ]) {
+    const current = page.getByRole('link', { name: 'Current ' + label + ' report' })
+    const url = new URL('./dec15/' + device + '.json', page.url())
+    await expect(current).toHaveAttribute('href', url.pathname)
+    const data = await (await page.request.get(url.href)).json()
+    expect(data.client).toContain(label)
+    expect(data.buildId).toBe('138ee06f3e329990')
+    expect(data.checks).toHaveLength(30)
+    expect(data.observed.nativeBlobs).toBe('true')
+    expect(data.checks).toContain('kv-settled')
+    expect(data.checks).toContain('unicode-import')
     const link = page.getByRole('link', { name: label + ' JSON' })
     const row = page.getByRole('row').filter({ has: link })
     await expect(row).toContainText(browser)
@@ -298,6 +314,44 @@ test('the physical device table links to both reports under the configured base'
     await expect(row).toContainText(report.checks.length + '/25')
     for (const path of ['raw', 'commit', 'idb', 'qs']) {
       expect(report.observed[path]).toBe('000|000|000')
+    }
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('file comparisons expose each integration, percentile and trial', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 760 })
+  await page.goto('./packages.html#excalidraw-file-batches')
+  const study = page.getByTestId('file-study')
+  await expect(study.locator('section')).toHaveCount(2)
+  for (const [platform, engine] of [
+    ['linux', 'firefox'],
+    ['windows', 'chrome'],
+  ]) {
+    await study.getByLabel('File test platform').selectOption(platform)
+    await study.getByLabel('File test browser').selectOption(engine)
+    const file = new URL('./dec15/excalidraw-batch-' + platform + '.json', page.url())
+    await expect(study.getByRole('link', { name: 'Download raw samples' })).toHaveAttribute(
+      'href',
+      file.pathname,
+    )
+    const raw = (await (await page.request.get(file.href)).json()).engines[engine]
+    for (const [metric, q] of [
+      ['p50', 0.5],
+      ['p95', 0.95],
+    ] as const) {
+      await study.getByLabel('File test percentile').selectOption(metric)
+      for (const [index, record] of raw.stats.entries()) {
+        expect(record.samples).toHaveLength(40)
+        const expected = [0, 1, 2, 3].map(
+          (i) =>
+            record.samples
+              .map((a: number[]) => a[i])
+              .sort((a: number, b: number) => a - b)
+              [Math.ceil(40 * q) - 1].toFixed(1) + ' ms',
+        )
+        await expect(study.locator('section').nth(index).locator('b')).toHaveText(expected)
+      }
     }
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

@@ -1,4 +1,5 @@
 <script setup>
+import FileComparison from './.vitepress/theme/FileComparison.vue'
 import Applications from './.vitepress/theme/Applications.vue'
 </script>
 
@@ -119,11 +120,23 @@ Distinct string IDs can commit together on a store created by this package. A sy
 
 For at least 16 distinct string IDs, getManyDense probes keys in one transaction. It fetches a whole range only on an exact match. For sparse data or small reads, prefer getMany to avoid the probe.
 
+## Excalidraw file batches
+
+The chart compares the original provider, the previous QuarkStore build, a direct import change and an explicit batch integration. Each run uses the same [Excalidraw file callbacks](https://github.com/excalidraw/excalidraw/blob/3eeb6026bc7f25884491fbadc1941aaffe0ed104/excalidraw-app/data/LocalData.ts) with 48 synthetic files. A load includes three passes and a barrier for metadata writes. The canvas, image decoding and sync are outside the measurement.
+
+<FileComparison />
+
+::: warning Check the target browser
+In Playwright WebKit on Windows, the explicit write batch took 730 ms versus 34 ms for independent writes. Loading three times took 139 ms versus 2,247 ms. This write regression exceeds the 5% budget. Keep independent writes and try `getManyDense` by itself on this platform. The iPhone test measures correctness only.
+:::
+
+The batch implementation adds 487 gzip bytes to this integration over the direct replacement. The separate invalid-file trial verifies 47 saved files, one error and preservation of the old record for every provider. Use the direct path when independent transaction visibility matters. For the current build, [download the Linux assessment](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/site/public/dec15/assessment-linux.json) for paired bootstrap intervals across the application tests.
+
 ## Application results
 
-The archived charts below measure the alpha.2 key-value previews. They predate the idb-keyval size reduction. The [optional Wasm codec](./lab#optional-wasm-codec) is a separate experiment.
+The [December 15 report](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/QUALIFICATION.md) lists the size targets, regressions and test conditions. The December 15 charts use the current previews on Linux. The archive uses the earlier alpha.2 previews on Windows. Compare providers within each run. The [optional Wasm codec](./lab#optional-wasm-codec) is a separate experiment.
 
-The preview passed 878 checks across the pinned [localForage tests](https://github.com/localForage/localForage/tree/1.10.0/test) and [idb-keyval tests](https://github.com/jakearchibald/idb-keyval/blob/v6.3.0/test/index.ts) in Chromium, Firefox and WebKit. These counts cover the fixtures and drivers exercised on Windows. The [physical device checks](./databases#physical-device-checks) include 14 key-value cases on both phones. Desktop Safari still needs verification.
+The preview passed 878 checks across the pinned [localForage tests](https://github.com/localForage/localForage/tree/1.10.0/test) and [idb-keyval tests](https://github.com/jakearchibald/idb-keyval/blob/v6.3.0/test/index.ts) in Chromium, Firefox and WebKit. These counts cover the fixtures and drivers exercised on Windows. The [physical device checks](./databases#physical-device-checks) include 15 key-value cases on both phones. Desktop Safari still needs verification.
 
 <Applications />
 
@@ -131,7 +144,9 @@ The preview passed 878 checks across the pinned [localForage tests](https://gith
 
 **JupyterLite app** runs the packaged 0.8.8 workspace with all 90 built-in settings. Each pair opens the app with each provider on the same origin. The command changes scrollbar theming and fetches the setting. The next launch checks that the saved preference survived. The test ends by reopening a QuarkStore write with the original app. It uses 12 pairs after two warm-ups.
 
-**Chromium repeat** repeats the module measurements in a fresh browser. Excalidraw library timings varied between runs. The first Chromium comparison showed a slower median for library saves and reads. Review the paired samples and p95 before choosing a provider. The Excalidraw adapter bundle grew by 193 gzip bytes. The JupyterLite settings bundle shrank by 5,079 gzip bytes. The measurements cover the selected modules and commands. Production traffic, a complete Excalidraw session and mobile devices are outside this test.
+**December 15 repeats** use 100 module pairs and 60 workspace pairs in Chromium. JupyterLite changed a preference in 133.7 ms versus 151.5 ms and listed settings in 20.3 ms versus 30.1 ms. The Excalidraw library round trip took 8.2 ms versus 4.6 ms in the initial run and 25.8 ms versus 26.4 ms in the repeat. The conflicting results do not establish a consistent win.
+
+**Archived Chromium repeat** repeats the module measurements in a fresh browser. Excalidraw library timings varied between runs. The first Chromium comparison showed a slower median for library saves and reads. Review the paired samples and p95 before choosing a provider. The Excalidraw adapter bundle grew by 193 gzip bytes. The JupyterLite settings bundle shrank by 5,079 gzip bytes. The measurements cover the selected modules and commands. Production traffic, a complete Excalidraw session and mobile devices are outside this test.
 
 ## idb and Dexie
 

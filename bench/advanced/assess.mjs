@@ -84,7 +84,14 @@ for (const path of files) {
     } else
       for (const [operation, result] of Object.entries(report.results ?? report)) {
         const samples = result?.samples ?? result?.pairs
-        if (Array.isArray(samples)) record(engine, operation, 'original to direct', samples, 0, 1)
+        if (Array.isArray(samples)) {
+          const comparison = data.control
+            ? 'original control'
+            : data.reference === 'a8901bd762ec730a7cc9adb0aed187b7bfbe9165'
+              ? 'previous to direct'
+              : 'original to direct'
+          record(engine, operation, comparison, samples, 0, 1)
+        }
       }
   }
   assert(groups.size > 0, name + ' has no paired outcomes')

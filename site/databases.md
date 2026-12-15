@@ -130,7 +130,24 @@ On Windows, the idb preview passed all 93 upstream cases and the Dexie fork pass
 
 All four [React hooks tests](https://github.com/dexie/Dexie.js/tree/v4.4.7/libs/dexie-react-hooks/test) passed in each browser. A deterministic comparison also checked 800 idb outcomes, 1,000 Dexie query outcomes and 1,000 write outcomes or post-write database snapshots.
 
+## December 15 validation
+
+The idb and Dexie previews passed 93 and 317 original tests per engine, respectively. The [Linux stress run](https://github.com/jeeanribeiro/quarkstore/actions/runs/49458484140) retained the upstream 200 ms live-query deadline. All 18 preview sessions passed across isolated and overlapping Firefox and WebKit runs. The Windows import fixture recovered all records from a 20,021,118-byte file in both directions and rolled back a late conflict. These tests cover specific workloads.
+
+In Chromium the tldraw snapshot median increased from 10.3 to 12.0 ms in one job and from 13.2 to 14.2 ms in another. In the 100-pair follow-up, Chromium measured 29.8 vs 29.3 ms for the median snapshot and 81.3 vs 133.0 ms for p95. Reversing the initial seeding order changed the direction of the p95 difference. The first WebKit Vue sort comparison measured 2 vs 3 ms. The 100-pair repeat measured 3 vs 3 ms. See the [qualification report](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/QUALIFICATION.md) before migrating.
+
 ## Physical device checks
+
+On December 15, 2026, both phones passed **30/30 checks** on build `138ee06f3e329990`. The same tests passed on desktop Chromium, Firefox and WebKit. Each report includes the SHA-256 digests of the tested modules. Both phones preserved native Blob and File bytes and metadata after reopening. The ephemeral Windows WebKit profile failed that native probe. The portable format worked in all five environments.
+
+| Phone | Browser | Passed | Report |
+| --- | --- | ---: | --- |
+| iPhone | Safari 16.6.2 | 30/30 | <a :href="withBase('/dec15/ios.json')" download>Current iPhone report</a> |
+| Android | Chrome 158 | 30/30 | <a :href="withBase('/dec15/android.json')" download>Current Android report</a> |
+
+The five new checks cover file-level recovery, live-query cancellation, portable rollback, Unicode import and portable blobs. The 48-file recovery case verifies all 47 successful writes and the previously stored value of the failed file. Device timings were outside the test.
+
+### Earlier five-package checks
 
 Both phones passed **25/25 checks** on December 14, 2026. These checks ran against the five scoped storage packages, including Dexie alpha.4 and idb-keyval alpha.3. Each report includes the SHA-256 digest of every tested module and the identifier of the shared test build, `1bcf3ed6c8d056f2`.
 

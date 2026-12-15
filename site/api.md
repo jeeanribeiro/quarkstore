@@ -54,6 +54,31 @@ Each name owns a database. Use identical limits and size functions in every tab.
 
 `stats()` returns count and logical bytes. Defaults use the UTF-8 JSON length or byte size for top-level buffers, typed arrays and blobs. Supply `sizeOf(value, key)` for custom types, maps, sets or cycles. Keys, indexes and metadata are excluded. Entry and byte limits are optional. Least recently used records are evicted first. An oversized item rejects and rolls back. Browser quota errors propagate, leaving the previous transaction state intact.
 
+### Optional Storage Buckets
+
+The source preview accepts an explicit IndexedDB factory for a **new** isolated cache. Feature-detect the bucket and its factory before calling the cache API. Keep using the original factory for existing data. Changing factories opens a separate namespace. No migration or cross-bucket lookup occurs.
+
+```js
+import { createCache } from 'quarkstore-idb/cache'
+
+if (navigator.storageBuckets) {
+  const bucket = await navigator.storageBuckets.open('thumbnails')
+  if (bucket.indexedDB) {
+    const images = createCache({
+      factory: bucket.indexedDB,
+      name: 'preview',
+      maxEntries: 50,
+      ttl: 60_000,
+    })
+    try {
+      await images.set('home', new Uint8Array([1, 2]))
+    } finally {
+      images.close()
+    }
+  }
+}
+```
+
 ## /sync
 
 ```js

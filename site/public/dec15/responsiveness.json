@@ -1,0 +1,2935 @@
+{
+  "inputs": {
+    "/index.js": "aef7c6892ed8298ab103c97442bd9a66d32d1434f79a90f8947ecb2b5ad46f3c",
+    "/worker.js": "9a61ad74a5f04d9b157a2b1c8941050e4a10b8f792a90ed9b3b0f7668ca4187a",
+    "/dist/codec.wasm": "3855702c6a76814e25dd8e846507d9122bd12f9647777b23155bb5b80a9408f3",
+    "/fixture.js": "e00879455c43b9585a5f90ef9e91f94ededbc33cafcd66a5175d4145e142ccd0"
+  },
+  "engines": {
+    "chromium": {
+      "version": "151.0.7922.34",
+      "startup": {
+        "cold": 3.2000000000116415,
+        "warm": 0,
+        "worker": 10.89999999999418
+      },
+      "memory": {
+        "inline": 46989312,
+        "worker": 46989312,
+        "unused": 1114112
+      },
+      "rows": [
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0.10000000000582077,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 0.19999999999708962,
+          "delay": 0.19999999999708962
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0.10000000000582077
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 0.09999999999126885,
+          "delay": 0.09999999999126885
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0.20000000001164153,
+          "delay": 0.10000000000582077
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0.10000000000582077,
+          "delay": 0.10000000000582077
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 0.09999999999126885,
+          "delay": 0.09999999999126885
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 0.10000000000582077,
+          "delay": 0.10000000000582077
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 0.10000000000582077,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 0.10000000000582077,
+          "delay": 0.10000000000582077
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0.09999999999126885,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0.10000000000582077,
+          "delay": 0.10000000000582077
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 0.10000000000582077,
+          "delay": 0.10000000000582077
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 0.09999999999126885,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 0.19999999999708962,
+          "delay": 0.19999999999708962
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 0.10000000000582077,
+          "delay": 0.10000000000582077
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 0.10000000000582077,
+          "delay": 0.10000000000582077
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 0.19999999999708962,
+          "delay": 0.19999999999708962
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0.9000000000087311,
+          "delay": 0.40000000000873115
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 0.10000000000582077,
+          "delay": 0.10000000000582077
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0.19999999999708962,
+          "delay": 0.10000000000582077
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 0.09999999999126885,
+          "delay": 0.09999999999126885
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 0.10000000000582077,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 0.6999999999970896,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0.09999999999126885,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 0.09999999999126885,
+          "delay": 0.09999999999126885
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 0.10000000000582077,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0.5,
+          "delay": 0.09999999999126885
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 0.40000000000873115,
+          "delay": 0.40000000000873115
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 0.19999999999708962,
+          "delay": 0.19999999999708962
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 0.5,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 1.5,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 0.3000000000029104,
+          "delay": 0.39999999999417923
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 0.3000000000029104,
+          "delay": 0.3000000000029104
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 0.5,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0.39999999999417923,
+          "delay": 0.10000000000582077
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 0.19999999999708962,
+          "delay": 0.19999999999708962
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 0.29999999998835847,
+          "delay": 0.29999999998835847
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 4,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0.19999999999708962,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 0.19999999999708962,
+          "delay": 0.19999999999708962
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 0.09999999999126885,
+          "delay": 0.09999999999126885
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 0.10000000000582077,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 0.19999999999708962,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 0.3000000000029104,
+          "delay": 0.3000000000029104
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 0.19999999999708962,
+          "delay": 0.19999999999708962
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 0.6999999999970896,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0.3000000000029104,
+          "delay": 0.10000000000582077
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 0.09999999999126885,
+          "delay": 0.09999999999126885
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 0.09999999999126885,
+          "delay": 0.09999999999126885
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 0.09999999999126885,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 5,
+          "delay": 0.5
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 4.7999999999883585,
+          "delay": 4.7999999999883585
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 3,
+          "delay": 3
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 8,
+          "delay": 0.40000000000873115
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 5.900000000008731,
+          "delay": 0.40000000000873115
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 3.8999999999941792,
+          "delay": 3.8999999999941792
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 4.5,
+          "delay": 4.5
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 6.7999999999883585,
+          "delay": 0.5
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 5.599999999991269,
+          "delay": 0.5
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 4.69999999999709,
+          "delay": 4.80000000000291
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 4.30000000000291,
+          "delay": 4.30000000000291
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 5.100000000005821,
+          "delay": 0.40000000000873115
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 1.1999999999970896,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 1.2000000000116415,
+          "delay": 1.2000000000116415
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 1.0999999999912689,
+          "delay": 1.0999999999912689
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 1.0999999999912689,
+          "delay": 0.09999999999126885
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 1.2000000000116415,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 1.3999999999941792,
+          "delay": 1.5
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 1.1999999999970896,
+          "delay": 1.1999999999970896
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 4.100000000005821,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 1.1999999999970896,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 1.1999999999970896,
+          "delay": 1.1999999999970896
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 1.1000000000058208,
+          "delay": 1.1000000000058208
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 1.3000000000029104,
+          "delay": 0.20000000001164153
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 44.19999999999709,
+          "delay": 3.2999999999883585
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 31.20000000001164,
+          "delay": 31.30000000000291
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 28.39999999999418,
+          "delay": 28.60000000000582
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 43.30000000000291,
+          "delay": 3.400000000008731
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 42.59999999999127,
+          "delay": 3.2999999999883585
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 29.70000000001164,
+          "delay": 29.80000000000291
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 30,
+          "delay": 30.19999999999709
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 48.29999999998836,
+          "delay": 3.599999999991269
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 43.5,
+          "delay": 3.3000000000029104
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 29.69999999999709,
+          "delay": 29.80000000000291
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 29.39999999999418,
+          "delay": 29.5
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 44.19999999999709,
+          "delay": 3.3999999999941792
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 12.200000000011642,
+          "delay": 0.20000000001164153
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 14.69999999999709,
+          "delay": 14.89999999999418
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 22.29999999998836,
+          "delay": 27.29999999998836
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 12.099999999991269,
+          "delay": 0.19999999999708962
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 17.10000000000582,
+          "delay": 0.20000000001164153
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 11.799999999988358,
+          "delay": 12
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 11.80000000000291,
+          "delay": 12
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 12.200000000011642,
+          "delay": 0.20000000001164153
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 12.400000000008731,
+          "delay": 0.20000000001164153
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 11.799999999988358,
+          "delay": 11.89999999999418
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 11.69999999999709,
+          "delay": 11.69999999999709
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 11.89999999999418,
+          "delay": 0.09999999999126885
+        }
+      ]
+    },
+    "firefox": {
+      "version": "153.0",
+      "startup": {
+        "cold": 6,
+        "warm": 0,
+        "worker": 83
+      },
+      "memory": {
+        "inline": 46989312,
+        "worker": 46989312,
+        "unused": 1114112
+      },
+      "rows": [
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 2,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 2,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 2,
+          "delay": 2
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 2,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 2,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 15,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 11,
+          "delay": 11
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 10,
+          "delay": 10
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 15,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 15,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 10,
+          "delay": 10
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 11,
+          "delay": 11
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 12,
+          "delay": 1
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 10,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 10,
+          "delay": 10
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 11,
+          "delay": 11
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 11,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 3,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 3,
+          "delay": 3
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 4,
+          "delay": 4
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 4,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 4,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 3,
+          "delay": 3
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 4,
+          "delay": 4
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 4,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 4,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 3,
+          "delay": 3
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 4,
+          "delay": 4
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 5,
+          "delay": 1
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 111,
+          "delay": 0
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 107,
+          "delay": 107
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 106,
+          "delay": 106
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 106,
+          "delay": 0
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 107,
+          "delay": 1
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 111,
+          "delay": 111
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 109,
+          "delay": 109
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 106,
+          "delay": 0
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 106,
+          "delay": 0
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 104,
+          "delay": 104
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 104,
+          "delay": 105
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 109,
+          "delay": 0
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 36,
+          "delay": 0
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 36,
+          "delay": 37
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 37,
+          "delay": 37
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 37,
+          "delay": 0
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 38,
+          "delay": 0
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 37,
+          "delay": 37
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 36,
+          "delay": 36
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 38,
+          "delay": 0
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 36,
+          "delay": 0
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 37,
+          "delay": 37
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 36,
+          "delay": 36
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 36,
+          "delay": 0
+        }
+      ]
+    },
+    "webkit": {
+      "version": "26.5",
+      "startup": {
+        "cold": 2,
+        "warm": 0,
+        "worker": 11
+      },
+      "memory": {
+        "inline": 46989312,
+        "worker": 46989312,
+        "unused": 1114112
+      },
+      "rows": [
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 10000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 2,
+          "delay": 1
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 100000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 100000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 7,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 4,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 3,
+          "delay": 3
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 3,
+          "delay": 3
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 4,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 3,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 2,
+          "delay": 2
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 3,
+          "delay": 3
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 4,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 5,
+          "delay": 1
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 2,
+          "delay": 2
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 3,
+          "delay": 3
+        },
+        {
+          "size": 1000000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 4,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 0,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 2,
+          "delay": 0
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 1,
+          "delay": 1
+        },
+        {
+          "size": 1000000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 1,
+          "delay": 0
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "transfer",
+          "total": 35,
+          "delay": 1
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 0,
+          "mode": "inline",
+          "total": 28,
+          "delay": 28
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "inline",
+          "total": 29,
+          "delay": 29
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 1,
+          "mode": "transfer",
+          "total": 31,
+          "delay": 1
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "transfer",
+          "total": 30,
+          "delay": 1
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 2,
+          "mode": "inline",
+          "total": 30,
+          "delay": 31
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "inline",
+          "total": 28,
+          "delay": 29
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 3,
+          "mode": "transfer",
+          "total": 31,
+          "delay": 1
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "transfer",
+          "total": 39,
+          "delay": 1
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 4,
+          "mode": "inline",
+          "total": 27,
+          "delay": 28
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "inline",
+          "total": 27,
+          "delay": 28
+        },
+        {
+          "size": 10000000,
+          "kind": "catalog",
+          "round": 5,
+          "mode": "transfer",
+          "total": 32,
+          "delay": 1
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "transfer",
+          "total": 11,
+          "delay": 1
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 0,
+          "mode": "inline",
+          "total": 12,
+          "delay": 12
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "inline",
+          "total": 7,
+          "delay": 7
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 1,
+          "mode": "transfer",
+          "total": 10,
+          "delay": 1
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "transfer",
+          "total": 7,
+          "delay": 0
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 2,
+          "mode": "inline",
+          "total": 6,
+          "delay": 7
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "inline",
+          "total": 7,
+          "delay": 7
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 3,
+          "mode": "transfer",
+          "total": 12,
+          "delay": 9
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "transfer",
+          "total": 8,
+          "delay": 0
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 4,
+          "mode": "inline",
+          "total": 7,
+          "delay": 7
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "inline",
+          "total": 7,
+          "delay": 8
+        },
+        {
+          "size": 10000000,
+          "kind": "binary",
+          "round": 5,
+          "mode": "transfer",
+          "total": 7,
+          "delay": 0
+        }
+      ]
+    }
+  }
+}

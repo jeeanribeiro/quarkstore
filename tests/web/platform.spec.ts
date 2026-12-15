@@ -70,3 +70,27 @@ test('migration rehearsal and explicit offline simulation', async ({ page }) => 
   await page.getByText('Keep laptop').click()
   await expect(page.getByLabel('Phone title')).toHaveValue('Release on Tuesday')
 })
+
+test('platform downloads and filters have separate browser and worker trials', async ({
+  page,
+  request,
+}) => {
+  await page.goto('./db.html')
+  await expect(page.locator('.file a[download]')).toHaveCount(16)
+  for (const { archive, sha } of await (await request.get('./platform/manifest.json')).json()) {
+    const bytes = await (await request.get('./platform/' + archive)).body()
+    const { createHash } = await import('node:crypto')
+    expect(createHash('sha256').update(bytes).digest('hex')).toBe(sha)
+  }
+  await page.goto('./db-benchmarks.html')
+  const select = (name: string) => page.getByRole('combobox', { name, exact: true })
+  const rows = page.locator('.scroll tbody tr')
+  await expect(rows.first()).toContainText('worker')
+  await select('Browser').selectOption('firefox')
+  await expect(rows.first()).toContainText('firefox')
+  await select('Context').selectOption('page')
+  await select('Baseline').selectOption('tanstack')
+  await expect(rows.first()).toContainText('insert50')
+  await select('Bundler').selectOption('rollup')
+  await expect(page.locator('.db-lab table').first()).toContainText('DB + live')
+})

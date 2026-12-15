@@ -5,7 +5,7 @@ const geo = (xs) => Math.exp(xs.reduce((sum, x) => sum + Math.log(x), 0) / xs.le
 let seed = 17
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 const rows = []
-for (const file of readdirSync(dir).filter((f) => /^[a-z]+-\d+.json$/.test(f))) {
+for (const file of readdirSync(dir).filter((f) => /^[a-z]+-\d+(-worker)?\.json$/.test(f))) {
   const { name, version, pairs, volumes, extras } = JSON.parse(readFileSync(dir + file))
   const add = (section, size, data, candidate, baseline) => {
     for (const [operation, samples] of Object.entries(data)) {
@@ -17,6 +17,7 @@ for (const file of readdirSync(dir).filter((f) => /^[a-z]+-\d+.json$/.test(f))) 
       )
       rows.push({
         file,
+        context: file.includes('-worker') ? 'worker' : 'page',
         name,
         version,
         pairs: a.length,

@@ -1,4 +1,5 @@
 <script setup>
+import {withBase} from 'vitepress'
 import DatabaseLab from './.vitepress/theme/DatabaseLab.vue'
 </script>
 
@@ -9,6 +10,26 @@ import DatabaseLab from './.vitepress/theme/DatabaseLab.vue'
 Our targets are 8 KB gzip for the database, 12 KB including live queries, at least 20% lower geometric mean latency than Dexie and at most 5% regression per browser. The size targets passed with both bundlers. **The performance targets have yet to be demonstrated.** Writes include revision tracking for live queries. Some small transactions took longer than Dexie. Inspect the individual rows before deciding what to use.
 
 <DatabaseLab />
+
+## What passed
+
+The platform unit and integration suite reached **96.00% line coverage and 84.30% branch coverage**. The branch target is 90%. Coverage excludes Playwright and Rust runs. The compatibility code has separate 95% line and 90% branch gates.
+
+The worker comparison used the same 1,000 small records on all five desktop browsers. This table reports the geometric mean of the paired QuarkStore DB / Dexie latency ratios across ten operations. A negative change means less time spent. Differences of a few percent are sensitive to background load.
+
+| Browser | 40 pairs | 100 pairs |
+| --- | ---: | ---: |
+| Chromium | +1.9% | +0.1% |
+| Firefox | −8.3% | −7.3% |
+| WebKit | +0.3% | +0.6% |
+| Chrome | +2.6% | +1.8% |
+| Edge | +2.3% | +4.0% |
+
+Across the five browsers, the geometric mean latency was 0.32% lower in the first worker run and 0.24% lower in the repeat. This is too small to recommend a migration for speed. In the 100-pair run, atomic updates took about 54% longer on WebKit and Chrome. The aggregate hides real per-operation regressions.
+
+The page results come from an earlier build before the compound prefix correction. The Chromium and Firefox volume runs reached one million records in each of four databases. The page and worker results are separate. Each file carries its own workload SHA-256. Select Page in the filters to see volume, key-value and TanStack data.
+
+Two independent browser contexts passed ten checks each in Chromium, Firefox, WebKit, Chrome and Edge. <a :href="withBase('/platform/desktop.json')" download>Download the context checks and implementation hashes</a>. A Chromium loopback benchmark with SQLite also measured a 50-document backlog, same-field conflict resolution and a 64 KiB attachment. Median latencies over 40 repetitions were 275.4 ms, 47.7 ms and 46.7 ms respectively. <a :href="withBase('/platform/sync.json')" download>Download the sync trials</a>.
 
 ## Reading the numbers
 
@@ -21,7 +42,7 @@ Times are in milliseconds. Change is the geometric mean of paired candidate / ba
 
 ## Reproduce
 
-Run `npm run build`, then `npm run bench:db -- chromium`. The other browser arguments are firefox, webkit, chrome and msedge. Set SIZES to a comma-separated list of row counts and PAIRS to the number of repetitions. For a short repeat use 1000 rows and 100 pairs. Run `npm run bench:db-report` to recalculate the summary and `npm run size:db` to measure bundles. The full matrix can require substantial time and disk space. Each raw file records a workload hash and browser version.
+Run `npm run build`, then `npm run bench:db -- chromium`. The other browser arguments are firefox, webkit, chrome and msedge. Set SIZES to a comma-separated list of row counts and PAIRS to the number of repetitions. For a short repeat use 1000 rows and 100 pairs. Set WORKER=1 and SKIP_EXTRAS=1 for the worker matrix. Run `npm run bench:sync` for the SQLite loopback test. Run `npm run bench:db-report` to recalculate the summary and `npm run size:db` to measure bundles. The full matrix can require substantial time and disk space. Each raw file records a workload hash and browser version.
 
 ## Qualification limits
 

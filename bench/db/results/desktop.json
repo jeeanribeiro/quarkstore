@@ -1,0 +1,203 @@
+{
+  "hash": "bfcb878c3b324226b0bafa98d8c3dc029e025322716fbcd66535f2b5eb8cfe51",
+  "assets": {
+    "phone.js": "7ed4f1fead6914b02f77a405fef143dbd3dc94a33fb6fc8c5e6f99d0ea654680",
+    "write.js": "15bffa553644f94c5a2bad958a36159deb697aaa58fd2ec18e2575cf83578427",
+    "index.js": "aef7c6892ed8298ab103c97442bd9a66d32d1434f79a90f8947ecb2b5ad46f3c",
+    "worker.js": "9a61ad74a5f04d9b157a2b1c8941050e4a10b8f792a90ed9b3b0f7668ca4187a",
+    "dist/codec.wasm": "eacd36c2800cf7fbf246cd78d375e9ded96dbfd853bb3e2fd3c6e9de3779ef0c",
+    "server": "36d7d5a0c448c4f9192415a2da11447d13651346b5057808fb907d2f38785a5c"
+  },
+  "results": [
+    {
+      "engine": "chromium 151.0.7922.34",
+      "checks": [
+        "Indexed page",
+        "Reopen",
+        "Worker commit",
+        "Reactive top 50",
+        "Migration",
+        "Worker compression and restore",
+        "Network loss and durable outbox",
+        "Reconnect",
+        "Verified attachment",
+        "Shared workspace and peer file"
+      ],
+      "ms": {
+        "write150": 78.80000001192093,
+        "page50": 68.69999998807907
+      }
+    },
+    {
+      "engine": "chromium 151.0.7922.34",
+      "checks": [
+        "Indexed page",
+        "Reopen",
+        "Worker commit",
+        "Reactive top 50",
+        "Migration",
+        "Worker compression and restore",
+        "Network loss and durable outbox",
+        "Reconnect",
+        "Verified attachment",
+        "Shared workspace and peer file"
+      ],
+      "ms": {
+        "write150": 127.79999995231628,
+        "page50": 23
+      }
+    },
+    {
+      "engine": "firefox 153.0",
+      "checks": [
+        "Indexed page",
+        "Reopen",
+        "Worker commit",
+        "Reactive top 50",
+        "Migration",
+        "Worker compression and restore",
+        "Network loss and durable outbox",
+        "Reconnect",
+        "Verified attachment",
+        "Shared workspace and peer file"
+      ],
+      "ms": {
+        "write150": 192,
+        "page50": 5
+      }
+    },
+    {
+      "engine": "firefox 153.0",
+      "checks": [
+        "Indexed page",
+        "Reopen",
+        "Worker commit",
+        "Reactive top 50",
+        "Migration",
+        "Worker compression and restore",
+        "Network loss and durable outbox",
+        "Reconnect",
+        "Verified attachment",
+        "Shared workspace and peer file"
+      ],
+      "ms": {
+        "write150": 196,
+        "page50": 5
+      }
+    },
+    {
+      "engine": "webkit 26.5",
+      "checks": [
+        "Indexed page",
+        "Reopen",
+        "Worker commit",
+        "Reactive top 50",
+        "Migration",
+        "Worker compression and restore",
+        "Network loss and durable outbox",
+        "Reconnect",
+        "Verified attachment",
+        "Shared workspace and peer file"
+      ],
+      "ms": {
+        "write150": 2463,
+        "page50": 679
+      }
+    },
+    {
+      "engine": "webkit 26.5",
+      "checks": [
+        "Indexed page",
+        "Reopen",
+        "Worker commit",
+        "Reactive top 50",
+        "Migration",
+        "Worker compression and restore",
+        "Network loss and durable outbox",
+        "Reconnect",
+        "Verified attachment",
+        "Shared workspace and peer file"
+      ],
+      "ms": {
+        "write150": 2427,
+        "page50": 680
+      }
+    },
+    {
+      "engine": "chrome 159.0.8154.58",
+      "checks": [
+        "Indexed page",
+        "Reopen",
+        "Worker commit",
+        "Reactive top 50",
+        "Migration",
+        "Worker compression and restore",
+        "Network loss and durable outbox",
+        "Reconnect",
+        "Verified attachment",
+        "Shared workspace and peer file"
+      ],
+      "ms": {
+        "write150": 40.5,
+        "page50": 19.5
+      }
+    },
+    {
+      "engine": "chrome 159.0.8154.58",
+      "checks": [
+        "Indexed page",
+        "Reopen",
+        "Worker commit",
+        "Reactive top 50",
+        "Migration",
+        "Worker compression and restore",
+        "Network loss and durable outbox",
+        "Reconnect",
+        "Verified attachment",
+        "Shared workspace and peer file"
+      ],
+      "ms": {
+        "write150": 55.5,
+        "page50": 41.5
+      }
+    },
+    {
+      "engine": "msedge 159.0.4402.55",
+      "checks": [
+        "Indexed page",
+        "Reopen",
+        "Worker commit",
+        "Reactive top 50",
+        "Migration",
+        "Worker compression and restore",
+        "Network loss and durable outbox",
+        "Reconnect",
+        "Verified attachment",
+        "Shared workspace and peer file"
+      ],
+      "ms": {
+        "write150": 91,
+        "page50": 250.60000002384186
+      }
+    },
+    {
+      "engine": "msedge 159.0.4402.55",
+      "checks": [
+        "Indexed page",
+        "Reopen",
+        "Worker commit",
+        "Reactive top 50",
+        "Migration",
+        "Worker compression and restore",
+        "Network loss and durable outbox",
+        "Reconnect",
+        "Verified attachment",
+        "Shared workspace and peer file"
+      ],
+      "ms": {
+        "write150": 338.5,
+        "page50": 21
+      }
+    }
+  ]
+}

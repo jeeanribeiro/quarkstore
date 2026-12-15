@@ -7,7 +7,13 @@ const files = ref([]),
   engine = ref(''),
   size = ref(''),
   baseline = ref('dexie'),
+  context = ref('worker'),
   tool = ref('esbuild')
+function reset() {
+  baseline.value = 'dexie'
+  size.value = ''
+  engine.value = ''
+}
 const link = (name) => withBase('/platform/' + name)
 const read = (name) => fetch(link(name + '.json')).then((r) => r.json())
 onMounted(async () => {
@@ -15,10 +21,15 @@ onMounted(async () => {
     ['manifest', 'sizes', 'summary'].map(read),
   )
 })
-const options = (key) => [...new Set(samples.value.map((x) => x[key]))]
+const options = (key) => [
+  ...new Set(
+    samples.value.filter((r) => !context.value || context.value === r.context).map((x) => x[key]),
+  ),
+]
 const visible = computed(() =>
   samples.value.filter(
     (r) =>
+      (!context.value || r.context === context.value) &&
       (!engine.value || engine.value === r.name) &&
       (!size.value || r.size === size.value) &&
       r.baseline === baseline.value,
@@ -31,8 +42,11 @@ defineProps({ panel: String })
   <div class="db-lab">
     <template v-if="panel === 'archives'">
       <div v-for="file of files" :key="file.name" class="file">
-        <a :href="link(file.archive)" download>{{ file.archive }}</a
-        ><a :href="link(file.archive + '.sha256')" download>SHA-256</a>
+        <a :href="link(file.archive)" download>{{ file.archive }}</a><a
+          :href="link(file.archive + '.sha256')"
+          download
+          >SHA-256</a
+        >
       </div>
     </template>
     <template v-else>
@@ -66,6 +80,14 @@ defineProps({ panel: String })
       </p>
       <h3>Paired latency</h3>
       <div class="filters">
+        <label
+          >Context
+          <select v-model="context" @change="reset">
+            <option value="worker">Worker · preview</option>
+            <option value="page">Page · early build</option>
+            <option value="">All</option>
+          </select></label
+        >
         <label
           >Browser
           <select v-model="engine">
@@ -108,7 +130,7 @@ defineProps({ panel: String })
           <tbody>
             <tr v-for="r in visible" :key="r.file + r.size + r.operation + r.baseline">
               <td>
-                <a :href="link(r.file)" download>{{ r.name }}</a>
+                <a :href="link(r.file)" download>{{ r.name }} · {{ r.context }}</a>
               </td>
               <td>{{ r.size }}</td>
               <td>{{ r.operation }}</td>

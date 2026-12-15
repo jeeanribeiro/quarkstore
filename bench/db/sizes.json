@@ -1,26 +1,26 @@
 {
   "DB": {
     "esbuild": {
-      "min": 12078,
-      "gzip": 4799,
-      "brotli": 4340
+      "min": 12377,
+      "gzip": 4896,
+      "brotli": 4434
     },
     "rollup": {
-      "min": 12327,
-      "gzip": 4687,
-      "brotli": 4243
+      "min": 12619,
+      "gzip": 4789,
+      "brotli": 4331
     }
   },
   "DB + live": {
     "esbuild": {
-      "min": 16093,
-      "gzip": 6107,
-      "brotli": 5531
+      "min": 16392,
+      "gzip": 6212,
+      "brotli": 5626
     },
     "rollup": {
-      "min": 16386,
-      "gzip": 5985,
-      "brotli": 5405
+      "min": 16678,
+      "gzip": 6088,
+      "brotli": 5502
     }
   },
   "Migration": {
@@ -78,8 +78,8 @@
       "brotli": 5291
     },
     "rollup": {
-      "min": 12903,
-      "gzip": 5844,
+      "min": 12882,
+      "gzip": 5830,
       "brotli": 5068
     }
   },
@@ -129,6 +129,13 @@
       "min": 89550,
       "gzip": 30290,
       "brotli": 27101
+    }
+  },
+  "Wasm binary": {
+    "esbuild": {
+      "min": 25345,
+      "gzip": 11375,
+      "brotli": 9548
     }
   }
 }

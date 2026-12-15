@@ -6,7 +6,12 @@ import { createSyncServer, demoCredentials } from '@quarkstore/sync/server'
 import QR from '../advanced/node_modules/qrcode/lib/index.js'
 import { chromium, firefox, webkit } from 'playwright'
 const host = process.argv[2] || '127.0.0.1',
-  path = '/' + randomBytes(16).toString('hex') + '/'
+  path =
+    '/' +
+    (/^[0-9a-f]{32}$/.test(process.env.PHONE_SESSION ?? '')
+      ? process.env.PHONE_SESSION
+      : randomBytes(16).toString('hex')) +
+    '/'
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const demo = demoCredentials(),
   service = createSyncServer({
@@ -90,7 +95,7 @@ const server = createServer(async (req, res) => {
     res.end()
   }
 })
-await new Promise((resolve) => server.listen(0, host, resolve))
+await new Promise((resolve) => server.listen(Number(process.env.PHONE_PORT ?? 0), host, resolve))
 const url = 'http://' + host + ':' + server.address().port + path
 if (host === '127.0.0.1') {
   try {

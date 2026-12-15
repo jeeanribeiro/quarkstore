@@ -9,12 +9,12 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "build": "node scripts/build.mjs && node scripts/build-scoped.mjs && node scripts/build-databases.mjs",
+    "build": "node scripts/build.mjs && node scripts/build-scoped.mjs && node scripts/build-databases.mjs && npm run build:platform",
     "check": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "coverage": "vitest run --coverage",
     "test:web": "playwright test",
-    "test:pack": "node scripts/pack.mjs && node scripts/pack-scoped.mjs",
+    "test:pack": "node scripts/pack.mjs && node scripts/pack-scoped.mjs && node scripts/pack-platform.mjs",
     "docs:dev": "node lab/report.mjs && vitepress dev site",
     "docs:build": "node lab/report.mjs && vitepress build site",
     "docs:preview": "vitepress preview site",
@@ -52,7 +52,8 @@
     "test:database-devices": "node bench/advanced/devices.mjs",
     "bench:databases": "node bench/advanced/apps.mjs",
     "bench:vue": "node bench/advanced/vue.mjs",
-    "bench:editor": "node bench/editor/run.mjs"
+    "bench:editor": "node bench/editor/run.mjs",
+    "build:platform": "tsc -p tsconfig.platform.json && node scripts/build-platform.mjs"
   },
   "overrides": {
     "vitepress": {
@@ -63,7 +64,10 @@
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@fontsource-variable/manrope": "5.3.2",
     "@playwright/test": "1.62.1",
+    "@tanstack/db": "1.0.0-rc.1.8",
     "@types/node": "^22.15.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "@vitest/coverage-v8": "4.1.12",
     "binaryen": "132.0.0",
     "dexie": "4.4.7",
@@ -76,6 +80,9 @@
     "localforage-getitems": "1.4.2",
     "localforage-setitems": "1.4.0",
     "prettier": "3.10.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "svelte": "5.61.0",
     "terser": "5.51.4",
     "typescript": "5.9.3",
     "vite": "6.4.6",

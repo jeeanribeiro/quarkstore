@@ -1,0 +1,40 @@
+{
+  "name": "@quarkstore/react",
+  "version": "0.1.0-alpha.1",
+  "description": "QuarkStore DB bindings for react",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "dependencies": {
+    "@quarkstore/reactive": "0.1.0-alpha.1",
+    "@quarkstore/db": "0.1.0-alpha.1"
+  },
+  "peerDependencies": {
+    "react": "^18 || ^19"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jeeanribeiro/quarkstore.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://jeanribeiro.dev/quarkstore/",
+  "publishConfig": {
+    "access": "public",
+    "tag": "next",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

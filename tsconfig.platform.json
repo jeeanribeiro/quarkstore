@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": ".cache/platform-types",
+    "rootDir": "packages"
+  },
+  "include": [
+    "packages/db/src/**/*.ts",
+    "packages/reactive/src/**/*.ts",
+    "packages/react/src/**/*.ts",
+    "packages/vue/src/**/*.ts",
+    "packages/svelte/src/**/*.ts",
+    "packages/sync/src/**/*.ts",
+    "packages/devtools/src/**/*.ts"
+  ]
+}

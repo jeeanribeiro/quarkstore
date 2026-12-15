@@ -1,0 +1,37 @@
+{
+  "name": "@quarkstore/reactive",
+  "version": "0.1.0-alpha.1",
+  "description": "Commit-aware live queries for QuarkStore DB",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "dependencies": {
+    "@quarkstore/db": "0.1.0-alpha.1"
+  },
+  "peerDependencies": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jeeanribeiro/quarkstore.git",
+    "directory": "packages/reactive"
+  },
+  "homepage": "https://jeanribeiro.dev/quarkstore/",
+  "publishConfig": {
+    "access": "public",
+    "tag": "next",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

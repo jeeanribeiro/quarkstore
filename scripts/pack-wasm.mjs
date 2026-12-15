@@ -23,6 +23,8 @@ assert.deepEqual(
     'index.d.ts',
     'package.json',
     'worker.js',
+    'frames.js',
+    'frames.d.ts',
   ].sort(),
 )
 const file = resolve('artifacts', archive)

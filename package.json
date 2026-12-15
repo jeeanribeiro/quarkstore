@@ -23,7 +23,7 @@
     "bench:archive": "node scripts/report.mjs --archive",
     "release:check": "npm run verify && node scripts/check-publication.mjs",
     "wasm:build": "node scripts/build-wasm.mjs",
-    "wasm:verify": "npm run wasm:build && node scripts/pack-wasm.mjs && node bench/advanced/codec.mjs",
+    "wasm:verify": "npm run wasm:build && node scripts/test-frames.mjs && node scripts/pack-wasm.mjs && node bench/advanced/codec.mjs",
     "bench:wasm": "node bench/advanced/codec.mjs --bench",
     "test:partials": "node bench/advanced/partials.mjs",
     "test:phones": "node bench/advanced/devices.mjs --all",

@@ -138,12 +138,12 @@ In Chromium the tldraw snapshot median increased from 10.3 to 12.0 ms in one job
 
 ## Physical device checks
 
-On December 15, 2026, both phones passed **30/30 checks** on build `138ee06f3e329990`. The same tests passed on desktop Chromium, Firefox and WebKit. Each report includes the SHA-256 digests of the tested modules. Both phones preserved native Blob and File bytes and metadata after reopening. The ephemeral Windows WebKit profile failed that native probe. The portable format worked in all five environments.
+With the alpha.5 key-value package on December 15, 2026, both phones passed **30/30 checks** on build `138ee06f3e329990`. The same tests passed on desktop Chromium, Firefox and WebKit. Each report includes the SHA-256 digests of the tested modules. Both phones preserved native Blob and File bytes and metadata after reopening. The ephemeral Windows WebKit profile failed that native probe. The portable format worked in all five environments.
 
 | Phone | Browser | Passed | Report |
 | --- | --- | ---: | --- |
-| iPhone | Safari 16.6.2 | 30/30 | <a :href="withBase('/dec15/ios.json')" download>Current iPhone report</a> |
-| Android | Chrome 158 | 30/30 | <a :href="withBase('/dec15/android.json')" download>Current Android report</a> |
+| iPhone | Safari 16.6.2 | 30/30 | <a :href="withBase('/dec15/ios.json')" download>Alpha.5 iPhone report</a> |
+| Android | Chrome 158 | 30/30 | <a :href="withBase('/dec15/android.json')" download>Alpha.5 Android report</a> |
 
 The five new checks cover file-level recovery, live-query cancellation, portable rollback, Unicode import and portable blobs. The 48-file recovery case verifies all 47 successful writes and the previously stored value of the failed file. Device timings were outside the test.
 

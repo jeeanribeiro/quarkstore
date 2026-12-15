@@ -7,13 +7,13 @@ import { chromium } from '@playwright/test'
 import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { complete, completeAll, latestReport } from './device-results.mjs'
+import { complete, completeCurrent, latestReport } from './device-results.mjs'
 import { sha, pathFor } from './tools.mjs'
 
 // Use the desktop browser identity. Never overwrite a physical device report.
 for (const all of [false, true]) {
   const prefix = all ? 'all' : 'database'
-  const valid = all ? completeAll : complete
+  const valid = all ? completeCurrent : complete
   test(
     prefix + ' device URL, QR file and build-specific result submission',
     { timeout: 45000 },
@@ -58,11 +58,12 @@ for (const all of [false, true]) {
       )
       await page.goto(url)
       assert.equal((await response).status(), 200)
-      await page.getByText(all ? /All 30 checks passed/ : /All 10 checks passed/).waitFor()
+      await page.getByText(all ? /All 32 checks passed/ : /All 10 checks passed/).waitFor()
       const data = await report
       for (const name of all ? ['core', 'idb-keyval', 'localforage', 'dexie', 'idb'] : ['idb', 'dexie'])
         assert.equal(data.inputs[name], sha(readFileSync(pathFor(name, false))))
-      assert.equal(data.checks.length, all ? 30 : 10)
+      if (all) assert.equal(data.observed.compact, 'pass')
+      assert.equal(data.checks.length, all ? 32 : 10)
       assert.equal(valid({ ...data, checks: data.checks.slice(1) }), false)
       assert.equal(valid(data), true)
       assert.equal(valid({ ...data, observed: { ...data.observed, afterReopen: '001' } }), false)

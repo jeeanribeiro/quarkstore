@@ -8,6 +8,8 @@ declare global {
       lf: typeof import('../../packages/localforage/src/index.js').default
       kv: typeof import('../../packages/idb-keyval/src/index.js')
     }
+    batchApi: typeof import('../../packages/idb-keyval/src/batch.js')
+    compactApi: typeof import('../../packages/idb-keyval/src/compact.js')
     original: typeof import('idb-keyval')
     oldLF: typeof import('localforage')
   }
@@ -346,4 +348,93 @@ test('scoped localForage reads dense and sparse groups without fetching unrelate
     }
   })
   expect(result).toEqual([61, null, true, true, null, true, 1, 2])
+})
+
+test('compact and a real batch worker share records, recover failed files and preserve constraints', async ({
+  page,
+}) => {
+  for (const file of ['batch', 'index', 'batch-worker', 'compact']) {
+    await page.route('**/' + file + '.js', (route) =>
+      route.fulfill({
+        path: resolve('packages/idb-keyval/dist/' + file + '.js'),
+        contentType: 'text/javascript',
+      }),
+    )
+  }
+  await page.addScriptTag({
+    type: 'module',
+    content: `
+    import * as batch from './batch.js'
+    import * as compact from './compact.js'
+    window.batchApi=batch
+    window.compactApi=compact
+  `,
+  })
+  await page.waitForFunction(() => !!window.compactApi)
+  const results = await page.evaluate(async () => {
+    const compact = window.compactApi
+    const keyval = window.scoped.kv
+    const stock = window.original
+    const name = 'worker-files'
+    const open = indexedDB.open(name)
+    open.onupgradeneeded = () =>
+      open.result.createObjectStore('files').createIndex('code', 'code', { unique: true })
+    const db = await keyval.promisifyRequest(open)
+    db.close()
+    const writer = window.batchApi.createBatchWriter(
+      name,
+      'files',
+      () => new Worker('./batch-worker.js'),
+    )
+    const small = compact.createStore(name, 'files')
+    const ids = Array.from({ length: 48 }, (_, i) => 'file' + i)
+    try {
+      const first = await writer.write(ids.map((k, i) => [k, { code: i }]))
+      const values = await stock.getMany(ids, small)
+      const error = await writer
+        .write([
+          ['x', { code: 49 }],
+          ['y', { code: 49 }],
+        ])
+        .then(
+          () => '',
+          (err) => err.name,
+        )
+      const unchanged = await compact.getMany(['x', 'y'], writer.store)
+      await compact.set(ids[7], { code: 77 }, writer.store)
+      const partial = await writer.write(ids.map((k, i) => [k, i === 7 ? () => 0 : { code: 100 + i }]))
+      const after = await stock.getMany(ids, small)
+      await compact.setMany(
+        [
+          [4, 'number'],
+          ['4', 'text'],
+          [new Date(17), { a: 42 }],
+        ],
+        small,
+      )
+      const records = await keyval.getMany([4, '4', new Date(17)], writer.store)
+      return [
+        first.filter((r) => r.status === 'fulfilled').length,
+        values.every((v, i) => v.code === i),
+        error,
+        unchanged,
+        partial.filter((r) => r.status === 'rejected').length,
+        partial[7].status,
+        after.every((v, i) => v.code === (i === 7 ? 77 : 100 + i)),
+        records,
+      ]
+    } finally {
+      writer.close()
+    }
+  })
+  expect(results).toEqual([
+    48,
+    true,
+    'ConstraintError',
+    [undefined, undefined],
+    1,
+    'rejected',
+    true,
+    ['number', 'text', { a: 42 }],
+  ])
 })

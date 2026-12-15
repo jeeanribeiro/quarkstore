@@ -284,7 +284,7 @@ test('the physical device table links to both reports under the configured base'
     ['ios', 'iPhone', 'Safari 16.6.2'],
     ['android', 'Android', 'Chrome 158'],
   ]) {
-    const current = page.getByRole('link', { name: 'Current ' + label + ' report' })
+    const current = page.getByRole('link', { name: 'Alpha.5 ' + label + ' report' })
     const url = new URL('./dec15/' + device + '.json', page.url())
     await expect(current).toHaveAttribute('href', url.pathname)
     const data = await (await page.request.get(url.href)).json()

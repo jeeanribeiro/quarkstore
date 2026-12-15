@@ -72,6 +72,7 @@ console.table(result.timings.map(({ kind, n, p50 }) => ({ kind, n, ...p50 })))
 for (const pkg of [
   'idb-keyval',
   '@quarkstore/idb-keyval',
+  '@quarkstore/idb-keyval/compact',
   'idb',
   '@quarkstore/idb',
   '@quarkstore/core',

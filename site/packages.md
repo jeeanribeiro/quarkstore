@@ -5,7 +5,7 @@ import Applications from './.vitepress/theme/Applications.vue'
 
 # Choose a package
 
-The five storage packages are local previews. Core is at `1.0.0-alpha.3`, localForage and idb at `1.0.0-alpha.4`, idb-keyval at `1.0.0-alpha.5` and Dexie at `1.0.0-alpha.6`. Install one archive at a time in a test app. The [RC4 download](./guide) remains available separately.
+The five storage packages are local previews. Core is at `1.0.0-alpha.3`, localForage and idb at `1.0.0-alpha.4`, idb-keyval at `1.0.0-alpha.6` and Dexie at `1.0.0-alpha.6`. Install one archive at a time in a test app. The [RC4 download](./guide) remains available separately.
 
 | Starting point | Preview | Default database and store | Keys |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ npm install ./quarkstore-localforage-1.0.0-alpha.4.tgz
 ```
 
 ```sh [idb-keyval]
-npm install ./quarkstore-idb-keyval-1.0.0-alpha.5.tgz
+npm install ./quarkstore-idb-keyval-1.0.0-alpha.6.tgz
 ```
 
 ```sh [idb]
@@ -88,7 +88,7 @@ Concurrent `getItem` calls on the same instance can share a read transaction. Wr
 
 ## idb-keyval
 
-The full alpha.5 export surface measures 1,712 minified bytes and **809 gzip bytes** versus 2,085 and 813 for idb-keyval 6.3.0. Both go through the same ES2020 esbuild configuration and gzip level 9. This comparison includes all 13 functions. A production build that imports just a few functions may differ. The default store can request an early commit. Custom providers retain control over their transactions.
+The full alpha.6 export surface measures 1,684 minified bytes and **797 gzip bytes** versus 2,085 and 813 for idb-keyval 6.3.0. Both go through the same ES2020 esbuild configuration and gzip level 9. This comparison includes all 13 functions. A production build that imports just a few functions may differ. The default store can request an early commit. Custom providers retain control over their transactions.
 
 The scoped package implements the 13 named functions in the [idb-keyval 6.3.0 main entry point](https://github.com/jakearchibald/idb-keyval/tree/v6.3.0). Existing custom store providers can be passed as the final argument. Check the values on the original application origin.
 
@@ -102,6 +102,23 @@ console.log(await previous.getMany(keys), await preview.getMany(keys))
 
 `update` resolves to `undefined` after commit. A batch containing an invalid key or an uncloneable value rolls back as a unit. This preview uses modern IndexedDB with `getAll` and `getAllKeys`. It does not implement legacy distribution paths. The [RC4 core migration](./migration#idb-keyval) has different key and return types.
 
+
+### Compact imports
+
+For a small client that only needs these five functions, use the compact entry. It accepts the same key types, store providers and argument order as idb-keyval 6.3.0.
+
+```js
+import { createStore, get, set, getMany, setMany } from '@quarkstore/idb-keyval/compact'
+
+const notes = createStore('notes', 'drafts')
+await set('draft', 'hello', notes)
+await setMany([['a', 1], ['b', 2]], notes)
+console.log(await get('draft', notes), await getMany(['b', 'a'], notes))
+```
+
+The compact entry follows the original event-property and implicit commit model. A custom provider should leave the request and transaction event properties available. Use the main entry for early commits, shared listeners, explicit AbortError normalization and the other eight operations. Give both entries the same provider if calls must share one connection. The batch helper treats compact providers as external.
+
+With esbuild targeting ES2020 and gzip level 9, get and set together use 339 bytes compared with 352 upstream. The five functions together use 425 instead of 429. The same two selections from the main entry use 494 and 560 bytes. Different selections and bundlers can reverse the comparison.
 
 ### Optional file batches
 
@@ -120,6 +137,29 @@ Distinct string IDs can commit together on a store created by this package. A sy
 
 For at least 16 distinct string IDs, getManyDense probes keys in one transaction. It fetches a whole range only on an exact match. For sparse data or small reads, prefer getMany to avoid the probe.
 
+### A dedicated writer for Windows WebKit
+
+Copy `dist/batch-worker.js` from the installed package to a same-origin URL that your Content Security Policy permits for workers. This is a self-contained classic worker. The application controls whether to start it. A bundler can instead expose the asset at `@quarkstore/idb-keyval/batch-worker.js`.
+
+```js
+import { createBatchWriter, preferBatchWorker, getManyDense } from '@quarkstore/idb-keyval/batch'
+
+const writer = createBatchWriter('drawing', 'files',
+  preferBatchWorker() ? () => new Worker('/batch-worker.js') : undefined)
+try {
+  const outcomes = await writer.write([['a', { revision: 1 }], ['b', { revision: 2 }]])
+  const files = await getManyDense(['a', 'b'], writer.store)
+  console.log(outcomes, files)
+} finally {
+  writer.close()
+}
+```
+
+Reuse one writer for the lifetime of the file manager. Its worker owns a separate connection. Await each write before a dependent read or write. The Windows WebKit hint selects the port where a backlog of request events delayed commits. Other engines can use the in-page batch. Without a worker, the Windows WebKit path submits one request per success callback in the same transaction.
+
+A synchronous message clone failure leaves the batch on the sending side, where per-file recovery can run. A transaction failure or a lost worker does not trigger replay. Check stored values after an unconfirmed commit. Closing the writer terminates its worker and rejects outstanding worker requests. The optional module and worker do not enter ordinary get and set bundles.
+
+
 ## Excalidraw file batches
 
 The chart compares the original provider, the previous QuarkStore build, a direct import change and an explicit batch integration. Each run uses the same [Excalidraw file callbacks](https://github.com/excalidraw/excalidraw/blob/3eeb6026bc7f25884491fbadc1941aaffe0ed104/excalidraw-app/data/LocalData.ts) with 48 synthetic files. A load includes three passes and a barrier for metadata writes. The canvas, image decoding and sync are outside the measurement.
@@ -127,14 +167,14 @@ The chart compares the original provider, the previous QuarkStore build, a direc
 <FileComparison />
 
 ::: warning Check the target browser
-In Playwright WebKit on Windows, the explicit write batch took 730 ms versus 34 ms for independent writes. Loading three times took 139 ms versus 2,247 ms. This write regression exceeds the 5% budget. Keep independent writes and try `getManyDense` by itself on this platform. The iPhone test measures correctness only.
+The chart shows the alpha.5 baseline. In Playwright WebKit on Windows, its explicit write batch took 730 ms versus 34 ms for independent writes. Loading three times took 139 ms versus 2,247 ms. This write regression exceeds the 5% budget. Keep independent writes and try `getManyDense` by itself on this platform. The iPhone test measures correctness only.
 :::
 
-The batch implementation adds 487 gzip bytes to this integration over the direct replacement. The separate invalid-file trial verifies 47 saved files, one error and preservation of the old record for every provider. Use the direct path when independent transaction visibility matters. For the current build, [download the Linux assessment](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/site/public/dec15/assessment-linux.json) for paired bootstrap intervals across the application tests.
+The alpha.5 batch implementation adds 487 gzip bytes to this integration over the direct replacement. The separate invalid-file trial verifies 47 saved files, one error and preservation of the old record for every provider. Use the direct path when independent transaction visibility matters. For the alpha.5 build, [download the Linux assessment](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/site/public/dec15/assessment-linux.json) for paired bootstrap intervals across the application tests.
 
 ## Application results
 
-The [December 15 report](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/QUALIFICATION.md) lists the size targets, regressions and test conditions. The December 15 charts use the current previews on Linux. The archive uses the earlier alpha.2 previews on Windows. Compare providers within each run. The [optional Wasm codec](./lab#optional-wasm-codec) is a separate experiment.
+The [December 15 report](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/QUALIFICATION.md) lists the size targets, regressions and test conditions. The December 15 charts use the alpha.5 key-value preview on Linux. The archive uses the earlier alpha.2 previews on Windows. Compare providers within each run. The [optional Wasm codec](./lab#optional-wasm-codec) is a separate experiment.
 
 The preview passed 878 checks across the pinned [localForage tests](https://github.com/localForage/localForage/tree/1.10.0/test) and [idb-keyval tests](https://github.com/jakearchibald/idb-keyval/blob/v6.3.0/test/index.ts) in Chromium, Firefox and WebKit. These counts cover the fixtures and drivers exercised on Windows. The [physical device checks](./databases#physical-device-checks) include 15 key-value cases on both phones. Desktop Safari still needs verification.
 

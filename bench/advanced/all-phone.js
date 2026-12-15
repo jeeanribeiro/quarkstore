@@ -2,8 +2,9 @@ import { check as databases } from './phone.js'
 import { createStore } from '@quarkstore/core'
 import lf from '@quarkstore/localforage'
 import previous from 'localforage'
+import * as compact from '@quarkstore/idb-keyval/compact'
 import * as kv from '@quarkstore/idb-keyval'
-import { setManySettled, getManyDense } from '@quarkstore/idb-keyval/batch'
+import { createBatchWriter, setManySettled, getManyDense } from '@quarkstore/idb-keyval/batch'
 import * as original from 'idb-keyval'
 import Dexie, { liveQuery } from '@quarkstore/dexie'
 import { exportDB, importInto } from '@quarkstore/dexie/export-import'
@@ -128,6 +129,73 @@ export async function check(observed) {
         files.every((x, i) => x === (i === 23 ? 'old' : i)),
       'kv-settled',
     )
+    const small = compact.createStore(name, 'kv')
+    await compact.setMany(
+      [
+        [1, { a: 1 }],
+        ['1', { a: 2 }],
+      ],
+      small,
+    )
+    const values = await original.getMany(['1', 1], use)
+    await original.set('small', 4, use)
+    const copies = await compact.getMany(['small', 1, 1], small)
+    assert(
+      !(
+        values[0]?.a !== 2 ||
+        values[1]?.a !== 1 ||
+        copies[0] !== 4 ||
+        copies[1] === copies[2] ||
+        !(await rejected(
+          compact.setMany(
+            [
+              ['small', 9],
+              ['bad', () => 0],
+            ],
+            small,
+          ),
+        )) ||
+        (await compact.get('small', small)) !== 4
+      ),
+      'kv-compact',
+    )
+    observed.compact = 'pass'
+    const dbUpgrade = indexedDB.open(name, 3)
+    dbUpgrade.onupgradeneeded = () =>
+      dbUpgrade.transaction.objectStore('kv').createIndex('byCode', 'code', { unique: true })
+    const opened = await kv.promisifyRequest(dbUpgrade)
+    opened.close()
+    const writer = createBatchWriter(
+      name,
+      'kv',
+      () => new Worker(location.pathname.replace(/\/$/, '') + '/batch-worker.js'),
+    )
+    try {
+      const committed = await writer.write([
+        ['w1', { code: 41 }],
+        ['w2', { code: 42 }],
+      ])
+      const conflict = await writer
+        .write([
+          ['w1', { code: 44 }],
+          ['w2', { code: 44 }],
+        ])
+        .then(
+          () => '',
+          (e) => e.name,
+        )
+      const values = await original.getMany(['w1', 'w2'], small)
+      observed.worker = conflict
+      assert(
+        committed.every((r) => r.status === 'fulfilled') &&
+          conflict === 'ConstraintError' &&
+          values[0]?.code === 41 &&
+          values[1]?.code === 42,
+        'kv-worker',
+      )
+    } finally {
+      writer.close()
+    }
     observed.nativeBlobs = String(await probeNativeBlobs())
   } finally {
     await drop(name)

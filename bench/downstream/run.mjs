@@ -86,6 +86,7 @@ const output = {
       digest(readFileSync('packages/' + id + '/dist/index.js')),
     ]),
   ),
+  storeDigest: digest(readFileSync('packages/idb-keyval/dist/store.js')),
   jupyterlite: '0.8.8',
   localforage: '1.10.0',
   keyval: '6.3.0',

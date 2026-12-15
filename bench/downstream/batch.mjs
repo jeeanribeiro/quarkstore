@@ -1,7 +1,7 @@
 import { build, transform } from 'esbuild'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import * as pw from 'playwright'
@@ -12,12 +12,20 @@ mkdirSync('artifacts', { recursive: true })
 const start = drawing.indexOf('await Promise.all(')
 const stop = drawing.indexOf('return { savedFiles, erroredFiles', start)
 if (start < 0 || stop < start) throw Error('Expected the pinned file callbacks')
+const workerCode = readFileSync('packages/idb-keyval/dist/batch-worker.js')
+const workerBytes = gzipSync(workerCode, { level: 9 }).length
 const optimized =
-  'import {setManySettled, getManyDense as getMany} from "@quarkstore/idb-keyval/batch"\n' +
-  drawing.slice(0, start).replace('getMany, ', '') +
+  'import {createBatchWriter, preferBatchWorker, getManyDense as getMany} from "@quarkstore/idb-keyval/batch"\n' +
+  drawing
+    .slice(0, start)
+    .replace('getMany, ', '')
+    .replace(
+      'const filesStore = createStore("files-db", "files-store");',
+      'export const threaded=preferBatchWorker();const writer=createBatchWriter("files-db","files-store",threaded?()=>new Worker("/batch-worker.js"):undefined);const filesStore=writer.store;',
+    ) +
   `
     const entries = [...addedFiles]
-    const result = await setManySettled(entries, filesStore)
+    const result = await writer.write(entries)
     for (let i = 0; i < entries.length; i++) {
       const [id, file] = entries[i]
       if (result[i].status === 'fulfilled') savedFiles.set(id,file)
@@ -91,7 +99,13 @@ async function experiment() {
     [3, 0, 2, 1],
   ]
   let revision = 1000
-  for (const a of apps) await a.files.saveFiles({ addedFiles })
+  const firstSave = []
+  for (const a of apps) {
+    const start = performance.now()
+    const saved = await a.files.saveFiles({ addedFiles })
+    firstSave.push(performance.now() - start)
+    check(saved.savedFiles.size === 48 && !saved.erroredFiles.size)
+  }
   for (const method of ['load', 'save']) {
     const variants = [0, 1, 2, 3]
     const samples = []
@@ -163,9 +177,16 @@ async function experiment() {
     )
     partial.push({ index, saved: res.savedFiles.size, failed: res.erroredFiles.size, unchanged: true })
   }
-  return { stats, partial }
+  return { stats, partial, firstSave, threaded: Optimized.threaded }
 }
-const report = { revision, providers, sizes, sources: scripts.map(digest), engines: {} }
+const report = {
+  revision,
+  worker: { gzip: workerBytes, sha256: digest(workerCode) },
+  providers,
+  sizes,
+  sources: scripts.map(digest),
+  engines: {},
+}
 console.log('gzip', sizes)
 for (const channel of [
   'chromium',
@@ -179,13 +200,18 @@ for (const channel of [
     const errors = []
     page.on('pageerror', (e) => errors.push(String(e)))
     await page.route('https://test.invalid/**', (r) =>
-      r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Excalidraw storage</title>' }),
+      r.request().url().endsWith('/batch-worker.js')
+        ? r.fulfill({ contentType: 'text/javascript', body: workerCode })
+        : r.fulfill({
+            contentType: 'text/html',
+            body: '<!doctype html><title>Excalidraw storage</title>',
+          }),
     )
     await page.goto('https://test.invalid/')
     for (const content of scripts) await page.addScriptTag({ content })
-    const { stats, partial } = await page.evaluate(experiment)
+    const { stats, partial, firstSave, threaded } = await page.evaluate(experiment)
     if (errors.length) throw Error(errors.join(','))
-    report.engines[channel] = { version: browser.version(), stats, partial }
+    report.engines[channel] = { version: browser.version(), stats, partial, firstSave, threaded }
     console.log(
       channel,
       stats.map(({ method, p50, p95, wins }) => [method, p50, p95, wins]),

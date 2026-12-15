@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { complete, completeAll, completeArchived } from './device-results.mjs'
+import { complete, completeAll, completeArchived, completeCurrent } from './device-results.mjs'
 
 const fresh = process.argv.includes('--fresh')
 const compiled = Object.fromEntries(
@@ -24,20 +24,25 @@ for (const name of ['export-import', 'portable-blobs'])
   compiled[name] = createHash('sha256')
     .update(readFileSync('packages/dexie/dist/' + name + '.js'))
     .digest('hex')
-for (const file of ['batch', 'store'])
+for (const file of ['batch', 'store', 'compact', 'batch-worker'])
   compiled['keyval-' + file] = createHash('sha256')
     .update(readFileSync('packages/idb-keyval/dist/' + file + '.js'))
     .digest('hex')
-const current = JSON.parse(readFileSync('bench/evidence/2026-12-15/desktop.json'))
+const alpha5 = JSON.parse(readFileSync('bench/evidence/2026-12-15/desktop.json'))
+for (const result of Object.values(alpha5.results)) assert(completeAll(result))
+const current = JSON.parse(readFileSync('bench/evidence/2026-12-15/alpha6-desktop.json'))
 assert.deepEqual(compiled, current.inputs, 'Desktop checks must be repeated after rebuilding')
-for (const name of ['chromium', 'firefox', 'webkit']) assert(completeAll(current.results[name]))
+for (const name of ['chromium', 'firefox', 'webkit']) {
+  assert(completeCurrent(current.results[name]))
+  assert.equal(current.results[name].observed.compact, 'pass')
+}
 for (const [device, platform] of [
   ['ios', 'iPhone'],
   ['android', 'Android'],
 ]) {
   const sample = JSON.parse(readFileSync('site/public/dec15/' + device + '.json'))
   assert.equal(sample.buildId, '138ee06f3e329990')
-  assert.deepEqual(sample.inputs, current.inputs)
+  assert.deepEqual(sample.inputs, alpha5.inputs)
   assert(sample.client.includes(platform) && !sample.failed && completeAll(sample))
 }
 const measured = (file) => JSON.parse(readFileSync('site/public/dec15/' + file + '.json'))
@@ -76,7 +81,8 @@ for (const suffix of ['linux', 'windows']) {
 }
 for (const file of ['downstream-linux', 'downstream-chromium-repeat-linux']) {
   const report = measured(file)
-  for (const key of ['localforage', 'idb-keyval']) assert.equal(report.packages[key], compiled[key])
+  for (const key of ['localforage', 'idb-keyval'])
+    assert.equal(report.packages[key], alpha5.inputs[key])
 }
 for (const file of ['jupyterlite-linux', 'jupyterlite-repeat-linux']) {
   const report = measured(file)
@@ -92,7 +98,7 @@ if (process.argv.includes('--current')) {
   const ran = local('all-devices-desktop')
   assert.deepEqual(ran.inputs, compiled)
   for (const name of ['chromium', 'firefox', 'webkit']) {
-    assert(completeAll(ran.results[name]))
+    assert(completeCurrent(ran.results[name]))
     for (const [pkg, count] of [
       ['dexie', 317],
       ['idb', 93],

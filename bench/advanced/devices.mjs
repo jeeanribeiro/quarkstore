@@ -2,14 +2,14 @@ import { build } from 'esbuild'
 import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
 import { readFileSync, mkdirSync } from 'node:fs'
-import { complete as databases, completeAll, latestReport } from './device-results.mjs'
+import { complete as databases, completeCurrent, latestReport } from './device-results.mjs'
 import { isIPv4 } from 'node:net'
 import { resolve } from 'node:path'
 import { checkout, pathFor, sha, save, run, engines } from './tools.mjs'
 
 const all = process.argv.includes('--all')
 const prefix = all ? 'all' : 'database'
-const complete = all ? completeAll : databases
+const complete = all ? completeCurrent : databases
 const { cwd } = checkout('dexie')
 const script = (
   await build({
@@ -48,9 +48,10 @@ if (all)
   for (const extension of ['export-import', 'portable-blobs'])
     inputs[extension] = sha(readFileSync('packages/dexie/dist/' + extension + '.js'))
 if (all)
-  for (const file of ['batch', 'store'])
+  for (const file of ['batch', 'store', 'compact', 'batch-worker'])
     inputs['keyval-' + file] = sha(readFileSync('packages/idb-keyval/dist/' + file + '.js'))
-const buildId = sha(script).slice(0, 16)
+const worker = all ? readFileSync('packages/idb-keyval/dist/batch-worker.js') : undefined
+const buildId = sha(all ? script + inputs['keyval-batch-worker'] : script).slice(0, 16)
 const host = process.argv.slice(2).find((arg) => arg !== '--all')
 if (host === '--reports') {
   // An older pass cannot clear a more recent failure or a missing run.
@@ -67,15 +68,19 @@ if (host === '--reports') {
 } else if (!host) {
   const results = {}
   for (const engine of engines) {
-    results[engine] = await run(engine, {}, async (page, version) => {
-      await page.addScriptTag({ content: script })
-      const { checks, observed } = await page.evaluate(async () => {
-        const observed = {}
-        return { checks: await Device.check(observed), observed }
-      })
-      if (!complete({ checks, observed })) throw Error('Missing device checks')
-      return { version, checks, observed }
-    })
+    results[engine] = await run(
+      engine,
+      all ? { '/batch-worker.js': worker } : {},
+      async (page, version) => {
+        await page.addScriptTag({ content: script })
+        const { checks, observed } = await page.evaluate(async () => {
+          const observed = {}
+          return { checks: await Device.check(observed), observed }
+        })
+        if (!complete({ checks, observed })) throw Error('Missing device checks')
+        return { version, checks, observed }
+      },
+    )
     console.log(engine, results[engine].checks.length)
   }
   save(prefix + '-devices-desktop', { inputs, results })
@@ -109,10 +114,12 @@ if (host === '--reports') {
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
+      "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'",
     )
     if (req.method === 'GET' && req.url === path + '/test.js')
       return res.writeHead(200, { 'Content-Type': 'text/javascript' }).end(script)
+    if (worker && req.method === 'GET' && req.url === path + '/batch-worker.js')
+      return res.writeHead(200, { 'Content-Type': 'text/javascript' }).end(worker)
     if (req.url !== path) return res.writeHead(404).end()
     if (req.method === 'GET') return res.writeHead(200, { 'Content-Type': 'text/html' }).end(html)
     if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json')

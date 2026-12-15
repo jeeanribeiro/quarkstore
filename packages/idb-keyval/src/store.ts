@@ -4,7 +4,7 @@ export type UseStore = <T>(
   run: (store: IDBObjectStore) => T | PromiseLike<T>,
 ) => Promise<T>
 
-export function promisifyRequest<T = undefined>(target: IDBRequest<T> | IDBTransaction): Promise<T> {
+export const promisifyRequest = <T = undefined>(target: IDBRequest<T> | IDBTransaction): Promise<T> => {
   return new Promise((resolve, reject) => {
     const request = 'result' in target
     target.addEventListener(
@@ -22,20 +22,22 @@ export function promisifyRequest<T = undefined>(target: IDBRequest<T> | IDBTrans
 
 export const owned = new WeakSet<UseStore>()
 
-export function createStore(dbName: string, storeName: string): UseStore {
+export const createStore = (dbName: string, storeName: string): UseStore => {
   let connection: Promise<IDBDatabase> | undefined
   const use: UseStore = async (mode, run) => {
     if (!connection) {
       const request = indexedDB.open(dbName)
       request.onupgradeneeded = () => request.result.createObjectStore(storeName)
       connection = promisifyRequest(request)
-      const reset = () => (connection = undefined)
-      connection.then((db) => {
-        db.onclose = db.onversionchange = () => {
-          reset()
-          db.close()
-        }
-      }, reset)
+      connection.then(
+        (db) => {
+          db.onclose = db.onversionchange = () => {
+            connection = undefined
+            db.close()
+          }
+        },
+        () => (connection = undefined),
+      )
     }
     return run((await connection).transaction(storeName, mode).objectStore(storeName))
   }

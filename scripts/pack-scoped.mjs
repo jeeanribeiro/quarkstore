@@ -55,8 +55,9 @@ for (const id of scoped) {
   const files = packed.files.map((f) => f.path)
   for (const required of [
     'LICENSE',
+    ...(id === 'idb-keyval' ? ['dist/batch-worker.js'] : []),
     ...(id === 'idb-keyval'
-      ? ['store', 'batch'].flatMap((name) =>
+      ? ['store', 'batch', 'compact'].flatMap((name) =>
           ['js', 'cjs', 'd.ts', 'd.cts'].map((ext) => 'dist/' + name + '.' + ext),
         )
       : []),
@@ -85,7 +86,8 @@ for (const id of scoped) {
   if (
     files.some(
       (path) =>
-        !(id === 'idb-keyval' && /^dist\/(batch|store)\.(js|cjs|d\.ts|d\.cts)$/.test(path)) &&
+        !(id === 'idb-keyval' && path === 'dist/batch-worker.js') &&
+        !(id === 'idb-keyval' && /^dist\/(batch|store|compact)\.(js|cjs|d\.ts|d\.cts)$/.test(path)) &&
         !(
           id === 'idb' &&
           /^(UPSTREAM-LICENSE|dist\/(umd\.js|(async-iterators|database-extras|entry|util|wrap-idb-value)\.d\.(ts|cts)))$/.test(
@@ -129,6 +131,9 @@ for (const id of scoped) {
           readFileSync(path, 'utf8') +
             '\n' +
             load +
+            '\n' +
+            load.replaceAll('batch', 'compact') +
+            '\nif(!compact.set || !compact.get || !compact.setMany || !compact.getMany || !compact.createStore) throw Error("Missing compact exports")' +
             '\nif (!batch.setManySettled || !batch.getManyDense) throw Error("Missing batch exports")',
         )
       }
@@ -138,7 +143,7 @@ for (const id of scoped) {
       esm +
         types +
         (id === 'idb-keyval'
-          ? '\nimport { setManySettled } from "@quarkstore/idb-keyval/batch"\nconst settled:Promise<PromiseSettledResult<void>[]>=setManySettled([[1,2]], use)'
+          ? '\nimport * as compact from "@quarkstore/idb-keyval/compact"\nconst small:Promise<number | undefined>=compact.get<number>(1, use)\nimport { setManySettled } from "@quarkstore/idb-keyval/batch"\nconst settled:Promise<PromiseSettledResult<void>[]>=setManySettled([[1,2]], use)'
           : ''),
     )
     writeFileSync(join(temp, 'test.cts'), 'import api = ' + cjs + types)

@@ -10,7 +10,7 @@ import { metadata } from './packages.mjs'
 const specs = {
   core: { source: 'quarkstore', entry: 'index', types: ['engine', 'store'], limit: 3000 },
   localforage: { source: 'localforage', entry: 'index', types: [], limit: 6000 },
-  'idb-keyval': { source: 'idb-keyval', entry: 'index', types: ['store', 'batch'] },
+  'idb-keyval': { source: 'idb-keyval', entry: 'index', types: ['store', 'batch', 'compact'] },
 }
 
 for (const id of ['idb-keyval', 'localforage'])
@@ -81,6 +81,15 @@ for (const id of Object.keys(specs)) {
       }
     }
   }
+  if (id === 'idb-keyval')
+    await build({
+      entryPoints: [dir + '/worker.js'],
+      outfile: out + 'batch-worker.js',
+      target: 'es2020',
+      format: 'iife',
+      minify: true,
+      bundle: true,
+    })
   // Measure the full public API using the same bundler settings as the RC4 report.
   async function measure(name, imports) {
     const result = await build({
@@ -104,13 +113,18 @@ for (const id of Object.keys(specs)) {
   const size = (sizes[pkg.name] = await measure(pkg.name))
   const { gzip } = size
   if (id === 'idb-keyval') {
-    // Check real tree-shaken imports against the previous preview. Compare
-    // against upstream separately so the partial-import deficit stays visible.
+    // The main entry retains early commits. The compact entry must beat upstream.
     for (const [imports, ceiling] of [
-      ['get,set', 508],
-      ['get,set,getMany,setMany,createStore', 574],
+      ['get,set', 494],
+      ['get,set,getMany,setMany,createStore', 560],
     ]) {
-      for (const name of [id, pkg.name]) sizes[name + ' ' + imports] = await measure(name, imports)
+      const compact = pkg.name + '/compact'
+      for (const name of [id, pkg.name, compact])
+        sizes[name + ' ' + imports] = await measure(name, imports)
+      for (const key of ['min', 'gzip']) {
+        if (sizes[compact + ' ' + imports][key] >= sizes[id + ' ' + imports][key])
+          throw Error('Compact entry must beat upstream for ' + imports + ' in ' + key)
+      }
       if (sizes[pkg.name + ' ' + imports].gzip > ceiling)
         throw Error('Partial idb-keyval bundle exceeds ' + ceiling + ' gzip bytes for ' + imports)
     }

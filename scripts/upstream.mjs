@@ -65,6 +65,30 @@ for (const [name, expected] of Object.entries(fixtures)) {
 const keyval = readFileSync(root + '/index.ts', 'utf8')
   .replace("from '../src'", "from '../../packages/idb-keyval/dist/index.js'")
   .replace("import 'mocha/mocha';", '')
+// Run the same assertions again with exactly the five compact operations
+// redirected. Keep the eight complementary imports on the main package.
+const compact = keyval.replace(
+  /import \{([^{}]*)\} from '\.\.\/\.\.\/packages\/idb-keyval\/dist\/index\.js';/,
+  (_, names) => {
+    const list = names
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean)
+    const small = ['get', 'set', 'setMany', 'getMany', 'createStore']
+    if (list.length !== 13 || small.some((k) => !list.includes(k)))
+      throw Error('Unexpected upstream exports')
+    return (
+      'import {' +
+      small.join(',') +
+      "} from '../../packages/idb-keyval/dist/compact.js';\n" +
+      'import {' +
+      list.filter((k) => !small.includes(k)).join(',') +
+      "} from '../../packages/idb-keyval/dist/index.js';"
+    )
+  },
+)
+if (compact === keyval) throw Error('Missing compact import rewrite')
+writeFileSync(root + '/compact.ts', compact)
 writeFileSync(root + '/types.ts', keyval)
 execFileSync(
   process.execPath,
@@ -81,11 +105,18 @@ execFileSync(
     '--target',
     'ES2020',
     'types.ts',
+    'compact.ts',
   ],
   { cwd: root, stdio: 'inherit' },
 )
 const keyvalTests = await build({
   stdin: { contents: keyval, loader: 'ts', resolveDir: root },
+  bundle: true,
+  write: false,
+  format: 'iife',
+})
+const compactTests = await build({
+  stdin: { contents: compact, loader: 'ts', resolveDir: root },
   bundle: true,
   write: false,
   format: 'iife',
@@ -129,7 +160,9 @@ async function run(browser, suite) {
         return runner
       }
     })
-    if (suite === 'keyval') {
+    if (suite === 'compact') {
+      await page.addScriptTag({ content: compactTests.outputFiles[0].text })
+    } else if (suite === 'keyval') {
       await page.addScriptTag({ content: keyvalTests.outputFiles[0].text })
     } else {
       await page.addScriptTag({ path: tools + 'expect.js/index.js' })
@@ -161,6 +194,7 @@ async function run(browser, suite) {
 // Prevent loss of coverage if a driver is no longer detected by upstream.
 const minimum = {
   keyval: 34,
+  compact: 34,
   datatypes: 60,
   api: 165,
   drivers: 6,
@@ -175,8 +209,8 @@ await Promise.all(
     try {
       const results = (reports[engine.name()] = {})
       for (const suite of full
-        ? ['keyval', 'datatypes', 'api', 'drivers', 'config', 'customdriver', 'faultydriver']
-        : ['keyval', 'datatypes']) {
+        ? ['keyval', 'compact', 'datatypes', 'api', 'drivers', 'config', 'customdriver', 'faultydriver']
+        : ['keyval', 'compact', 'datatypes']) {
         const report = (results[suite] = await run(browser, suite))
         console.log(
           engine.name(),

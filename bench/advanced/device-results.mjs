@@ -57,6 +57,17 @@ export function completeAll({ checks, observed }) {
   )
 }
 
+export function completeCurrent({ checks, observed }) {
+  const i = additional.length
+  return (
+    Array.isArray(checks) &&
+    checks[i] === 'kv-compact' &&
+    checks[i + 1] === 'kv-worker' &&
+    observed?.compact === 'pass' &&
+    observed.worker === 'ConstraintError' &&
+    completeAll({ checks: checks.slice(0, i).concat(checks.slice(i + 2)), observed })
+  )
+}
 export function latestReport(folder, device, buildId, inputs, prefix = 'database') {
   const entries = []
   for (const suffix of ['', '-failed']) {

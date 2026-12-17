@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Sync server: answer a malformed request target with 400 instead of ending the process. Read an oversized request to its end, so that its connection can be used again.
+- Sync: keep a conflict open when its row is edited, until `resolve` is called. `resolve` now also rejects a conflict whose local version has changed since it was read.
+- Sync: report a remote row that repeats a unique value as a conflict. Split large pushes, and set aside a document that the server refuses. Neither stops the other changes any more.
+- Sync: detect a server restored with the CLI or `restoreBackup` and recover missing changes. Conflicts carry a history ID so a reused revision cannot validate an outdated choice. Concurrent deletions and edits require a decision. The server rejects requests pinned to a different history with HTTP 412. Existing databases gain a `histories` table.
+- DB: run pending migrations in order and defer destructive drops when possible so devices can skip releases. Fresh stores keep running seed migrations by default. Set `migrateOnCreate: false` for migrations that only make sense on an existing database.
+- DB: prefer the index that matches a query exactly over a longer one. This finds rows that lack the other fields. Without `orderBy`, such a query can return its rows in a different order than before. `explain()` adds `requires`, the fields that a row needs to be found.
+- Live queries: publish a running read before starting another. Frequent commits from another tab no longer hold back updates, and the query pauses between reads so that the other tab can write.
+
 ## 1.0.0 · 2026-12-17
 
 - Introduce QuarkStore DB with typed schemas, indexed queries, cursor pagination, transactional updates and migrations. Independent writes remain the default.

@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest'
+import { Agent, request } from 'node:http'
 import { database, table } from '../packages/db/src/index'
 import { createSync, merge } from '../packages/sync/src/index'
 import { createSyncServer, demoCredentials } from '../packages/sync/src/server'
@@ -99,6 +100,56 @@ test('workspace limits reject the whole batch and preserve receipts', async () =
     expect((await call('pull', { cursor: -1 })).status).toBe(400)
     expect((await call('pull', {}, 'invalid')).status).toBe(403)
   } finally {
+    await server.close()
+  }
+})
+test('a malformed request target or a failing authorizer cannot end the process', async () => {
+  const server = createSyncServer({
+    file: ':memory:',
+    authorize: () => {
+      throw Object.assign(Error('upstream'), { status: 'unavailable' })
+    },
+  })
+  const endpoint = await server.listen()
+  try {
+    // Neither an empty host nor an invalid port is a URL.
+    for (const target of ['//', '//a:99999999/v1'])
+      expect((await fetch(endpoint + target)).status).toBe(400)
+    await expect(
+      fetch(endpoint + '/v1?workspace=demo', {
+        method: 'POST',
+        headers: { authorization: 'Bearer x' },
+      }),
+    ).rejects.toThrow()
+    expect((await fetch(endpoint + '/health')).ok).toBe(true)
+  } finally {
+    await server.close()
+  }
+})
+test('the connection of an oversized request answers the next one', async () => {
+  const auth = demoCredentials()
+  const server = createSyncServer({ file: ':memory:', authorize: auth.authorize, maxRequest: 1200 })
+  const endpoint = await server.listen(),
+    agent = new Agent({ keepAlive: true, maxSockets: 1 })
+  const sockets = new Set<unknown>()
+  const post = (action: string, body: string) =>
+    new Promise<number | undefined>((resolve, reject) => {
+      const req = request(
+        endpoint + '/v1?workspace=demo&action=' + action,
+        { agent, method: 'POST', headers: { authorization: 'Bearer ' + auth.token }, timeout: 2000 },
+        (res) => res.resume().on('end', () => resolve(res.statusCode)),
+      )
+      req.on('socket', (socket) => sockets.add(socket))
+      req.on('timeout', () => req.destroy(Error('No answer')))
+      req.on('error', reject)
+      req.end(body)
+    })
+  try {
+    expect(await post('push', JSON.stringify({ operations: ['x'.repeat(3000000)] }))).toBe(413)
+    expect(await post('pull', '{}')).toBe(200)
+    expect(sockets.size).toBe(1)
+  } finally {
+    agent.destroy()
     await server.close()
   }
 })

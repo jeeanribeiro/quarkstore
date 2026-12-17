@@ -33,6 +33,20 @@ export function demoCredentials(workspace = 'demo', ttl = 3600000) {
         : undefined,
   }
 }
+// The last revision ever assigned. Compaction removes log rows but never reuses their numbers.
+const latest = (db: DatabaseSync) =>
+  Number(db.prepare("SELECT seq FROM sqlite_sequence WHERE name='log'").get()?.seq ?? 0)
+// Revisions only identify a change within one history. A restored copy assigns the same numbers
+// again, so each restore adds an entry with the last revision it shares with the one before.
+function histories(db: DatabaseSync, restored = false) {
+  const id = () => randomBytes(16).toString('hex')
+  db.exec('CREATE TABLE IF NOT EXISTS histories(n INTEGER PRIMARY KEY,id TEXT,rev INTEGER)')
+  db.prepare('INSERT INTO histories(id,rev) SELECT ?,0 WHERE NOT EXISTS(SELECT 1 FROM histories)').run(
+    id(),
+  )
+  if (restored) db.prepare('INSERT INTO histories(id,rev) VALUES(?,?)').run(id(), latest(db))
+  return db.prepare('SELECT id,rev AS revision FROM histories ORDER BY n')
+}
 export function restoreBackup(source: string, destination: string) {
   const db = new DatabaseSync(source, { readOnly: true })
   try {
@@ -42,6 +56,12 @@ export function restoreBackup(source: string, destination: string) {
     db.close()
   }
   copyFileSync(source, destination, constants.COPYFILE_EXCL)
+  const copy = new DatabaseSync(destination)
+  try {
+    histories(copy, true)
+  } finally {
+    copy.close()
+  }
 }
 export function createSyncServer(options: ServerOptions) {
   const sql = new DatabaseSync(options.file)
@@ -56,6 +76,9 @@ export function createSyncServer(options: ServerOptions) {
  CREATE TABLE IF NOT EXISTS files(w TEXT,h TEXT,data BLOB,complete INTEGER,modified INTEGER,PRIMARY KEY(w,h));
  CREATE TABLE IF NOT EXISTS floors(w TEXT PRIMARY KEY,rev INTEGER);
  `)
+  // Restores require an offline server. The history is immutable for this instance.
+  const restores = histories(sql).all()
+  const history = restores.at(-1)!.id
   const batch = options.maxBatch ?? 64,
     fileLimit = options.maxAttachment ?? 32 * 1024 ** 2
   const streams = new Map<ServerResponse, string>(),
@@ -88,7 +111,7 @@ export function createSyncServer(options: ServerOptions) {
     value: JSON.parse(row.v),
     revision: row.rev,
   })
-  const latest = sql.prepare('SELECT * FROM docs WHERE w=? AND t=? AND k=?')
+  const find = sql.prepare('SELECT * FROM docs WHERE w=? AND t=? AND k=?')
   function push(w: string, u: string, op: Operation) {
     const { id, table, key, value, revision } = op,
       k = JSON.stringify(key)
@@ -110,7 +133,7 @@ export function createSyncServer(options: ServerOptions) {
     check(value === null || (value && typeof value === 'object' && !Array.isArray(value)))
     const receipt = sql.prepare('SELECT result FROM receipts WHERE w=? AND u=? AND id=?').get(w, u, id)
     if (receipt) return JSON.parse(String(receipt.result))
-    const current = latest.get(w, table, k)
+    const current = find.get(w, table, k)
     if ((current?.rev ?? 0) !== revision)
       return {
         id,
@@ -195,9 +218,10 @@ export function createSyncServer(options: ServerOptions) {
     return { offset: size, complete: !!b.end }
   }
   async function handle(req: IncomingMessage, res: ServerResponse) {
-    const url = new URL(req.url ?? '/', 'http://localhost')
-    const action = url.searchParams.get('action') ?? '',
-      w = url.searchParams.get('workspace') ?? ''
+    // Anyone can send a target such as // that is not a URL. Answer it like any bad request.
+    const url = URL.parse(req.url ?? '/', 'http://localhost')
+    const action = url?.searchParams.get('action') ?? '',
+      w = url?.searchParams.get('workspace') ?? ''
     const reply = (data: any, status = 200) => {
       res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' })
       res.end(JSON.stringify(data))
@@ -224,6 +248,7 @@ export function createSyncServer(options: ServerOptions) {
       }),
     )
     try {
+      check(url)
       if (url.pathname === '/health') {
         reply({ ok: !!sql.prepare('SELECT 1').get() })
         return
@@ -234,7 +259,7 @@ export function createSyncServer(options: ServerOptions) {
       const user = await options.authorize(header!.slice(7), w)
       check(user?.id && ['reader', 'editor', 'owner'].includes(user.role), 403)
       if (action === 'session') {
-        reply({ id: user.id })
+        reply({ id: user.id, role: user.role, revision: latest(sql), histories: restores })
         return
       }
       const now = Date.now()
@@ -255,14 +280,21 @@ export function createSyncServer(options: ServerOptions) {
         })
         return
       }
-      const parts: Buffer[] = []
+      const parts: Buffer[] = [],
+        limit = options.maxRequest ?? 2 * 1024 ** 2
       let length = 0
       for await (const chunk of req) {
         length += chunk.length
-        check(length <= (options.maxRequest ?? 2 * 1024 ** 2), 413)
-        parts.push(chunk)
+        // Read an oversized body to its end without keeping it. Its unread bytes would
+        // otherwise block the next request on the same connection.
+        if (length <= limit) parts.push(chunk)
       }
+      check(length <= limit, 413)
       const body = JSON.parse(Buffer.concat(parts).toString() || '{}')
+      // An in-flight cycle may reconnect to a restored instance with reused revisions.
+      // Legacy clients omit history. New clients restart from session on the next flush.
+      if (action === 'pull' || action === 'push')
+        check(body.history === undefined || body.history === history, 412)
       if (action === 'pull') {
         const cursor = body.cursor ?? 0
         check(Number.isSafeInteger(cursor) && cursor >= 0)
@@ -312,7 +344,8 @@ export function createSyncServer(options: ServerOptions) {
       if (!res.headersSent) reply({ error: status }, status)
     }
   }
-  const server = createServer(handle)
+  // A request that fails unexpectedly loses its own connection, not the whole process.
+  const server = createServer((req, res) => void handle(req, res).catch(() => res.destroy()))
   return {
     server,
     handle,

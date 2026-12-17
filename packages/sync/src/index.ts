@@ -4,7 +4,21 @@ import { bytesToHex } from '@noble/hashes/utils'
 export type Document = Record<string, any> | null
 export type Remote = { table: string; key: string | number; revision: number; value: Document }
 export type Operation = Remote & { id: string }
-export type Conflict = { base: Document; local: Document; remote: Remote; fields: string[] }
+export type Conflict = {
+  base: Document
+  local: Document
+  remote: Remote
+  fields: string[]
+  history?: string
+}
+// A restored server may have lost this row. Its versions up to `shared` are older than the local one.
+type Known = Remote & { shared?: number }
+type Session = {
+  id: string
+  role?: string
+  revision?: number
+  histories?: { id: string; revision: number }[]
+}
 export type Status = {
   state: 'idle' | 'offline' | 'syncing' | 'error' | 'ready'
   pending: number
@@ -148,7 +162,19 @@ export function createSync<S extends Database>(
     const intent = { id: uid(), table: c.table, key: c.key, value: c.deleted ? null : c.value }
     valid(intent)
     store.put(intent, key(out, intent))
-    store.delete(key(issue, intent))
+    // An edit does not settle an open conflict. Hold the row back and keep the conflict current
+    // until resolve() picks a version. Otherwise the edit would overwrite the remote one unseen.
+    const open = store.get(key(issue, intent))
+    open.onsuccess = () => {
+      const conflict: Conflict | undefined = open.result
+      if (!conflict) return
+      const { fields } = merge(conflict.base, intent.value, conflict.remote.value)
+      store.put(
+        { ...conflict, local: intent.value, fields: fields.length ? fields : conflict.fields },
+        key(issue, intent),
+      )
+      store.delete(key(out, intent))
+    }
   }
   db.hooks.add(hook)
   active.add(db)
@@ -197,17 +223,21 @@ export function createSync<S extends Database>(
         return request()
       throw error
     })
-    if (!response.ok) throw Error('Sync ' + action + ' failed (' + response.status + ')')
+    const { ok, status } = response
+    if (!ok) throw Object.assign(Error('Sync ' + action + ' failed (' + status + ')'), { status })
     return response
   }
   async function call(action: string, body?: any, signal?: AbortSignal) {
     return (await send(action, body, signal)).json() as Promise<any>
   }
-  function apply(remote: Remote, receipt?: Operation) {
+  // `lost` means that the server no longer has the revision a pushed edit was based on.
+  function apply(remote: Remote, history?: string, receipt?: Operation, lost = false) {
     if (!tables.includes(remote.table)) return Promise.resolve()
     const { table, key: pk, value, revision } = remote,
-      field = db.options.tables[table].key
+      { key: field, indexes } = db.options.tables[table]
     if (value !== null && value[field] !== pk) throw Error('Remote primary key mismatch')
+    const unique = new Set<string>()
+    for (const index of indexes) if (index.unique) for (const name of index.fields) unique.add(name)
     return db.run<void>(
       [table],
       [
@@ -219,34 +249,73 @@ export function createSync<S extends Database>(
             conflicted = s.get(key(issue, remote))
           conflicted.onsuccess = () => {
             try {
-              const known: Remote | undefined = previous.result
-              if (known && known.revision >= revision) {
+              const known: Known | undefined = previous.result
+              const pending: Operation | undefined = queued.result
+              const conflict: Conflict | undefined = conflicted.result
+              if (receipt && pending?.id === receipt.id) s.delete(key(out, remote))
+              // A version from before the local one has nothing to add to it.
+              const older = lost || revision <= (known?.shared ?? -1)
+              if (older ? conflict : known && known.revision >= revision) {
                 done()
                 return
               }
-              const pending: Operation | undefined = queued.result
-              const conflict: Conflict | undefined = conflicted.result
-              const prior = conflict ? conflict.base : (known?.value ?? null)
+              const prior = older ? value : conflict ? conflict.base : (known?.value ?? null)
               const local = pending ? pending.value : conflict?.local
               s.put(remote, key(base, remote))
               if (receipt) {
-                if (pending?.id === receipt.id) s.delete(key(out, remote))
                 done()
                 return
               }
-              const result = local === undefined ? { value, fields: [] } : merge(prior, local, value)
+              // After a fork there is no common document to merge against. A missing base
+              // must not be mistaken for a deliberate deletion on either side.
+              const deleted = local !== undefined && (local === null) !== (value === null)
+              const result =
+                local === undefined
+                  ? { value, fields: [] }
+                  : deleted && !older && (known?.shared !== undefined || conflict?.fields.includes('$'))
+                    ? { value: local, fields: ['$'] }
+                    : merge(prior, local, value)
               s.delete(key(out, remote))
               if (result.fields.length) {
-                s.put({ base: prior, local, remote, fields: result.fields }, key(issue, remote))
-              } else {
-                s.delete(key(issue, remote))
-                if (!same(result.value, value))
-                  s.put({ id: uid(), table, key: pk, value: result.value }, key(out, remote))
-                if (result.value === null) store.delete(pk)
-                else store.put(result.value)
-                emit({ table, key: pk, value: result.value, deleted: result.value === null })
+                s.put(
+                  { base: prior, local, remote, fields: result.fields, history },
+                  key(issue, remote),
+                )
+                done()
+                return
               }
-              done()
+              s.delete(key(issue, remote))
+              if (!same(result.value, value))
+                s.put({ id: uid(), table, key: pk, value: result.value }, key(out, remote))
+              const write = result.value === null ? store.delete(pk) : store.put(result.value)
+              const finish = () => {
+                emit({ table, key: pk, value: result.value, deleted: result.value === null })
+                done()
+              }
+              if (!unique.size) {
+                finish()
+                return
+              }
+              write.onsuccess = finish
+              write.onerror = (event) => {
+                if (write.error?.name !== 'ConstraintError') return
+                // Another local row holds this unique value. Failing here would stop every later
+                // change as well. Leave both rows as they are and let the application decide.
+                event.preventDefault()
+                event.stopPropagation()
+                s.delete(key(out, remote))
+                s.put(
+                  {
+                    base: prior,
+                    local: local === undefined ? prior : local,
+                    remote,
+                    history,
+                    fields: Array.from(unique),
+                  },
+                  key(issue, remote),
+                )
+                done()
+              }
             } catch (e) {
               fail(e)
             }
@@ -254,6 +323,63 @@ export function createSync<S extends Database>(
         },
       ],
       true,
+    )
+  }
+  // Check the account and the server's history before exchanging changes. After a restore the
+  // server reuses revision numbers and lacks the newest rows. Queue those that this device has.
+  function join({ id, role, revision = Infinity, histories = [] }: Session) {
+    return db.run<void>(
+      [],
+      [
+        (tx, next, _, fail) => {
+          const s = tx.objectStore(meta),
+            principal = s.get('principal'),
+            history = s.get('history'),
+            cursor = s.get('cursor')
+          cursor.onsuccess = () => {
+            if (principal.result !== undefined && principal.result !== id) {
+              fail(Error('Authenticated user mismatch'))
+              return
+            }
+            s.put(id, 'principal')
+            // Every entry after the known one is a restore. A device that has none yet started
+            // with the first history.
+            const at =
+              history.result === undefined ? 0 : histories.findIndex((h) => h.id === history.result)
+            let shared = Math.min(...histories.slice(at + 1).map((h) => h.revision))
+            // Copying an old database file back leaves no entry. The cursor can still reveal it.
+            if (shared === Infinity && cursor.result > revision) shared = 0
+            if (histories.length) s.put(histories[histories.length - 1].id, 'history')
+            if (shared === Infinity) {
+              next()
+              return
+            }
+            s.put(Math.min(cursor.result ?? 0, shared), 'cursor')
+            const rows = s.openCursor(range(base))
+            rows.onsuccess = () => {
+              const row = rows.result
+              if (!row) {
+                next()
+                return
+              }
+              const known: Known = row.value
+              if (Math.max(known.revision, known.shared ?? 0) > shared) {
+                row.update({ ...known, value: null, revision: 0, shared })
+                const queued = s.getKey(key(out, known)),
+                  open = s.getKey(key(issue, known))
+                open.onsuccess = () => {
+                  if (!known.revision || role === 'reader' || queued.result || open.result) return
+                  s.put(
+                    { id: uid(), table: known.table, key: known.key, value: known.value },
+                    key(out, known),
+                  )
+                }
+              }
+              row.continue()
+            }
+          }
+        },
+      ],
     )
   }
   async function cycle() {
@@ -266,55 +392,71 @@ export function createSync<S extends Database>(
         },
       ],
     )
-    const user = await call('session')
+    const user: Session = await call('session')
     if (userId && user.id !== userId) throw Error('Authenticated user mismatch')
-    await db.run(
-      [],
-      [
-        (tx, next, _, fail) => {
-          const s = tx.objectStore(meta),
-            req = s.get('principal')
-          req.onsuccess = () => {
-            if (req.result !== undefined && req.result !== user.id) {
-              fail(Error('Authenticated user mismatch'))
-              return
-            }
-            s.put(user.id, 'principal')
-            next()
-          }
-        },
-      ],
-    )
+    await join(user)
+    const history = user.histories?.at(-1)?.id
+    const refused = new Map<string, unknown>()
+    let size = batchSize
     for (;;) {
-      const pending = await list<Operation>(out, batchSize)
+      const pending = (await list<Operation>(out, size + refused.size))
+        .filter((op) => !refused.has(op.id))
+        .slice(0, size)
       if (!pending.length) break
-      const operations = await Promise.all(
+      const queue = await Promise.all(
         pending.map(async (op) => ({
           ...op,
           revision: (await db.metadata<Remote>(key(base, op)))?.revision ?? 0,
         })),
       )
-      const { results } = await call('push', { operations })
+      // Stay below the 1 MiB that common proxies accept. A larger document travels alone.
+      let bytes = 0
+      const end = queue.findIndex(
+        (op) => (bytes += new TextEncoder().encode(JSON.stringify(op)).length) > 1e6,
+      )
+      const operations = end < 0 ? queue : queue.slice(0, end || 1)
+      let results: any[]
+      try {
+        results = (await call('push', { operations, history })).results
+      } catch (error) {
+        // The server refuses a whole request for one document that is too large or refers to a
+        // missing file. Narrow it down, set that document aside and let the others through.
+        if (![409, 413].includes((error as any)?.status)) throw error
+        if (operations.length > 1) size = operations.length >> 1
+        else refused.set(operations[0].id, error)
+        continue
+      }
+      size = Math.min(batchSize, size * 2)
       if (results.length !== operations.length) throw Error('Incomplete receipts')
       for (let i = 0; i < results.length; i++) {
-        const r = results[i],
+        const { id, conflict, remote } = results[i],
           op = operations[i]
-        if (op.id !== r.id || r.remote.key !== op.key || r.remote.table !== op.table)
+        if (
+          op.id !== id ||
+          remote.key !== op.key ||
+          remote.table !== op.table ||
+          (conflict && remote.revision === op.revision)
+        )
           throw Error('Invalid receipt')
-        await apply(r.remote, r.conflict ? undefined : op)
+        await apply(
+          remote,
+          history,
+          conflict ? undefined : op,
+          conflict && remote.revision < op.revision,
+        )
       }
       update({ sent: status.sent + results.length })
     }
     let cursor = (await db.metadata<number>('cursor')) ?? 0,
       snapshot = false
     for (;;) {
-      const page = await call('pull', { cursor, snapshot })
+      const page = await call('pull', { cursor, snapshot, history })
       if (page.expired) {
         cursor = 0
         snapshot = true
         continue
       }
-      for (const change of page.changes) await apply(change)
+      for (const change of page.changes) await apply(change, history)
       cursor = page.cursor
       if (!snapshot || !page.more)
         await db.run(
@@ -329,6 +471,7 @@ export function createSync<S extends Database>(
       update({ received: status.received + page.changes.length })
       if (!page.more) break
     }
+    for (const error of refused.values()) throw error
   }
   function schedule(delay = 40) {
     if (!running || !automatic) return
@@ -485,11 +628,24 @@ export function createSync<S extends Database>(
           (tx, next, emit, fail) => {
             const s = tx.objectStore(meta),
               store = tx.objectStore(remote.table)
+            const stored = choice === 'remote' ? s.get(key(base, remote)) : undefined
             const req = s.get(key(issue, remote))
             req.onsuccess = () => {
               try {
-                if (req.result?.remote.revision !== remote.revision) throw Error('Stale conflict')
+                const current: Conflict | undefined = req.result
+                // Revisions can repeat after a restore. Validate the snapshot, including
+                // history and both values, in the transaction that commits the choice.
+                if (
+                  !current ||
+                  current.history !== conflict.history ||
+                  !same(current.remote, remote) ||
+                  !same(current.local, conflict.local)
+                )
+                  throw Error('Stale conflict')
                 s.delete(key(issue, remote))
+                // The selected remote version may exist only in the retained conflict.
+                if (stored && stored.result?.revision !== remote.revision)
+                  s.put({ id: uid(), table: remote.table, key: remote.key, value }, key(out, remote))
                 if (value === null) store.delete(remote.key)
                 else store.put(value)
                 emit({ table: remote.table, key: remote.key, value, deleted: value === null })

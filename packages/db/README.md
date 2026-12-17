@@ -8,6 +8,8 @@ npm install @quarkstore/db
 
 A typed, dependency-free IndexedDB database for browser applications and workers. Importing the module during server rendering is safe. Start a read or a write in the browser to open the database.
 
+On Node 22.12 or newer, `require('@quarkstore/db')` and `require('@quarkstore/db/migrate')` load the same ES modules as `import`.
+
 ## Quick start
 
 When the first screen depends on local data, start opening the database in a small browser entry module. Load the view in parallel. The Kanban example uses the same database instance and one shared promise across its bootstrap and React modules.
@@ -70,14 +72,14 @@ console.log(query.explain(), firstPage.rows, nextPage?.rows)
 
 Use a single key field. A numeric key accepts `primaryKey('id', { autoIncrement: true })`. Add a uniqueness constraint with `index('email', { unique: true })`. Index only fields with valid IndexedDB key values. Missing values are absent from native indexes. Keep each component of a compound index populated.
 
-| Method                              | Result                                                                       |
-| ----------------------------------- | ---------------------------------------------------------------------------- |
-| `get(key)`, `getMany(keys)`         | A row or undefined, or an ordered array including missing keys               |
-| `has(key)`, `count()`               | Boolean membership or a count                                                |
-| `put(row)`, `add(row)`              | Stored key. Add rejects duplicates                                           |
-| `bulkPut(rows)`, `bulkDelete(keys)` | One atomic batch                                                             |
-| `update(key, fn)`                   | New row, or undefined. Returning undefined deletes. Missing rows stay absent |
-| `delete(key)`, `clear()`            | Delete one key or all rows                                                   |
+| Method                              | Result                                                                 |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `get(key)`, `getMany(keys)`         | A row or undefined, or an ordered array including missing keys         |
+| `has(key)`, `count()`               | Boolean membership or a count                                          |
+| `put(row)`, `add(row)`              | Stored key. Add rejects duplicates                                     |
+| `bulkPut(rows)`, `bulkDelete(keys)` | One atomic batch                                                       |
+| `update(key, fn)`                   | Return a row to save it, `undefined` to keep it or `null` to delete it |
+| `delete(key)`, `clear()`            | Delete one key or all rows                                             |
 
 Independent calls have independent outcomes. For dependent edits that should succeed or fail together, use `db.transaction`. The database queues consecutive puts and deletes in request order, then reads the result of preceding writes for each update. Each transaction with changes publishes one revision. A constraint failure rolls back the full group. Synchronization hooks retain their ordered success callbacks.
 
@@ -97,7 +99,9 @@ await db.tasks.update(id, (row) => ({ ...row, updatedAt: Date.now() }))
 
 The IndexedDB layout remains compatible with the first DB preview. Names such as `publisher`, `slowPairs` and `releasePublisher` are valid. The `$` prefix, `then` and existing database methods are reserved. New internal state must not take another table name.
 
-A successful standalone `update` of an existing row advances the persistent revision even when the updater returns the same value. An update of a missing row and an empty batch leave it unchanged. A transaction with writes advances it once. Aborts publish nothing.
+`update` resolves to the stored row. Returning `undefined` discards any edits to the callback argument and skips the write, revision, hooks and notifications. Earlier versions deleted the row in this case. To delete it now, return `null`. A deletion or a missing key resolves to `undefined`, and a missing key skips the callback.
+
+Returning a row still advances the persistent revision even when the updater returns the same value. A transaction with writes advances it once. Empty batches leave it unchanged. Aborts publish nothing.
 
 ```ts
 const stop = db.observe(({ revision, changes }) => {
@@ -118,11 +122,17 @@ The API snapshot in `tests/contracts/db.api.md` in the source repository covers 
 
 ## Queries
 
-Chain equality with `where({ field: value })`, a single interval with `between(field, low, high, { openLow, openHigh })`, ordering with `orderBy(field, 'asc' | 'desc')` and an optional positive `limit(n)`. Bounds are inclusive by default. Pass undefined for an unbounded side. Execute with `first()`, `count()`, `toArray(signal?)` or `page(cursor?)`. Page size defaults to 100. Treat cursors as opaque, reuse only with the original query, and restart pagination when order changes. Pages use a primary key tiebreaker. Separate pages can see separate commits.
+Combine `where({ field: value })` with any number of `between(field, low, high, { openLow, openHigh })` calls. Each row must satisfy every interval, including repeated intervals on the same field. Bounds are inclusive by default. Pass `undefined` for an unbounded side. Even with both sides unbounded, the field must contain a valid IndexedDB key. Invalid bounds such as `null` reject the read. Empty intervals return no rows, but the usual index and pagination requirements still apply.
 
-Use `explain()` to inspect the chosen index, direction, interval, residual fields and suggested index. Equality fields should lead a compound index, followed by the range or order field. A plan without a usable index requires `scan()`. A manually sorted scan cannot return cursor pages. Broad scans can still be expensive.
+Add `orderBy(field, 'asc' | 'desc')` and an optional positive `limit(n)`. Execute with `first()`, `count()`, `toArray(signal?)` or `page(cursor?)`. Page size defaults to 100. Treat cursors as opaque, reuse only with the original query, and restart pagination when order changes. Pages use a primary key tiebreaker. Separate pages can see separate commits.
 
-IndexedDB leaves a row out of a compound index when one of its fields is missing. An index that matches the query exactly takes priority over a longer one, whatever the declaration order, so it also finds those rows. If only a longer index matches, they are not returned. `explain().requires` lists the fields that a row needs to be found. Add an index on the queried fields alone when the others can be missing.
+Use `explain()` to inspect the chosen index, direction, interval and suggested index. Equality fields should lead a compound index, followed by the range or order field. One interval can drive the read. The database checks the conditions in `remaining` before applying the limit. When equality fixes every field of an index, its entries already follow primary key order. For example, `db.tasks.where({ status: 'open' }).orderBy('id', 'desc')` can read the status index backwards. Adding `between('id', low, high)` lets the cursor jump to the requested range and stop at its end.
+
+IndexedDB leaves a row out of an index when any component is missing or invalid. An exact index takes priority over a longer one with the same usable prefix. `explain().requires` lists the additional fields that need valid keys for a row to appear. If these can be missing, add an index on the queried fields alone. With a diagnostics listener, the database reports these requirements once per table and index. DevTools also shows which index would find the omitted rows.
+
+`scan()` permits a scan when there is no usable index. The planner can still use an index for ordering and pagination, or choose an index that matches more equality conditions and sort in memory. Only an in-memory sort puts missing or invalid sort keys last in both directions, breaking ties by primary key in the requested direction. In-memory sorts cannot return cursor pages. Cursor read diagnostics show how many rows were examined and returned.
+
+An index on the sort field leaves out rows where that field is missing, `null` or otherwise invalid, even with `scan()`. To include every task, read `await db.tasks.toArray()` without `orderBy()` and sort the returned array in JavaScript.
 
 ## Upgrades
 
@@ -164,6 +174,6 @@ Deferred writes and writes with local observers or synchronization hooks snapsho
 
 Writers using the same database in one module can reuse a send-only broadcast channel. Every commit still carries its own persisted revision and table invalidation. Closing a writer releases the shared sender. The next write can recreate it. Observer channels and synchronization hooks retain independent lifetimes. A missed revision prediction disables speculation for the next transaction. The stored revision always wins.
 
-When consecutive updates in a transaction target the same scalar key, a successful write can supply the next plain scalar row. This also applies when the browser spaces request events a frame apart. Every update is still written and validated. Observers, hooks and complex rows retain the native read path.
+When consecutive updates in a transaction target the same scalar key, a successful write can supply the next plain scalar row. This also applies when the browser spaces request events a frame apart. Every returned row is still written and validated. Observers, hooks and complex rows retain the native read path.
 
 Reopening checks all application table and index descriptors. This read-only schema check excludes the revision store. For startup-sensitive applications, call and await db.open() as early as the application can safely start storage, then reuse that database instance. Opening a new origin still depends on the browser delivering its IndexedDB upgrade event.

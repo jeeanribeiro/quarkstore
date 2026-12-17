@@ -1,10 +1,77 @@
 import { expect, test, vi } from 'vitest'
 import { database, table } from '../packages/db/src/index'
+import { live } from '../packages/reactive/src/index'
 type Row = { id: number; slug: string; n: number; extra?: unknown }
 const schema = table<Row>().primaryKey('id').index('slug', { unique: true }).index(['n', 'slug'])
 const make = (name: string = crypto.randomUUID()) =>
   database(name, { version: 1, tables: { items: schema, other: schema } })
 const row = (id: number) => ({ id, n: 0, slug: 'row-' + id })
+test('undefined keeps the stored row even after mutation or a consecutive update', async () => {
+  const db = make()
+  await db.items.put(row(1))
+  const put = vi.spyOn(IDBObjectStore.prototype, 'put')
+  const del = vi.spyOn(IDBObjectStore.prototype, 'delete')
+  const skip = (value: Row) => {
+    value.n = 99
+    return undefined
+  }
+  try {
+    expect(await db.items.update(1, skip)).toEqual(row(1))
+    const missing = vi.fn()
+    expect(await db.items.update(2, missing)).toBeUndefined()
+    expect(missing).not.toHaveBeenCalled()
+    await db.transaction(['items'], (tx) => tx.items.update(1, skip))
+    expect(put).not.toHaveBeenCalled()
+    expect(del).not.toHaveBeenCalled()
+    expect(await db.metadata('revision')).toBe(1)
+    await db.transaction(['items'], (tx) => {
+      tx.items.update(1, (r) => ({ ...r, n: 1 }))
+      tx.items.update(1, skip)
+      tx.items.update(1, (r) => ({ ...r, n: r.n + 1 }))
+    })
+    expect(await db.items.get(1)).toEqual({ ...row(1), n: 2 })
+    expect(await db.metadata('revision')).toBe(2)
+  } finally {
+    put.mockRestore()
+    del.mockRestore()
+    db.close()
+  }
+})
+test('undefined skips observers, live patches and hooks while null publishes a deletion', async () => {
+  const db = make()
+  await db.items.put(row(1))
+  const events = vi.fn(),
+    hook = vi.fn(),
+    publish = vi.fn()
+  const stop = db.observe(events)
+  const sub = live(db.items).subscribe(publish)
+  try {
+    await vi.waitFor(() => expect(publish).toHaveBeenCalledWith([row(1)]))
+    expect(await db.items.update(1, () => undefined)).toEqual(row(1))
+    db.hooks.add(hook)
+    expect(
+      await db.items.update(1, (r) => {
+        r.n++
+        return undefined
+      }),
+    ).toEqual(row(1))
+    await db.transaction(['items'], (tx) => tx.items.update(1, () => undefined))
+    expect(await db.metadata('revision')).toBe(1)
+    expect(hook).not.toHaveBeenCalled()
+    expect(events).not.toHaveBeenCalled()
+    expect(publish).toHaveBeenCalledOnce()
+    expect(await db.items.update(1, () => null)).toBeUndefined()
+    const change = { table: 'items', key: 1, old: row(1), value: undefined, known: true, deleted: true }
+    expect(hook.mock.calls[0][1]).toStrictEqual(change)
+    expect(events).toHaveBeenCalledWith({ revision: 2, changes: [change] })
+    expect(publish).toHaveBeenLastCalledWith([])
+    expect(await db.items.get(1)).toBeUndefined()
+  } finally {
+    stop()
+    sub.unsubscribe()
+    db.close()
+  }
+})
 test('failed writes roll back the new value and the revision, without any notification', async () => {
   const db = make(),
     events = vi.fn()
@@ -150,6 +217,9 @@ test('frame-limited pages keep the same transaction and revision semantics', asy
     await db.items.put(row(2))
     expect(await db.items.update(1, (r) => ({ ...r, n: r.n + 1 }))).toEqual({ ...row(1), n: 1 })
     expect(cursor).toHaveBeenCalledWith(1)
+    expect(await db.items.update(2, () => undefined)).toEqual(row(2))
+    expect(cursor).toHaveBeenCalledWith(2)
+    expect(await db.items.get(2)).toEqual(row(2))
     expect(await db.items.update(9, () => row(9))).toBeUndefined()
     await expect(db.items.update(2, (r) => ({ ...r, slug: 'row-1' }))).rejects.toMatchObject({
       name: 'ConstraintError',
@@ -157,7 +227,7 @@ test('frame-limited pages keep the same transaction and revision semantics', asy
     expect(await db.metadata('revision')).toBe(3)
     await db.transaction(['items'], (t) => {
       t.items.update(1, (r) => ({ ...r, n: r.n + 1 }))
-      t.items.update(2, () => undefined)
+      t.items.update(2, () => null)
     })
     expect(await db.items.get(1)).toEqual({ ...row(1), n: 2 })
     expect(await db.items.get(2)).toBeUndefined()
@@ -665,7 +735,7 @@ test('nested data, accessors, interleaving commands and deletes use the stored v
       tx.other.update(1, () => {
         throw Error('another store')
       })
-      tx.items.update(1, () => undefined)
+      tx.items.update(1, () => null)
       tx.items.update(1, () => {
         throw Error('deleted row')
       })

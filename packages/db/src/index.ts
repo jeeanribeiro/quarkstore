@@ -421,7 +421,11 @@ export class Database<S extends Spec = any> {
   }
   async read<R>(
     name: string,
-    work: (store: IDBObjectStore, done: (value: R) => void, fail: (err: unknown) => void) => void,
+    work: (
+      store: IDBObjectStore,
+      done: (value: R, detail?: string) => void,
+      fail: (err: unknown) => void,
+    ) => void,
   ): Promise<R> {
     const db = await this.open()
     const pending = (this.pending ??= new Map())
@@ -440,8 +444,8 @@ export class Database<S extends Spec = any> {
       )
       work(
         tx!.objectStore(name),
-        (v) => {
-          if (start) this.report('read', name, performance.now() - start)
+        (v, detail = name) => {
+          if (start) this.report('read', detail, performance.now() - start)
           resolve(v)
         },
         reject,
@@ -590,7 +594,7 @@ type Filters<T, F extends Field<T>> = Partial<Pick<T, F>>
 type Bounds = { field: string; low?: Key; high?: Key; openLow?: boolean; openHigh?: boolean }
 type Settings = {
   equal?: Record<string, any>
-  range?: Bounds
+  ranges?: Bounds[]
   order?: string
   desc?: boolean
   limit?: number
@@ -599,6 +603,15 @@ type Settings = {
 export type Cursor = { key: Key; primaryKey: Key }
 export type Page<T> = { rows: T[]; cursor?: Cursor }
 const cmp = (a: Key, b: Key) => indexedDB.cmp(a, b)
+const warnings = new WeakMap<Database, Set<string>>()
+function valid(key: Key) {
+  if (key == null) return false
+  try {
+    return typeof key === 'string' || (typeof key === 'number' ? !Number.isNaN(key) : !cmp(key, key))
+  } catch {
+    return false
+  }
+}
 function after(key: Key): Key {
   if (typeof key === 'string') return key + '\0'
   if (Array.isArray(key)) return [...key, -Infinity]
@@ -621,18 +634,18 @@ function after(key: Key): Key {
 function plan(def: Definition, s: Settings) {
   const equal = s.equal ?? {},
     filters = Object.keys(equal),
-    range = s.range,
+    intervals = s.ranges ?? [],
     order = s.order
-  // Primary-key ranges need no secondary index candidates or suggestion set.
+  // Primary-key ranges need no secondary index candidates.
   const primary = [def.key]
   const candidates = [primary]
-  if (filters.length || (range && range.field !== def.key) || (order && order !== def.key))
+  if (filters.length || intervals.some((r) => r.field !== def.key) || (order && order !== def.key))
     for (const index of def.indexes) candidates.push(index.fields)
   let best = -1,
     spare = 0,
     fields = primary,
     prefix: Key[] = [],
-    bounded = false,
+    bounded: Bounds | undefined,
     sort = !!order
   for (const path of candidates) {
     const keys: Key[] = []
@@ -641,28 +654,24 @@ function plan(def: Definition, s: Settings) {
       keys.push(equal[key])
     }
     const next = path[keys.length],
-      hasRange = !!range && next === range.field
-    const ordered = !order || order === next || Object.hasOwn(equal, order)
+      range = intervals.find((r) => r.field === next)
+    // Equal index keys are ordered by primary key.
+    const ordered = !order || order === (next ?? def.key) || Object.hasOwn(equal, order)
     // A compound prefix is a contiguous interval of compound keys.
     // Only fully populated records participate in compound indexes.
-    if (
-      !keys.length &&
-      !hasRange &&
-      (order ? order !== next : path !== primary || filters.length || range)
-    )
+    if (!keys.length && !range && (order ? order !== next : filters.length || intervals.length))
       continue
     if (!ordered && !s.scan) continue
-    const score =
-      keys.length * 8 + Number(hasRange) * 4 + Number(ordered) * 2 + Number(path[0] === def.key)
+    const score = keys.length * 8 + (range ? 4 : 0) + (ordered ? 2 : 0) + Number(path[0] === def.key)
     // Rows without the rest of the fields are missing from this index. Prefer the one with the
     // fewest of them, whatever the declaration order.
-    const rest = path.length - keys.length - Number(hasRange)
+    const rest = path.length - keys.length - (range ? 1 : 0)
     if (score > best || (score === best && rest < spare)) {
       best = score
       spare = rest
       fields = path
       prefix = keys
-      bounded = hasRange
+      bounded = range
       sort = !ordered
     }
   }
@@ -670,15 +679,17 @@ function plan(def: Definition, s: Settings) {
   const index = fields === primary ? null : fields.join('+')
   const used = fields.slice(0, prefix.length)
   const remaining = filters.filter((k) => !used.includes(k))
-  if (range && !bounded) remaining.push(range.field)
+  for (const range of intervals) {
+    if (range !== bounded) remaining.push(range.field)
+    filters.push(range.field)
+  }
   const suggestions: string[][] = []
   if (scan || remaining.length) {
-    if (range) filters.push(range.field)
     if (order) filters.push(order)
     suggestions.push([...new Set(filters)])
     if (scan && !s.scan) throw Error('Call scan() or add index ' + suggestions[0].join('+'))
   }
-  const interval = { prefix, ...(bounded ? range : {}) }
+  const interval = { prefix, ...bounded }
   return {
     index,
     fields,
@@ -695,8 +706,11 @@ function plan(def: Definition, s: Settings) {
 type Plan = ReturnType<typeof plan>
 function bounds(p: Plan) {
   const { prefix, low, high, openLow, openHigh } = p.interval
-  if (p.fields.length === prefix.length)
-    return IDBKeyRange.only(prefix.length === 1 ? prefix[0] : prefix)
+  if (p.fields.length === prefix.length) {
+    const key = prefix.length === 1 ? prefix[0] : prefix
+    // Firefox ignores 'prev' on index.getAllRecords with only(key).
+    return IDBKeyRange.bound(key, key)
+  }
   if (p.fields.length === 1)
     return low === undefined
       ? high === undefined
@@ -714,20 +728,21 @@ function bounds(p: Plan) {
     high === undefined
       ? [...prefix.slice(0, -1), after(prefix.at(-1)!)]
       : [...prefix, partial && !openHigh ? after(high) : high]
-  return IDBKeyRange.bound(start, end, !partial && openLow, partial || high === undefined || openHigh)
+  // A partial endpoint is shorter than any stored key, so it can stay closed.
+  return IDBKeyRange.bound(start, end, !partial && openLow, !partial && openHigh)
 }
 function matches(s: Settings, row: any) {
   try {
     for (const k in s.equal) {
       if (Object.hasOwn(s.equal, k) && cmp(row[k], s.equal[k])) return false
     }
-    const r = s.range
-    if (
-      r &&
-      ((r.low !== undefined && cmp(row[r.field], r.low) < Number(!!r.openLow)) ||
-        (r.high !== undefined && cmp(row[r.field], r.high) > -Number(!!r.openHigh)))
-    )
-      return false
+    for (const r of s.ranges ?? [])
+      if (
+        (r.low === undefined && r.high === undefined && !valid(row[r.field])) ||
+        (r.low !== undefined && cmp(row[r.field], r.low) < Number(!!r.openLow)) ||
+        (r.high !== undefined && cmp(row[r.field], r.high) > -Number(!!r.openHigh))
+      )
+        return false
     return true
   } catch {
     return false
@@ -754,7 +769,8 @@ export class Query<T, P extends Field<T>, F extends Field<T>> {
     high?: T[K],
     options: { openLow?: boolean; openHigh?: boolean } = {},
   ) {
-    return this.with({ range: { field, low: low as Key, high: high as Key, ...options } })
+    const range = { field, low: low as Key, high: high as Key, ...options }
+    return this.with({ ranges: [...(this.settings.ranges ?? []), range] })
   }
   orderBy(field: F, direction: 'asc' | 'desc' = 'asc') {
     return this.with({ order: field, desc: direction === 'desc' })
@@ -768,24 +784,23 @@ export class Query<T, P extends Field<T>, F extends Field<T>> {
     return this.with({ scan: true })
   }
   explain() {
-    return plan(this.definition, this.settings)
+    const p = plan(this.definition, this.settings)
+    if (this.db.diagnostics.size && p.requires.length) {
+      const seen = warnings.get(this.db) ?? new Set<string>()
+      const key = JSON.stringify([this.name, p.index])
+      if (!seen.has(key)) {
+        warnings.set(this.db, seen.add(key))
+        this.db.report('requires', this.name + ' ' + p.index + ' requires ' + p.requires)
+      }
+    }
+    return p
   }
   private orderPlan?: Plan
   matches(row: T) {
     if (!matches(this.settings, row)) return false
     // Rows with incomplete compound keys do not participate in the native index.
     const p = (this.orderPlan ??= this.explain())
-    if (p.index)
-      for (const field of p.fields) {
-        const v = (row as any)[field]
-        if (typeof v === 'string' || (typeof v === 'number' && !Number.isNaN(v))) continue
-        try {
-          cmp(v, v)
-        } catch {
-          return false
-        }
-      }
-    return true
+    return !p.index || p.fields.every((field) => valid((row as any)[field]))
   }
   compare(a: T, b: T) {
     const p = (this.orderPlan ??= this.explain()),
@@ -795,6 +810,12 @@ export class Query<T, P extends Field<T>, F extends Field<T>> {
       const x = (a as any)[field],
         y = (b as any)[field]
       if (x === y) continue
+      if (p.sort) {
+        const left = valid(x),
+          right = valid(y)
+        if (left !== right) return left ? -1 : 1
+        if (!left) continue
+      }
       const diff = typeof x === 'number' && typeof y === 'number' ? (x < y ? -1 : 1) : cmp(x, y)
       if (diff) return this.settings.desc ? -diff : diff
     }
@@ -803,12 +824,32 @@ export class Query<T, P extends Field<T>, F extends Field<T>> {
   private execute(cursor?: Cursor, page = false, count = false, signal?: AbortSignal) {
     return this.db.read<Page<T> & { total: number }>(this.name, (store, done, fail) => {
       signal?.throwIfAborted()
-      const p = this.explain(),
-        s = this.settings,
-        source = p.index ? store.index(p.index) : store
+      const s = this.settings,
+        p = this.explain(),
+        rows: T[] = []
+      if (page && p.sort) throw Error('Cursor pagination requires indexed ordering')
+      let empty = false,
+        lower: Key | undefined,
+        upper: Key | undefined
+      for (const r of s.ranges ?? []) {
+        // Validate residual bounds too, even if another interval is empty.
+        const { low = -Infinity, high = low } = r
+        const open = r.low !== undefined && r.high !== undefined && (r.openLow || r.openHigh)
+        if (cmp(low, high) >= (open ? 0 : 1)) empty = true
+        // Within one index key, the intersection of primary key ranges is contiguous.
+        if (
+          p.index &&
+          p.interval.prefix.length === p.fields.length &&
+          r.field === this.definition.key
+        ) {
+          if (r.low !== undefined && (lower === undefined || cmp(lower, low) < 0)) lower = low
+          if (r.high !== undefined && (upper === undefined || cmp(upper, high) > 0)) upper = high
+        }
+      }
+      if (empty) return done({ rows, total: 0 })
+      const source = p.index ? store.index(p.index) : store
       const range = bounds(p),
         max = s.limit ?? (page ? 100 : Infinity)
-      const rows: T[] = []
       // A bounded first page needs one extra record to determine whether a cursor exists.
       // Resume through the cursor path to handle duplicates and deleted boundary rows.
       if (!cursor && !p.remaining.length && !p.sort) {
@@ -843,10 +884,22 @@ export class Query<T, P extends Field<T>, F extends Field<T>> {
           return
         }
       }
-      if (page && p.sort) throw Error('Cursor pagination requires indexed ordering')
+      const sign = s.desc ? -1 : 1,
+        start = s.desc ? upper : lower,
+        end = s.desc ? lower : upper,
+        resume = !!cursor
+      // Only a page cursor excludes its own row. matches() checks open bounds.
+      if (!cursor && start !== undefined) cursor = { key: range!.lower, primaryKey: start }
       let total = 0,
-        last: Cursor | undefined,
-        seek = !!cursor
+        examined = 0,
+        last: Cursor | undefined
+      const finish = (cursor?: Cursor) =>
+        done(
+          { rows, total, cursor },
+          this.db.diagnostics.size
+            ? this.name + ' examined ' + examined + ' returned ' + Math.min(total, max)
+            : undefined,
+        )
       // Explicit, unindexed ordering needs the best k rows. Trim each
       // 2k window and sort unlimited scans just once at the end.
       const trim = () => {
@@ -858,31 +911,31 @@ export class Query<T, P extends Field<T>, F extends Field<T>> {
         try {
           signal?.throwIfAborted()
           const c = request.result
-          if (!c) {
+          if (!c || (end !== undefined && sign * cmp(c.primaryKey, end) > 0)) {
             if (p.sort) trim()
-            done({ rows, total })
+            finish()
             return
           }
-          if (cursor && seek) {
-            const sign = s.desc ? -1 : 1,
-              delta = sign * cmp(c.key, cursor.key)
+          if (cursor) {
+            const delta = sign * cmp(c.key, cursor.key)
             if (delta < 0) {
               c.continue(cursor.key)
               return
             }
             const tie = cmp(c.primaryKey, cursor.primaryKey) * sign
-            if (!delta && tie <= 0) {
+            if (!delta && (tie < 0 || (!tie && resume))) {
               if (tie < 0 && p.index && c.continuePrimaryKey)
                 c.continuePrimaryKey(cursor.key, cursor.primaryKey)
               else c.continue()
               return
             }
-            seek = false
+            cursor = undefined
           }
           const row = c.value
+          examined++
           if (!p.remaining.length || matches(s, row)) {
             if (total >= max && !p.sort) {
-              done({ rows, total, cursor: last })
+              finish(last)
               return
             }
             total++
@@ -892,7 +945,7 @@ export class Query<T, P extends Field<T>, F extends Field<T>> {
             }
             if (!p.sort && total === max) {
               if (!page) {
-                done({ rows, total })
+                finish()
                 return
               }
               last = { key: c.key, primaryKey: c.primaryKey }
@@ -1131,18 +1184,19 @@ export class Store<T, P extends Field<T>, F extends Field<T>, A extends boolean>
   clear() {
     return this.write<void>('clear', [undefined])
   }
-  update(key: T[P], change: (row: T) => T | undefined) {
+  update(key: T[P], change: (row: T) => T | null | undefined) {
     const command: UpdateCommand<T> = (tx, next, emit, fail, serial) => {
       const store = tx.objectStore(this.name)
       const apply = (row: T | undefined, cursor?: IDBCursorWithValue | null) => {
         try {
-          if (row === undefined) {
-            next()
-            return
-          }
+          if (row === undefined) return next()
           const observed = this.db.hooks.size || peers.has(this.db.name)
           const old = observed ? structuredClone(row) : undefined
-          const value = change(row)
+          const changed = change(row)
+          // The callback may have mutated its input. Recover the stored value in this transaction.
+          if (changed === undefined)
+            return next(old, observed || this.commands ? undefined : store.get(key as Key))
+          const value = changed ?? undefined
           synchronous(value)
           if (value !== undefined) {
             const id = (value as any)[this.definition.key]

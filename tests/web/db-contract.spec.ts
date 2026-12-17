@@ -1,9 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { build } from 'esbuild'
 
-test('preview databases retain table names, committed revisions and per-batch markers', async ({
-  page,
-}) => {
+test.beforeEach(async ({ page }) => {
   const { outputFiles } = await build({
     stdin: { contents: 'export * from "@quarkstore/db"', resolveDir: process.cwd() },
     bundle: true,
@@ -14,6 +12,62 @@ test('preview databases retain table names, committed revisions and per-batch ma
   })
   await page.goto('./studio/vanilla.html')
   await page.addScriptTag({ content: outputFiles[0].text })
+})
+
+test('descending reads of a single index key follow primary key order on every page', async ({
+  page,
+}) => {
+  const { expected, results } = await page.evaluate(async () => {
+    const { database, table } = (
+      window as Window &
+        typeof globalThis & {
+          DatabasePreview: typeof import('@quarkstore/db')
+        }
+    ).DatabasePreview
+    type Row = { id: number; status: string; room: string }
+    const db = database(crypto.randomUUID(), {
+      version: 1,
+      tables: { items: table<Row>().primaryKey('id').index('status').index(['room', 'status']) },
+    })
+    const rows = [4, 1, 7, 3, 6, 5, 2].map((id) => ({ id, room: 'a', status: 'open' }))
+    try {
+      await db.items.bulkPut([...rows, { id: 8, room: 'a', status: 'closed' }])
+      const results = []
+      for (const equal of [{ status: 'open' }, { room: 'a', status: 'open' }]) {
+        const q = db.items.where(equal).orderBy('status', 'desc')
+        const pages: Row[][] = []
+        let cursor
+        do {
+          const part = await q.limit(3).page(cursor)
+          pages.push(part.rows)
+          cursor = part.cursor
+        } while (cursor && pages.length <= rows.length)
+        results.push({
+          index: q.explain().index,
+          all: await q.toArray(),
+          one: await q.limit(1).toArray(),
+          first: await q.first(),
+          pages,
+        })
+      }
+      return { expected: rows.sort((a, b) => b.id - a.id), results }
+    } finally {
+      db.close()
+      indexedDB.deleteDatabase(db.name)
+    }
+  })
+  expect(results.map((r) => r.index)).toEqual(['status', 'room+status'])
+  for (const result of results) {
+    expect(result.all).toEqual(expected)
+    expect(result.one).toEqual(expected.slice(0, 1))
+    expect(result.first).toEqual(expected[0])
+    expect(result.pages).toEqual([expected.slice(0, 3), expected.slice(3, 6), expected.slice(6)])
+  }
+})
+
+test('preview databases retain table names, committed revisions and per-batch markers', async ({
+  page,
+}) => {
   const result = await page.evaluate(async () => {
     const name = 'preview-' + crypto.randomUUID()
     const fields = ['publisher', 'slowPairs', 'releasePublisher']

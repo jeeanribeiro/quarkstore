@@ -167,6 +167,18 @@ export function attachDevtools(
     explain(query: { explain(): unknown }) {
       const value = query.explain()
       plan.textContent = json(value)
+      const p = value as { fields: string[]; requires?: string[]; index: string }
+      if (p?.requires?.length) {
+        const exact = p.fields.slice(0, -p.requires.length).join('+')
+        plan.textContent +=
+          '\nThe ' +
+          p.index +
+          ' index leaves out rows without valid keys for ' +
+          p.requires.join(', ') +
+          '. Use the ' +
+          (exact || 'primary key') +
+          ' index to find them.'
+      }
       return value
     },
   }

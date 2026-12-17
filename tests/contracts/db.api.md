@@ -101,7 +101,7 @@ export declare class Database<S extends Spec = any> {
     }): () => void;
     refresh(...tables: string[]): void;
     report(type: string, detail: string, ms?: number): void;
-    read<R>(name: string, work: (store: IDBObjectStore, done: (value: R) => void, fail: (err: unknown) => void) => void): Promise<R>;
+    read<R>(name: string, work: (store: IDBObjectStore, done: (value: R, detail?: string) => void, fail: (err: unknown) => void) => void): Promise<R>;
     metadata<R = unknown>(key: Key): Promise<R | undefined>;
     run<R>(names: string[], commands: Command[], remote?: boolean): Promise<R>;
     transaction<N extends keyof S & string>(names: readonly N[], callback: (tx: {
@@ -121,7 +121,7 @@ type Bounds = {
 };
 type Settings = {
     equal?: Record<string, any>;
-    range?: Bounds;
+    ranges?: Bounds[];
     order?: string;
     desc?: boolean;
     limit?: number;
@@ -184,7 +184,7 @@ export declare class Store<T, P extends Field<T>, F extends Field<T>, A extends 
     add(value: Input<T, P, A>): Promise<T[P]>;
     delete(key: T[P]): Promise<void>;
     clear(): Promise<void>;
-    update(key: T[P], change: (row: T) => T | undefined): Promise<T | undefined>;
+    update(key: T[P], change: (row: T) => T | null | undefined): Promise<T | undefined>;
     bulkPut(values: readonly Input<T, P, A>[]): Promise<void>;
     bulkDelete(keys: readonly T[P][]): Promise<void>;
 }

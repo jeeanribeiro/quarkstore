@@ -127,6 +127,33 @@ test('inspector paginates, hides data and records events', async () => {
   db.close()
 })
 
+test('inspector explains omissions and the shorter index without changing the plan', () => {
+  const db = database(crypto.randomUUID(), {
+    version: 1,
+    tables: {
+      rows: table<{ id: number; group: string; score?: number }>()
+        .primaryKey('id')
+        .index(['group', 'score']),
+    },
+  })
+  const inspector = attachDevtools(db)
+  const root = inspector.host.shadowRoot!
+  try {
+    const q = db.rows.where({ group: 'x' })
+    expect(inspector.explain(q)).toEqual(q.explain())
+    expect(root.textContent).toContain(
+      'The group+score index leaves out rows without valid keys for score. Use the group index to find them.',
+    )
+    inspector.explain(db.rows.orderBy('group'))
+    expect(root.textContent).toContain('Use the primary key index to find them.')
+    inspector.explain(db.rows)
+    expect(root.textContent).not.toContain('leaves out')
+  } finally {
+    inspector.destroy()
+    db.close()
+  }
+})
+
 test('floating inspector hides records again, handles read errors and releases downloads', async () => {
   const db = make()
   await db.rows.put({ id: 1, group: 'hidden', ...{ stamp: 9007199254740993n } })

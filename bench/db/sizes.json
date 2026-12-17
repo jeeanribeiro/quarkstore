@@ -1,26 +1,26 @@
 {
   "DB": {
     "esbuild": {
-      "min": 17252,
-      "gzip": 6921,
-      "brotli": 6330
+      "min": 18363,
+      "gzip": 7326,
+      "brotli": 6683
     },
     "rollup": {
-      "min": 17611,
-      "gzip": 6781,
-      "brotli": 6173
+      "min": 18728,
+      "gzip": 7155,
+      "brotli": 6529
     }
   },
   "DB + live": {
     "esbuild": {
-      "min": 21714,
-      "gzip": 8428,
-      "brotli": 7669
+      "min": 22826,
+      "gzip": 8822,
+      "brotli": 8041
     },
     "rollup": {
-      "min": 22110,
-      "gzip": 8245,
-      "brotli": 7507
+      "min": 23227,
+      "gzip": 8605,
+      "brotli": 7839
     }
   },
   "Migration": {
@@ -85,14 +85,14 @@
   },
   "DevTools": {
     "esbuild": {
-      "min": 3428,
-      "gzip": 1858,
-      "brotli": 1575
+      "min": 3670,
+      "gzip": 1978,
+      "brotli": 1679
     },
     "rollup": {
-      "min": 3473,
-      "gzip": 1841,
-      "brotli": 1560
+      "min": 3720,
+      "gzip": 1960,
+      "brotli": 1651
     }
   },
   "Wasm JS": {

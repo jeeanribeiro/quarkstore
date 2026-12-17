@@ -89,7 +89,7 @@ test('independent writes, generated keys, structured clone and atomic rollback',
   expect((await db.tasks.get(3))?.time).toBe(15)
   await expect(db.tasks.update(3, () => item(8))).rejects.toThrow('primary')
   expect(await db.tasks.update(4, () => item(4))).toBeUndefined()
-  await db.tasks.update(3, () => undefined)
+  await db.tasks.update(3, () => null)
   await db.tasks.bulkDelete([3, 2])
   db.close()
   expect((await db.tasks.get(1))?.data).toMatchObject([

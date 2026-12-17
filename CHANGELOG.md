@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **DB behavior change.** Returning `undefined` from an `update()` callback used to delete the row. It now keeps the stored row without a write, revision or notification. Return `null` to delete the row.
+- DB queries and live results now apply every `between()` condition. Even an interval with no bounds requires a valid key. Empty intervals return no rows and a count of zero once index and pagination requirements are met.
+- `scan()` still allows indexed ordering and pagination. When a query sorts in memory, missing or invalid sort keys come last in both directions. An index on the sort field omits those rows. Diagnostics and DevTools identify these omissions.
+- Descending reads of a single index key now return the correct first row and pages in Firefox, including on compound indexes.
+- When equality fixes every field of a single or compound index, reads can use primary key order and skip directly to the requested primary key range. Cursor read diagnostics show how many rows were examined and returned.
+- On Node 22.12 or newer, `require()` now loads the same modules as `import` for DB, migrations, Reactive, React, Vue, Svelte, Sync, the Sync server, DevTools and the Wasm JavaScript APIs.
+
 ## 1.1.0 · 2026-12-17
 
 [Release files](https://github.com/jeeanribeiro/quarkstore/releases/tag/v1.1.0) · [Upgrade guide](https://jeanribeiro.dev/quarkstore/release-1-1) · [Verification](VERIFICATION.md#platform-110)

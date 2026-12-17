@@ -67,6 +67,10 @@ test('prefix successors support negative numbers, date boundaries, arrays and sl
     expect(await db.items.where({ group }).between('n', 0, 1, { openHigh: true }).count()).toBe(0)
   }
   expect(await db.items.where({ group: 5, n: 1, id: 2 }).count()).toBe(1)
+  // Advancing the open lower bound reaches the excluded upper endpoint.
+  expect(
+    await db.items.between('group', 0, Number.MIN_VALUE, { openLow: true, openHigh: true }).count(),
+  ).toBe(0)
   expect(await db.items.between('id', undefined, 3, { openHigh: true }).count()).toBe(3)
   expect(await db.items.between('id', 7, undefined, { openLow: true }).count()).toBe(2)
   expect((await db.items.page()).cursor).toBeUndefined()

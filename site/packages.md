@@ -5,13 +5,25 @@ import Applications from './.vitepress/theme/Applications.vue'
 
 # Choose a package
 
-Building a new application? [Explore QuarkStore DB](./db) for typed schemas, committed live queries and optional synchronization.
+Choose one storage API. Most new apps need just **DB** or **Core**.
 
-Choose one storage API based on your keys and your existing data. For a single package with cache and local notifications, use [quarkstore-idb](./guide). For automation, see the [package catalog](./agents).
+<div class="storage-choices">
+  <a href="./db"><strong>Find records by a field</strong><span>Show open tasks or sort notes by date.</span><code>@quarkstore/db</code></a>
+  <a href="#core"><strong>Look up a value by key</strong><span>Save a theme, a setting or a draft.</span><code>@quarkstore/core</code></a>
+  <a href="./guide"><strong>Expire cached values</strong><span>Add a cache or notify other tabs of changes.</span><code>quarkstore-idb</code></a>
+</div>
+
+Already using [localForage](#localforage), [idb-keyval](#idb-keyval), [idb](./databases#idb) or [Dexie](./databases#dexie)? Use the matching adapter below to keep your API, or [import into a new DB schema](./migration#move-to-quarkstore-db).
+
+For live queries, frameworks, sync, compression and debugging, [see the optional DB packages](./db#explore-the-platform). The [agent catalog](./agents) lists all 14 packages.
+
+## Key types and storage names
+
+The table covers Core and the four compatibility adapters. **`@quarkstore/idb` implements the idb API.** The similarly named `quarkstore-idb` is a string-key store with optional modules.
 
 | Starting point | Package | Default database and store | Keys |
 | --- | --- | --- | --- |
-| New project or QuarkStore core | `@quarkstore/core` | `quarkstore` / `kv` | Strings |
+| String-key storage | `@quarkstore/core` | `quarkstore` / `kv` | Strings |
 | localForage | `@quarkstore/localforage` | `localforage` / `keyvaluepairs` | Strings, with localForage coercion |
 | idb-keyval | `@quarkstore/idb-keyval` | `keyval-store` / `keyval` | Native IndexedDB keys |
 | idb | `@quarkstore/idb` | Caller-defined schema | Native IndexedDB keys |
@@ -25,7 +37,7 @@ Make a restorable backup. Keep the original origin, storage partition, database 
 
 ## Install
 
-Install one package in a test checkout. Review the [migration guide](./migration) and verify the same records with both providers.
+For tables and queries, [install DB](./db#install). For Core or a compatibility adapter, select its tab and install one package in a test checkout. Review the [migration guide](./migration) and verify the same records with both providers.
 
 ::: code-group
 
@@ -65,15 +77,17 @@ try {
 }
 ```
 
-Single writes stay independent. Explicit batches are atomic. See the [core API](./api) for the shared methods. The optional cache, sync and devtools modules still use RC4 subpaths.
+Each write commits independently. Use `setMany` to commit a batch together. See the [Core API](https://github.com/jeeanribeiro/quarkstore/tree/main/packages/core) for details. Cache, cross-tab notifications and instrumentation are part of [quarkstore-idb](./guide).
 
 ## localForage
 
-Verify `old.driver() === old.INDEXEDDB` after `await old.ready()` in the original application. This probe uses the original configured names.
+Keep the original instance as `old`. Run this comparison in the original app on a backed-up copy.
 
 ```js
 import storage from '@quarkstore/localforage'
 
+await old.ready()
+if (old.driver() !== old.INDEXEDDB) throw new Error('Check the active driver first')
 const { name, storeName } = old.config()
 const db = storage.createInstance({ name, storeName, existingOnly: true })
 try {
@@ -86,11 +100,11 @@ try {
 
 `existingOnly` prevents creation. It still permits writes. Check representative blobs and records with the [migration checklist](./migration#localforage). The scoped package supports IndexedDB, localStorage, serializer access and registered custom drivers. Pin the original active driver. If the original driver is localStorage, use `driver: storage.LOCALSTORAGE` without `existingOnly`. Automatic fallback can open an empty store when a driver becomes unavailable. Data never moves between drivers automatically.
 
-Concurrent `getItem` calls on the same instance can share a read transaction. Writes stay independent by default. Explicit `batching: 'atomic'` groups adjacent non-Blob writes. Native WebSQL and arbitrary plugin internals remain outside this preview. Retain the original dependency for a WebSQL export or any unverified plugin.
+Concurrent `getItem` calls on the same instance can share a read transaction. Writes stay independent by default. Explicit `batching: 'atomic'` groups adjacent non-Blob writes. Native WebSQL and arbitrary plugin internals remain outside the supported API. Retain the original dependency for a WebSQL export or any unverified plugin.
 
 ## idb-keyval
 
-The full alpha.6 export surface measures 1,706 minified bytes and **812 gzip bytes** versus 2,085 and 813 for idb-keyval 6.3.0. Both go through the same ES2020 esbuild configuration and gzip level 9. This comparison includes all 13 functions. A production build that imports just a few functions may differ. The default store can request an early commit. Custom providers retain control over their transactions.
+Use this adapter to keep numeric, string, array and other IndexedDB keys distinct. The default store can request an early commit. Custom providers retain control over their transactions.
 
 The scoped package implements the 13 named functions in the [idb-keyval 6.3.0 main entry point](https://github.com/jakearchibald/idb-keyval/tree/v6.3.0). Existing custom store providers can be passed as the final argument. Check the values on the original application origin.
 
@@ -102,7 +116,7 @@ const keys = [7, '7', ['project', 4]]
 console.log(await previous.getMany(keys), await replacement.getMany(keys))
 ```
 
-`update` resolves to `undefined` after commit. A batch containing an invalid key or an uncloneable value rolls back as a unit. This preview uses modern IndexedDB with `getAll` and `getAllKeys`. It does not implement legacy distribution paths. The [RC4 core migration](./migration#idb-keyval) has different key and return types.
+`update` resolves to `undefined` after commit. A batch containing an invalid key or an uncloneable value rolls back as a unit. This package uses modern IndexedDB with `getAll` and `getAllKeys`. It does not implement legacy distribution paths. The [string-key migration](./migration#idb-keyval) has different key and return types.
 
 
 ### Compact imports
@@ -162,7 +176,15 @@ Reuse one writer for the lifetime of the file manager. Its worker owns a separat
 A synchronous message clone failure leaves the batch on the sending side, where per-file recovery can run. A transaction failure or a lost worker does not trigger replay. Check stored values after an unconfirmed commit. Closing the writer terminates its worker and rejects outstanding worker requests. The optional module and worker do not enter ordinary get and set bundles.
 
 
+## idb and Dexie
+
+Use [@quarkstore/idb](./databases#idb) for the idb 8 API and [@quarkstore/dexie](./databases#dexie) for the Dexie 4.4.7 API. Review [migration checks](./databases#before-migrating) for schema upgrades, add-ons and rollback.
+
 ## Excalidraw file batches
+
+::: info Historical benchmarks
+The results below cover earlier builds of the adapters. For the stable database, see [DB 1.0 performance](./db-benchmarks).
+:::
 
 The [Linux run](https://github.com/jeeanribeiro/quarkstore/blob/main/site/public/dec15/excalidraw-batch-indexed-linux.json) and [Windows run](https://github.com/jeeanribeiro/quarkstore/blob/main/site/public/dec15/excalidraw-batch-indexed-windows.json) used the same alpha.6 application bundles. Each median covers 40 trials. Each provider saved 47 valid files and preserved the old value of the invalid file. The inputs were synthetic.
 
@@ -206,7 +228,3 @@ The compatibility build passed 878 checks across the pinned [localForage tests](
 **December 15 repeats** use 100 module pairs and 60 workspace pairs in Chromium. JupyterLite changed a preference in 133.7 ms versus 151.5 ms and listed settings in 20.3 ms versus 30.1 ms. The Excalidraw library round trip took 8.2 ms versus 4.6 ms in the initial run and 25.8 ms versus 26.4 ms in the repeat. The conflicting results do not establish a consistent win.
 
 **Archived Chromium repeat** repeats the module measurements in a fresh browser. Excalidraw library timings varied between runs. The first Chromium comparison showed a slower median for library saves and reads. Review the paired samples and p95 before choosing a provider. The Excalidraw adapter bundle grew by 193 gzip bytes. The JupyterLite settings bundle shrank by 5,079 gzip bytes. The measurements cover the selected modules and commands. Production traffic, a complete Excalidraw session and mobile devices are outside this test.
-
-## idb and Dexie
-
-See the [database previews](./databases) for typed transactions, cursors, live queries and measured results from tldraw, Workbox and LobeChat. Both previews passed the [physical device checks](./databases#physical-device-checks), including the connection limit and abort checks.

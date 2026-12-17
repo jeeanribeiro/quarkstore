@@ -7,15 +7,19 @@ import DatabaseLab from './.vitepress/theme/DatabaseLab.vue'
 
 ## Version 1.0
 
-The [DB workload](https://github.com/jeeanribeiro/quarkstore/tree/main/bench/db) compared 1,000 small records on Windows in five browsers, on the page and in a worker. Each of 110 cases contributed 100 paired observations against Dexie. A negative change means less time spent. The DB build measured 6,667 bytes with esbuild and gzip, or 8,045 bytes with live queries. Both are within the 8 KB and 12 KB budgets.
+**How fast is QuarkStore DB?** Across 110 desktop comparisons with Dexie, the geometric mean latency was 24.7% lower. In 19 cases QuarkStore took more than 5% longer. Reads of consecutive keys account for much of the overall gain.
 
-| Scope | Cases | Geometric mean latency vs Dexie |
+| What we counted | Cases | Change in latency vs Dexie |
 | --- | ---: | ---: |
-| All operations | 110 | −24.7% |
-| Excluding timer-floor cases | 96 | −22.0% |
-| Also excluding consecutive reads | 88 | −12.1% |
+| All tested operations | 110 | −24.7% |
+| Excluding timings near the clock’s resolution | 96 | −22.0% |
+| Also excluding reads of consecutive keys | 88 | −12.1% |
 
-**19 of 110 cases were more than 5% slower.** Four individual 95% intervals lay entirely above that threshold, all on same-value updates. The broad runs shared machine resources. Timer resolution and dense reads materially affect the headline result. Compare your own distribution of reads and writes before choosing a library.
+A negative percentage means less time. The last row is more relevant if your app usually reads scattered keys. Four cases had a 95% confidence interval entirely above the 5% slowdown threshold. All four wrote back an unchanged value.
+
+**How large is it?** The basic DB bundle measured 6,667 bytes after minification and gzip. Adding live queries brought the total to 8,045 bytes.
+
+The [test code](https://github.com/jeeanribeiro/quarkstore/tree/main/bench/db) used 1,000 small records in five Windows browsers, on a page and in a worker. Each case compared 100 pairs of runs. Other processes shared the machine. Check the operation, browser and context closest to your app below.
 
 <DatabaseLab />
 

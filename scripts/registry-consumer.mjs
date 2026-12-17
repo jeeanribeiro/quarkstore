@@ -36,10 +36,20 @@ try {
     assert(record.resolved.startsWith('https://registry.npmjs.org/'))
   }
   const code = Array.from(
-    readFileSync('README.md', 'utf8').matchAll(/\x60\x60\x60ts\n([\s\S]*?)\x60\x60\x60/g),
+    readFileSync('README.md', 'utf8')
+      .replaceAll('\r\n', '\n')
+      .matchAll(/\x60\x60\x60ts\n([\s\S]*?)\x60\x60\x60/g),
     (m) => m[1],
   )
   assert.equal(code.length, 2)
+  const guide = readFileSync('site/db.md', 'utf8').replaceAll('\r\n', '\n')
+  const snippet = (header) => {
+    const body = guide.split('\x60\x60\x60' + header + '\n')[1]
+    assert(body, 'Missing quick start example ' + header)
+    return body.split('\x60\x60\x60')[0]
+  }
+  assert.equal(snippet('ts [TypeScript]'), code[0], 'Keep the README and guide examples aligned')
+  const update = snippet('js')
   const script = [
     "import 'fake-indexeddb/auto'",
     "import assert from 'node:assert/strict'",
@@ -48,6 +58,8 @@ try {
     'assert.equal((await open.toArray()).length, 1)',
     "assert.equal(open.explain().strategy, 'index')",
     code[1],
+    update,
+    "assert.equal((await db.tasks.get('a'))?.status, 'done')",
     'assert.equal((await open.toArray()).length, 0)',
     'db.close()',
   ].join('\n')
@@ -63,10 +75,22 @@ try {
     'consumer.ts',
   ])
   run(['consumer.js'])
+  const plain = [
+    "import 'fake-indexeddb/auto'",
+    "import assert from 'node:assert/strict'",
+    snippet('js [JavaScript]'),
+    'assert.equal((await open.toArray()).length, 1)',
+    update,
+    "assert.equal((await db.tasks.get('a'))?.status, 'done')",
+    'assert.equal((await open.toArray()).length, 0)',
+    'db.close()',
+  ].join('\n')
+  writeFileSync(join(cwd, 'guide.js'), plain)
+  run(['guide.js'])
   console.log(
     'Installed from the public registry and verified all',
     packages.length,
-    'packages and README examples',
+    'packages and README and quick start examples',
   )
 } finally {
   rmSync(cwd, { recursive: true, force: true })

@@ -4,7 +4,9 @@ import { withBase } from 'vitepress'
 
 # Performance lab
 
-Compare three releases of the storage engine on identical synthetic data. The second section shows the compression and serialization experiments from RC2. The five storage packages have no WebAssembly dependency. The [optional codec](#optional-wasm-codec) ships separately.
+This page archives earlier key-value and compression experiments. For current results, see [DB 1.0 performance](./db-benchmarks) and the [Wasm API](./platform/wasm).
+
+Compare three releases of the storage engine on identical synthetic data. The second section shows the compression and serialization experiments from RC2. The storage engines work without WebAssembly. The [optional codec](#optional-wasm-codec) ships separately.
 
 <Experiments/>
 

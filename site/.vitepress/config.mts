@@ -9,8 +9,8 @@ const packages = { text: 'Packages', link: '/packages' }
 const api = { text: 'Key-value API', link: '/api' }
 const migration = { text: 'Migration', link: '/migration' }
 const examples = { text: 'Examples', link: '/examples' }
-const benchmarks = { text: 'Key-value results', link: '/benchmarks' }
-const lab = { text: 'Lab', link: '/lab' }
+const benchmarks = { text: 'Key-value benchmarks', link: '/benchmarks' }
+const lab = { text: 'Archived experiments', link: '/lab' }
 
 export default defineConfig({
   base,

@@ -26,7 +26,7 @@ const code = computed(
     JSON.stringify(name.value) +
     ',\n  storeName: ' +
     JSON.stringify(store.value) +
-    ',\n  existingOnly: true\n})\nawait db.ready()\nconsole.log(await db.length())',
+    ',\n  existingOnly: true\n})\ntry {\n  await db.ready()\n  console.log(await db.length())\n} finally {\n  db.close()\n}',
 )
 function detect() {
   const detectKey = (k) =>
@@ -69,9 +69,11 @@ function detect() {
       <label class="check"
         ><input type="checkbox" v-model="backup" />I tested my backup and rollback.</label
       >
-      <div class="divider">Read probe</div>
+      <div class="divider">Read the record count with quarkstore-idb/compat</div>
       <pre v-if="driver && backup && !bad && name && store">{{ code }}</pre>
-      <p v-else>Complete the checks to generate the snippet.</p>
+      <p v-else>
+        Verify both items to generate the snippet. The code reads the count without creating a store.
+      </p>
     </div>
   </div>
 </template>

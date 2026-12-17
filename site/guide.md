@@ -4,7 +4,7 @@ import { withBase } from 'vitepress'
 
 # Key-value storage
 
-QuarkStore stores structured-clone values under string keys in a browser's IndexedDB. Each stored value keeps its native representation. Use it for drafts, settings and offline application state.
+This guide uses **`quarkstore-idb`**. It stores values by string key and adds optional caching, cross-tab notifications and diagnostics. Use [`@quarkstore/core`](./packages#core) if you only need to read and write values by key.
 
 For typed tables and indexed queries, [start with DB](./db). For compatibility with an existing library, see [Choose a package](./packages).
 

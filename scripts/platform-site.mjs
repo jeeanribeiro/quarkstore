@@ -24,6 +24,10 @@ const title =
 const index = [
   title,
   '## Getting started',
+  '- [Choose a package](' +
+    root +
+    'packages): Indexed records, string keys or an existing library API.',
+  '- [Migration](' + root + 'migration): Keep the existing API or import records into a new database.',
   '- [Common questions](' + root + 'answers): Package selection, offline access and benchmark limits.',
   '',
   '- [Quick start](' + root + 'db): Define a schema, query an index and run the examples.',
@@ -69,7 +73,9 @@ try {
         ? 'platform/' + id
         : id === 'quarkstore'
           ? 'guide'
-          : 'packages')
+          : ['dexie', 'idb'].includes(id)
+            ? 'databases#' + id
+            : 'packages#' + id)
     packages.push({
       name: pkg.name,
       version: pkg.version,

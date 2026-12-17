@@ -1,4 +1,6 @@
-# Examples
+# Key-value examples
+
+Use **`quarkstore-idb`** for the examples below. For indexed tasks and reactive queries, [run the DB examples](./db#run-an-application) for React, Vue or Svelte.
 
 The snippets share a small JavaScript store. Use one instance per owner and close it on disposal.
 

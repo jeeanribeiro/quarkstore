@@ -737,6 +737,10 @@
 .vp-doc td code {
   overflow-wrap: anywhere;
 }
+.vp-doc :is(#keep-your-existing-api, #key-types-and-storage-names, #idb-and-dexie-compatibility)
+  ~ table:first-of-type td code {
+  white-space: nowrap;
+}
 .vp-doc summary {
   cursor: pointer;
 }
@@ -776,4 +780,40 @@
 }
 .home .answers .download {
   padding-block: 15px;
+}
+
+.storage-choices {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 178px), 1fr));
+}
+.vp-doc .storage-choices a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--vp-c-text-1);
+  background: var(--vp-c-bg-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  text-decoration: none;
+}
+.vp-doc .storage-choices a:hover,
+.vp-doc .storage-choices a:focus-visible {
+  border-color: var(--vp-c-brand-1);
+}
+.storage-choices span {
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.vp-doc .storage-choices a code {
+  color: var(--vp-c-brand-1);
+  margin-top: auto;
+  padding: 0;
+  background: transparent;
 }

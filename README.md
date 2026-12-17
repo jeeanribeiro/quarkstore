@@ -4,8 +4,8 @@
 
 <h1 align="center">QuarkStore</h1>
 
-<p align="center"><strong>Typed IndexedDB for JavaScript and TypeScript.</strong><br>
-Query local data, observe committed changes and keep working offline.</p>
+<p align="center"><strong>A local database for JavaScript and TypeScript web apps.</strong><br>
+Save data in the browser and query it offline with IndexedDB.</p>
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@quarkstore/db"><img alt="DB on npm" src="https://img.shields.io/npm/v/%40quarkstore%2Fdb?label=npm%20%C2%B7%20db&color=087f68"></a>
@@ -23,11 +23,15 @@ Query local data, observe committed changes and keep working offline.</p>
   <a href="https://jeanribeiro.dev/quarkstore/agents">For agents</a>
 </p>
 
-QuarkStore DB is a local database for browser apps and workers. It supports typed tables, compound indexes, cursor pagination, migrations and atomic transactions on native IndexedDB. [Find answers about offline use and browser support](https://jeanribeiro.dev/quarkstore/answers).
+## Which package do I need?
+
+- **Find records by a field**, like all open tasks in a project. Start with [`@quarkstore/db`](#store-your-first-record). It runs in browsers and workers with zero runtime dependencies.
+- **Read and write a value by key**, like a theme or draft. Use [`@quarkstore/core`](packages/core). For expiring entries or change notifications across tabs, use [`quarkstore-idb`](https://jeanribeiro.dev/quarkstore/guide).
+- **Keep an existing API** from localForage, idb-keyval, idb or Dexie. [Choose the matching adapter](#moving-an-existing-app) before changing your imports.
 
 ## Store your first record
 
-Start with **`@quarkstore/db`** for a new app. The database uses native IndexedDB and has zero runtime dependencies. Framework bindings, live queries, compression and sync are separate imports.
+Install the database in a web app that bundles npm imports. This example saves one task and looks up open tasks by status. It works offline without a server.
 
 ```sh
 npm install @quarkstore/db
@@ -38,7 +42,7 @@ import { database, table } from '@quarkstore/db'
 
 type Task = { id: string, title: string, status: 'open' | 'done' }
 
-const db = database('workspace', {
+const db = database('quarkstore-quickstart-v1', {
   version: 1,
   tables: {
     tasks: table<Task>().primaryKey('id').index('status'),
@@ -52,9 +56,13 @@ console.log(await open.toArray()) // [{ id: 'a', title: 'Try offline mode', stat
 console.log(open.explain().strategy) // 'index'
 ```
 
-In JavaScript, remove the type declaration and use `table()`. Imports are safe during server rendering. Open the database on the client, reuse the handle and call `db.close()` when the application releases it.
+The first line of output contains one task. The second prints `index` because the query uses the status index. Running the example again updates the same task by ID.
 
-### Keep the view up to date
+[Copy the JavaScript version](https://jeanribeiro.dev/quarkstore/db#start-with-an-index) or [try the query in your browser](https://jeanribeiro.dev/quarkstore/#query). For server-rendered apps, import the module anywhere and read or write only on the client. Reuse the database handle and call `db.close()` when you finish with it.
+
+### Optional live queries
+
+Use this with the `db` and `open` variables above. A subscription updates your UI after a change commits. Syncing devices is a separate feature provided by [`@quarkstore/sync`](packages/sync).
 
 ```sh
 npm install @quarkstore/reactive
@@ -78,6 +86,8 @@ Individual writes commit independently. Use `bulkPut` or `db.transaction` for al
 
 ## Choose a package
 
+Start with one storage API. For DB, add only the features your app needs. The framework bindings already include the reactive layer as a dependency.
+
 | Use case | Package | Reference |
 | --- | --- | --- |
 | Typed tables, indexes, transactions, migrations | [@quarkstore/db](packages/db) | [API](https://jeanribeiro.dev/quarkstore/platform/db) |
@@ -93,6 +103,8 @@ Individual writes commit independently. Use `bulkPut` or `db.transaction` for al
 
 ### Moving an existing app
 
+These adapters target existing library APIs. `@quarkstore/db` has its own query API and requires a [separate migration](https://jeanribeiro.dev/quarkstore/migration#move-to-quarkstore-db).
+
 | Existing API | Package | Check before switching |
 | --- | --- | --- |
 | localForage 1.10 | [@quarkstore/localforage](packages/localforage) | Pin the driver, database and store. Export WebSQL data first. |
@@ -107,7 +119,7 @@ Back up the original store. Verify records on a copy, test rollback and then swi
 [Release verification](VERIFICATION.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
 - **Bundle size** was 6,667 bytes for DB and 8,045 bytes including live queries with esbuild, minification and gzip. [Compare bundlers and optional features](bench/db/sizes.json).
-- **Latency** was 24.7% lower than Dexie by geometric mean over 110 desktop cases. Excluding timer-floor cases and consecutive reads reduced the advantage to 12.1%. In 19 cases DB was over 5% slower. [Inspect the measurements](https://jeanribeiro.dev/quarkstore/db-benchmarks) or [download the paired summary](bench/db/stable-summary.json).
+- **Latency** was 24.7% lower than Dexie by geometric mean over 110 desktop cases. Excluding timings near the clock’s resolution and reads of consecutive keys reduced the advantage to 12.1%. In 19 cases DB was over 5% slower. [Inspect the measurements](https://jeanribeiro.dev/quarkstore/db-benchmarks) or [download the paired summary](bench/db/stable-summary.json).
 - **Devices** passed ten functional checks each on Android Chrome and iPhone Safari. The iPhone page lost foreground visibility during measurement. Its write timings are inconclusive.
 - **Storage** is subject to browser quota and eviction. Keep backups. The sync server is a single-instance reference with application-supplied authentication. Public demos use local data.
 

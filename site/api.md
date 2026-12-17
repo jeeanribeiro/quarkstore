@@ -1,4 +1,6 @@
-# API
+# Key-value API
+
+This reference covers **`quarkstore-idb`**. For indexed tables and queries, see [QuarkStore DB](./platform/db). For the idb wrapper, see [`@quarkstore/idb`](./databases#idb).
 
 ## createStore
 
@@ -56,7 +58,7 @@ Each name owns a database. Use identical limits and size functions in every tab.
 
 ### Optional Storage Buckets
 
-The source preview accepts an explicit IndexedDB factory for a **new** isolated cache. Feature-detect the bucket and its factory before calling the cache API. Keep using the original factory for existing data. Changing factories opens a separate namespace. No migration or cross-bucket lookup occurs.
+The cache accepts an explicit IndexedDB factory for a **new** isolated cache. Feature-detect the bucket and its factory before calling the cache API. Keep using the original factory for existing data. Changing factories opens a separate namespace. No migration or cross-bucket lookup occurs.
 
 ```js
 import { createCache } from 'quarkstore-idb/cache'
@@ -80,6 +82,8 @@ if (navigator.storageBuckets) {
 ```
 
 ## /sync
+
+This module tells other tabs on the same origin that a key changed. For a client and server that replicate records across devices, see [`@quarkstore/sync`](./platform/sync).
 
 ```js
 import { createSyncedStore } from 'quarkstore-idb/sync'

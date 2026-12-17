@@ -1,23 +1,45 @@
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 # Migration guide
 
-Moving to [QuarkStore DB](./db)? Use [the import rehearsal](./db#quarkstore-db) to map an existing store into a separate destination. Keep the original data until you have verified keys, counts, binary values and rollback.
+First decide whether you want to **keep your existing API** or **move the data into QuarkStore DB**. In both cases, test on a copy and verify that you can restore the original data.
 
-This guide covers the string-keyed `quarkstore-idb` package and its compatibility module. For the standalone localForage adapter or native idb-keyval keys, see [Choose a package](./packages). Check your data model, transaction boundaries and driver before changing imports.
+## Keep your existing API
 
-| Library | What carries over | What needs attention |
+Use one adapter and keep the same browser profile, origin, storage partition, database name and object store. An empty result can mean you opened a different store. Switching an import does not copy records.
+
+| Current library | Install | Check first |
 | --- | --- | --- |
-| [localForage](https://github.com/localForage/localForage) | The IndexedDB driver and common key-value methods through `quarkstore-idb/compat` | Fallbacks, WebSQL, localStorage, custom drivers, plugins and serializer APIs |
-| [idb-keyval](https://github.com/jakearchibald/idb-keyval) | String keys, structured-clone values, atomic batches and synchronous updates | Database names, named functions, non-string keys, custom store callbacks and return types |
-| [Dexie](https://dexie.org/docs/API-Reference) | Simple key-value workloads after checking the schema | Secondary indexes, queries, live queries, schema migrations and multi-table transactions |
-| [idb](https://github.com/jakearchibald/idb) | Simple key-value operations | Direct database handles, cursors, index access and custom transactions |
+| localForage 1.10 | [`@quarkstore/localforage`](./packages#localforage) | Confirm the active driver. Export WebSQL data with the original library. |
+| idb-keyval 6 | [`@quarkstore/idb-keyval`](./packages#idb-keyval) | Keep key types, including numbers, dates and arrays. |
+| idb 8 | [`@quarkstore/idb`](./databases#idb) | Test upgrade callbacks, cursors and transaction lifetimes. |
+| Dexie 4.4.7 | [`@quarkstore/dexie`](./databases#dexie) | Check schema versions, live queries and any add-ons on a copy. |
 
-Start with the [localForage checks](#localforage) or [idb-keyval example](#idb-keyval). Keep the existing library for features your application still uses. Run probes on the original application origin. The demo on this site cannot read databases belonging to another origin.
+Compare reads from both libraries, then test writes and rollback on the copy. Keep the previous version available until the checks pass. Reverting an import cannot undo committed writes.
+
+## Move to QuarkStore DB
+
+Choose this path to adopt typed tables and indexed queries. It changes both your application code and where records are stored.
+
+1. Define the tables in a **new, empty database**. Pause writes to the original store for the final copy.
+2. Use [`@quarkstore/db/migrate`](./platform/db#migration-and-backups) on the app’s origin. Discover the IndexedDB stores, map the original keys and run with `dryRun: true`.
+3. Import, then verify counts, keys, values and files. Keep the original database until you have tested the switch and rollback. Enable sync only after verification.
+
+<a :href="withBase('/studio/migrate.html')">Try the import with sample data ↗</a>. This site cannot access databases on your app’s origin.
+
+## Switch to a string-key store
+
+The following examples target **`quarkstore-idb`**. Use them only if you want this package’s string-key API or its IndexedDB-only localForage compatibility module. To keep the original APIs, use the [adapters above](#keep-your-existing-api).
 
 ## localForage
 
-The compatibility module reads and writes the existing IndexedDB store in place. No data copy is necessary for the supported driver. Start on a copy of your application profile.
+The `quarkstore-idb/compat` module reads and writes the existing IndexedDB store in place. No data copy is necessary for the supported driver. Start on a copy of your application profile.
 
 ### 1. Verify the original app
+
+Use the existing localForage instance as `old`.
 
 ```js
 await old.ready()
@@ -47,7 +69,7 @@ Rollback by stopping writers, closing the new instance and restoring the origina
 
 ## idb-keyval
 
-The [idb-keyval default store](https://github.com/jakearchibald/idb-keyval/blob/main/src/index.ts) uses `keyval-store` and `keyval`. QuarkStore defaults to `quarkstore` and `kv`. Use the original names, including any custom names, to reach existing records. The core can create a missing database or store, so verify the names first.
+The [idb-keyval default store](https://github.com/jakearchibald/idb-keyval/blob/main/src/index.ts) uses `keyval-store` and `keyval`. The standalone `quarkstore-idb` package defaults to `quarkstore` and `kv`. Use the original names, including any custom names, to reach existing records. The core can create a missing database or store, so verify the names first.
 
 On a backed-up copy, check the keys with the old library. Enumerating keys can be expensive for large stores.
 
@@ -70,7 +92,7 @@ try {
 }
 ```
 
-| Original call | QuarkStore core |
+| Original call | `quarkstore-idb` |
 | --- | --- |
 | `get(key)`, `set(key, value)` | `db.get(key)`, `db.set(key, value)` |
 | `getMany(keys)`, `setMany(entries)` | `db.getMany(keys)`, `db.setMany(entries)` |

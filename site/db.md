@@ -5,15 +5,9 @@ import DatabaseLab from './.vitepress/theme/DatabaseLab.vue'
 
 # QuarkStore DB
 
-**Version 1.0.0** · For new JavaScript and TypeScript projects.
+Save a task in your browser and find it by status. You only need `@quarkstore/db` for this example. It works offline and has no runtime dependencies.
 
-Define your schema, query an index and receive a complete page after the next commit. IndexedDB owns the records. You choose which integrations to load. Existing projects can keep using the [compatibility packages](./packages).
-
-<div class="db-actions">
-<a :href="withBase('/studio/vanilla.html')">Open the playground ↗</a>
-<a :href="withBase('/studio/migrate.html')">Rehearse a migration ↗</a>
-<a :href="withBase('/studio/conflict.html')">Resolve a conflict ↗</a>
-</div>
+[Try the interactive query](./#query) · [Compare storage APIs](./packages) · [Migrate existing data](./migration)
 
 ## Install
 
@@ -21,7 +15,69 @@ Define your schema, query an index and receive a complete page after the next co
 npm install @quarkstore/db
 ```
 
-DB has zero runtime dependencies. Use it directly in a browser or worker. In a server-rendered application, run database operations on the client. Add only the bindings you use.
+Use a browser app with a bundler such as Vite. The snippets use top-level `await` in a module. If your app renders on a server, run the database calls on the client.
+
+## Start with an index
+
+Copy one version into your app. The primary key identifies each task. The status index lets IndexedDB find open tasks without reading every record.
+
+::: code-group
+
+```js [JavaScript]
+import { database, table } from '@quarkstore/db'
+
+const db = database('quarkstore-quickstart-v1', {
+  version: 1,
+  tables: {
+    tasks: table().primaryKey('id').index('status'),
+  },
+})
+
+await db.tasks.put({ id: 'a', title: 'Try offline mode', status: 'open' })
+
+const open = db.tasks.where({ status: 'open' }).limit(50)
+console.log(await open.toArray()) // [{ id: 'a', title: 'Try offline mode', status: 'open' }]
+console.log(open.explain().strategy) // 'index'
+```
+
+```ts [TypeScript]
+import { database, table } from '@quarkstore/db'
+
+type Task = { id: string, title: string, status: 'open' | 'done' }
+
+const db = database('quarkstore-quickstart-v1', {
+  version: 1,
+  tables: {
+    tasks: table<Task>().primaryKey('id').index('status'),
+  },
+})
+
+await db.tasks.put({ id: 'a', title: 'Try offline mode', status: 'open' })
+
+const open = db.tasks.where({ status: 'open' }).limit(50)
+console.log(await open.toArray()) // [{ id: 'a', title: 'Try offline mode', status: 'open' }]
+console.log(open.explain().strategy) // 'index'
+```
+
+:::
+
+The console should show one open task, then `index`. Run it again and you still have one task because `put` updates the record with the same ID.
+
+## Update the task
+
+Continue in the same module. Mark the task as done, then run the same query again.
+
+```js
+await db.tasks.update('a', task => ({ ...task, status: 'done' }))
+console.log(await open.toArray()) // []
+console.log(await db.tasks.get('a')) // The task is still stored, now with status 'done'.
+```
+
+The `open` query runs when you call `toArray()`. For automatic UI updates, [subscribe to the query](./platform/reactive) or use a framework binding. Keep one database handle while the app is using it. Call `db.close()` when you finish. Closing the connection preserves the records.
+
+## Add a UI binding
+
+Choose the tab for your existing app. The framework packages include the reactive layer. Plain JavaScript only needs the extra package for subscriptions.
 
 ::: code-group
 
@@ -37,27 +93,11 @@ npm install @quarkstore/db @quarkstore/vue vue
 npm install @quarkstore/db @quarkstore/svelte svelte
 ```
 
-```sh [Vanilla JS]
+```sh [Live queries without a framework]
 npm install @quarkstore/db @quarkstore/reactive
 ```
 
 :::
-
-## Start with an index
-
-```ts
-import { database, table } from '@quarkstore/db'
-
-type Note = { id: number, topic: string, title: string }
-const db = database('notes', {
-  version: 1,
-  tables: { notes: table<Note>().primaryKey('id').index('topic') }
-})
-
-await db.notes.put({ id: 1, topic: 'work', title: 'Test offline' })
-const page = db.notes.where({ topic: 'work' }).limit(50)
-console.log(page.explain(), await page.toArray())
-```
 
 ## Explore the platform
 
@@ -81,7 +121,12 @@ console.log(page.explain(), await page.toArray())
 <a :href="withBase('/studio/vanilla.html')">JavaScript · Inspector ↗</a>
 </div>
 
-The public examples use local storage. The conflict exercise simulates two devices locally with the real merge function. For the HTTP and SQLite example, clone the [repository](https://github.com/jeeanribeiro/quarkstore), install Node 22.15 or newer and Rust with the wasm32-unknown-unknown target, then run these commands.
+<div class="db-actions">
+<a :href="withBase('/studio/migrate.html')">Try a sample import ↗</a>
+<a :href="withBase('/studio/conflict.html')">Resolve a conflict ↗</a>
+</div>
+
+The public examples store data in this browser. The conflict exercise simulates two devices locally with the real merge function. For the HTTP and SQLite example, clone the [repository](https://github.com/jeeanribeiro/quarkstore), install Node 22.15 or newer and Rust with the wasm32-unknown-unknown target, then run these commands.
 
 ```sh
 npm ci
@@ -92,7 +137,7 @@ npm run examples
 
 Open the Svelte example at [127.0.0.1:4391](http://127.0.0.1:4391/svelte.html) in two browser profiles. Add a task and let both clients receive it. Disconnect one profile, edit the same title on each side and reconnect. Choose a version or combine both titles. The demo credential expires in an hour.
 
-## Adoption status
+## Performance and storage limits
 
 The database and live query bundles meet their size targets. Latency varies by engine and workload. Test your own workload and keep an independent backup. [Inspect the measured results and limits](./db-benchmarks).
 

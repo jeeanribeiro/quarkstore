@@ -1,10 +1,12 @@
-# Benchmarks
+# Key-value benchmarks
+
+**Looking for the stable database?** [See DB 1.0 latency and size](./db-benchmarks). This page covers key-value operations. Run the browser test on this device or explore the older RC4 measurements below.
 
 Compare RC4 with localForage, Dexie and idb-keyval below. The [performance lab](./lab) also compares three QuarkStore releases. The [automated runs](https://github.com/jeeanribeiro/quarkstore/actions/workflows/benchmarks.yml) produce separate reports on Linux. The charts show reviewed samples, with the browser version and machine identified for each series.
 
 Compare wall time in milliseconds. Lower is better. The default keeps independent commits. Auto groups adjacent calls atomically. Many uses one explicit batch. Compare methods with the same failure semantics before drawing conclusions.
 
-For the scoped previews, explore the [JupyterLite and Excalidraw results](./packages#application-results) and the [tldraw, Workbox and LobeChat comparisons](./databases#application-measurements). The [iPhone and Android checks](./databases#physical-device-checks) passed 32/32 per phone. They cover correctness only.
+For earlier versions of the adapters, explore the [JupyterLite and Excalidraw results](./packages#application-results) and the [tldraw, Workbox and LobeChat comparisons](./databases#application-measurements). The [iPhone and Android checks](./databases#physical-device-checks) passed 32/32 per phone. They cover correctness only.
 
 ## Run locally
 

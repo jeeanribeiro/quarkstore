@@ -9,7 +9,7 @@ const info: Record<string, [string, string]> = {
   ],
   db: [
     'Get started with QuarkStore DB',
-    'Install @quarkstore/db, define a TypeScript schema and query an index. Try React, Vue, Svelte and vanilla JavaScript applications.',
+    'Save a task and query it by status in a browser with @quarkstore/db. Copy the JavaScript or TypeScript example, then try React, Vue or Svelte.',
   ],
   packages: [
     'Choose a package',
@@ -29,11 +29,11 @@ const info: Record<string, [string, string]> = {
   ],
   examples: [
     'IndexedDB examples for web apps',
-    'Use QuarkStore in real web applications. Explore practical examples for storing local data and handling asynchronous updates.',
+    'Read and write string keys with quarkstore-idb in React, Vue and Svelte. Learn when to open a store, handle asynchronous updates and close the connection.',
   ],
   migration: [
     'Migrate browser storage to QuarkStore',
-    'Check an existing localForage implementation, preserve database and store names and test your IndexedDB migration with a reversible plan.',
+    'Keep the localForage, idb-keyval, idb or Dexie API with an adapter, or copy IndexedDB records into a new QuarkStore DB schema and verify the result.',
   ],
   'db-benchmarks': [
     'IndexedDB benchmarks and bundle sizes',

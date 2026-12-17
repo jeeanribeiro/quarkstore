@@ -53,7 +53,7 @@ defineProps({ panel: String })
       </div>
     </template>
     <template v-else>
-      <h3>Bundle costs</h3>
+      <h3>Bundle size in bytes</h3>
       <label
         >Bundler
         <select v-model="tool">
@@ -81,7 +81,11 @@ defineProps({ panel: String })
         Bytes per entry point. React, Vue and Svelte are peers. Each row measures its own exports.
         <a :href="link('sizes.json')" download>Download sizes</a>
       </p>
-      <h3>Paired latency</h3>
+      <h3>Time per operation in milliseconds</h3>
+      <p>
+        Choose a browser and a baseline to compare. Page runs on the main thread. Worker runs in the
+        background. The adapter baseline is @quarkstore/dexie, while Dexie is the original library.
+      </p>
       <div class="filters">
         <label
           >Dataset<select v-model="run" @change="reset">
@@ -120,7 +124,15 @@ defineProps({ panel: String })
           </select></label
         >
       </div>
-      <p>{{ visible.length }} comparisons. Lower latency is better. Each row links to its raw run.</p>
+      <p aria-live="polite">
+        {{ visible.length }} comparisons. A negative change means less time. Select a run to download
+        its raw data.
+      </p>
+      <p>
+        <strong>p50</strong> is the median time. At <strong>p95</strong>, 95% of operations finished
+        within the time shown. Wins count pairs where QuarkStore took less time. The 95% confidence
+        interval shows the uncertainty in the estimated change.
+      </p>
       <div class="scroll" tabindex="0">
         <table>
           <thead>
@@ -130,7 +142,7 @@ defineProps({ panel: String })
               <th>Operation</th>
               <th>p50</th>
               <th>p95</th>
-              <th>Base p50</th>
+              <th>Baseline p50</th>
               <th>Wins</th>
               <th>Change</th>
               <th>95% CI</th>

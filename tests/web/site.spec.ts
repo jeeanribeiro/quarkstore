@@ -31,6 +31,31 @@ test('the performance lab shows all three engines and switches between JSON and 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
 })
+
+test('readers can choose a storage model and find a matching example', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 820 })
+  await page.goto('./packages.html')
+  const cards = page.locator('.storage-choices')
+  await expect(cards.getByRole('link')).toHaveCount(3)
+  await cards.getByRole('link', { name: /Look up a value/ }).click()
+  await expect(page).toHaveURL(/#core$/)
+  await cards.getByRole('link', { name: /Find records/ }).click()
+  await expect(page.locator('h1')).toHaveText('QuarkStore DB')
+  const samples = page.locator('.vp-code-group').first()
+  await expect(samples.locator('.blocks .active')).toContainText('table()')
+  await samples.locator('label').filter({ hasText: 'TypeScript' }).click()
+  await expect(samples.locator('.blocks .active')).toContainText('table<Task>()')
+  await page.goto('./migration.html')
+  await expect(page.locator('#keep-your-existing-api')).toBeVisible()
+  await expect(page.locator('#move-to-quarkstore-db')).toBeVisible()
+  await expect(page.getByRole('link', { name: /Try the import/ })).toHaveAttribute(
+    'href',
+    /\/studio\/migrate\.html$/,
+  )
+  await page.getByRole('link', { name: '@quarkstore/idb-keyval', exact: true }).click()
+  await expect(page).toHaveURL(/packages(?:\.html)?#idb-keyval$/)
+  await expect(page.locator('#idb-keyval')).toBeVisible()
+})
 test('English demo, JSON validation, cache, tabs and real microbenchmark', async ({
   page,
   context,

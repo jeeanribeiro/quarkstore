@@ -24,10 +24,10 @@ async function copy() {
         <div class="lead">
           <span class="chip"><i></i>v1.0.0 <b> / </b> STABLE</span>
           <h1>Quark<span>Store</span></h1>
-          <h2>Typed IndexedDB. Built for offline.</h2>
+          <h2>IndexedDB for offline web apps.</h2>
           <p>
-            Define a schema, query an index and keep your UI in sync. A local database for JavaScript
-            and TypeScript with zero runtime dependencies.
+            QuarkStore DB lets you save and query records in the browser with JavaScript or
+            TypeScript. Add sync when you need the same data on another device.
           </p>
           <div class="actions">
             <a class="action main" :href="prefix + 'db'">Get started <span>→</span></a
@@ -54,7 +54,7 @@ async function copy() {
           <a class="download" :href="withBase('/platform/quarkstore-db-1.0.0.tgz')" download
             >Download .tgz ↘</a
           >
-          <a class="download agent" :href="prefix + 'agents'">Agent guide ↗</a>
+          <a class="download agent" :href="prefix + 'packages'">Choose a package →</a>
         </div>
         <div class="universe">
           <Orbit /><span class="axis a">+</span><span class="axis b">+</span
@@ -65,14 +65,12 @@ async function copy() {
     <div class="wrap">
       <section class="metrics">
         <div>
-          <strong>{{ (sizes.DB.esbuild.gzip / 1000).toFixed(2) }} <small>KB</small></strong
+          <strong>{{ (sizes.DB.esbuild.gzip / 1000).toFixed(3) }} <small>KB</small></strong
           ><span>Database · min + gzip</span>
         </div>
         <div><strong>0</strong><span>Runtime dependencies</span></div>
         <div>
-          <strong
-            >{{ (Math.round(sizes['DB + live'].esbuild.gzip / 10) / 100).toFixed(2) }}
-            <small>KB</small></strong
+          <strong>{{ (sizes['DB + live'].esbuild.gzip / 1000).toFixed(3) }} <small>KB</small></strong
           ><span>DB + live queries · gzip</span>
         </div>
         <div><strong>MIT</strong><span>Database license</span></div>
@@ -81,22 +79,28 @@ async function copy() {
       <section id="playground" class="feature">
         <div class="eyebrow">02 / KEY-VALUE PLAYGROUND</div>
         <h2>Explore key-value storage</h2>
-        <p>Real transactions in a temporary database. Your records stay on this device.</p>
+        <p>
+          Use <a :href="prefix + 'guide'">quarkstore-idb</a> when you know the key, like a setting named
+          <code>theme</code>. Select <strong>set</strong> to save the value, then
+          <strong>get</strong> to read it. The temporary data stays in this browser.
+        </p>
         <Lab />
       </section>
       <section class="feature more">
         <div class="eyebrow">03 / EXPLORE</div>
         <h2>Choose your starting point</h2>
         <p>
-          Explore the <a :href="prefix + 'packages'">package guide</a> for existing apps.
-          <a :href="prefix + 'databases#physical-device-checks'">View iPhone and Android results →</a>
+          See <a :href="prefix + 'db-benchmarks#device-checks'">DB results on phones</a> or
+          <a :href="prefix + 'databases#physical-device-checks'"
+            >View iPhone and Android results for earlier adapters →</a
+          >
         </p>
         <div class="paths">
           <a
             v-for="row in [
-              ['migration', 'localForage', 'Check your migration'],
-              ['db', 'React · Vue · Svelte', 'Run a sample app'],
-              ['db-benchmarks', 'p50 / p95', 'Explore the evidence'],
+              ['db#run-an-application', 'React · Vue · Svelte', 'Run a sample app'],
+              ['migration', 'Existing data', 'Plan a migration'],
+              ['db-benchmarks', 'Speed and size', 'Compare DB with Dexie'],
             ]"
             :key="row[0]"
             :href="prefix + row[0]"
@@ -116,7 +120,8 @@ async function copy() {
         <details>
           <summary>Can I use it without a server?</summary>
           <p>
-            Yes. Local reads and writes work offline. Add
+            Yes. Your data lives in this browser. To reopen the app offline, cache its pages and scripts
+            too. Add
             <a :href="prefix + 'platform/sync'">the sync client and server</a> only when you need to
             replicate changes across devices.
           </p>

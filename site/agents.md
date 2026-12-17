@@ -2,6 +2,12 @@
 
 Start with the package that matches the application's storage model. Give your assistant the [documentation index](./llms.txt), the [complete Markdown reference](./llms-full.txt) or the [machine-readable catalog](./platform/packages.json). The catalog lists every package, export path, version, peer dependency, archive and digest.
 
+## Choose the API first
+
+Use `@quarkstore/db` for indexed queries and `@quarkstore/core` for string keys. The `quarkstore-idb/sync` entry signals local changes across tabs. The separate `@quarkstore/sync` package replicates DB records over HTTP. The similarly named `@quarkstore/idb` is the idb adapter.
+
+For existing applications, [choose between keeping the original API and copying data to a new schema](./migration). Inspect existing code and stored data before changing imports.
+
 ## A prompt for a new app
 
 ```text

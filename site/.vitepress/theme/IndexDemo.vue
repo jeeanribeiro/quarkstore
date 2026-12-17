@@ -40,11 +40,12 @@ async function run() {
 </script>
 <template>
   <section id="query" class="feature">
-    <div class="eyebrow">01 / LIVE QUERY</div>
+    <div class="eyebrow">01 / INDEXED QUERY</div>
     <h2>See an index at work</h2>
     <p>
-      Filter three tasks in a temporary IndexedDB database. The browser runs the query and shows its
-      plan.
+      Choose <strong>open</strong> or <strong>done</strong>, then select <strong>Run query</strong>.
+      QuarkStore DB uses the status index to find matching tasks. Each run starts with the same three
+      sample records.
     </p>
     <div class="editor">
       <div class="controls">
@@ -84,11 +85,14 @@ query.<em>explain</em>()</code></pre>
             </div>
             <details>
               <summary>Query plan</summary>
+              <p>
+                The index lists tasks by status, so the browser can go directly to the matching rows.
+              </p>
               <pre>{{ JSON.stringify(plan, null, 2) }}</pre>
             </details>
           </template>
           <template v-else>
-            <strong>tasks · source data</strong>
+            <strong>All 3 tasks before filtering</strong>
             <div class="row" v-for="t in tasks" :key="t.id">
               <small>#{{ t.id }}</small
               >{{ t.title }}<b>{{ t.status }}</b>

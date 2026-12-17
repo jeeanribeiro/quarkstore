@@ -5,16 +5,16 @@ import DatabaseResults from './.vitepress/theme/DatabaseResults.vue'
 
 # idb and Dexie compatibility
 
-Use the [installation guide](./packages#install) to keep the idb or Dexie API. Both packages ship without runtime dependencies. The size and application results below refer to the tested builds of each adapter.
+Use these adapters when you want to keep your existing code and storage layout. For a new schema with QuarkStore’s query API, [start with DB](./db).
 
-| Package | API target | Original gzip | Preview gzip |
-| --- | --- | ---: | ---: |
-| `@quarkstore/idb` | idb 8.0.4 | 1,413 B | 1,347 B |
-| `@quarkstore/dexie` | Dexie 4.4.7 | 32,818 B | 31,571 B |
+| Existing code | Install | Check before switching |
+| --- | --- | --- |
+| [idb 8.0.4](#idb) | `npm install @quarkstore/idb` | Upgrade callbacks, cursor behavior and transaction completion |
+| [Dexie 4.4.7](#dexie) | `npm install @quarkstore/dexie` | Schema versions, live queries and add-ons |
 
-Independent esbuild measurements of the named export surface target ES2020 with minification and gzip level 9. An application's actual imports and current dependency version can change the outcome.
+Both packages are standalone. The Dexie adapter is a fork. Test your own upgrades on a backup before changing imports. [Review the migration checklist](#before-migrating).
 
-iPhone Safari and Android Chrome each passed [32/32 physical device checks](#physical-device-checks). Download the reports to inspect the tested modules and outcomes.
+**Version 1.0.0** passed all 93 upstream idb tests and 317 Dexie tests in each of Chromium, Firefox and WebKit. [See the verification run](https://github.com/jeeanribeiro/quarkstore/actions/runs/49973213456). The [phone reports](#physical-device-checks) below cover earlier builds of the adapters. [DB 1.0 phone checks](./db-benchmarks#device-checks) are a separate test.
 
 ## Exporting and importing databases
 
@@ -89,6 +89,17 @@ This is an Apache-2.0 fork of Dexie 4.4.7 built for modern engines. Eligible pri
 A single update of an inline string or number primary key can check existence and fetch the row in one read. The same mutation code handles hooks, unique indexes, rollback and updates to a primary key. Caller-managed write transactions retain the original sequence.
 
 ## Application measurements
+
+::: info Historical adapter results
+These measurements refer to the versions shown. For the stable database and a comparison with the original Dexie library, see [DB performance](./db-benchmarks).
+:::
+
+| Package | API target | Original gzip | Preview gzip |
+| --- | --- | ---: | ---: |
+| `@quarkstore/idb` | idb 8.0.4 | 1,413 B | 1,347 B |
+| `@quarkstore/dexie` | Dexie 4.4.7 | 32,818 B | 31,571 B |
+
+These sizes use the named export surface, esbuild targeting ES2020, minification and gzip level 9. Your imports and bundler affect the result.
 
 The charts below preserve the alpha.3 runs for both packages. The later Dexie connection fix has a separate verification run.
 

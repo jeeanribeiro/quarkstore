@@ -8,11 +8,15 @@ QuarkStore is a family of JavaScript and TypeScript packages for storing data in
 
 Use `npm install @quarkstore/db` for a new project with indexed records. For a small string-keyed store, use `@quarkstore/core`. Choose `quarkstore-idb` when you need its cache or notification modules. The separate `@quarkstore/idb` package implements the idb API. [Compare package interfaces](./packages).
 
+## How do I keep two tabs or devices up to date?
+
+For a DB query, [subscribe with `@quarkstore/reactive`](./platform/reactive) to receive new results after writes commit. For a string-key store, [`quarkstore-idb/sync`](./api#sync) tells other tabs on the same origin to reread changed keys.
+
+For cross-device replication, [@quarkstore/sync](./platform/sync) provides an optional client and a single-instance Node.js and SQLite server. Configure authentication and workspace permissions before using real data. The public conflict demo simulates both devices locally.
+
 ## Does it work offline without a server?
 
 Yes. Local reads and writes need only IndexedDB. The browser controls storage quota and eviction. Reloading an entire app offline also requires the application to make its own assets available offline. Keep an independent backup of important records.
-
-For cross-device replication, [@quarkstore/sync](./platform/sync) provides an optional client and a single-instance Node.js and SQLite server. Configure authentication and workspace permissions before using real data. The public conflict demo simulates both devices locally.
 
 ## Can QuarkStore replace Dexie, idb, localForage or idb-keyval?
 
@@ -32,4 +36,4 @@ The 1.0 benchmark entry measured 6,667 bytes after esbuild minification and gzip
 
 ## Is it faster than Dexie?
 
-It depends on the workload. Across 110 desktop comparisons using 1,000 records, geometric mean latency was 24.7% lower. Excluding consecutive reads and timer-floor cases reduced the advantage to 12.1%. In 19 cases latency was more than 5% higher. The [benchmark lab](./db-benchmarks) links to raw timings by browser, execution context and operation.
+It depends on the workload. Across 110 desktop comparisons using 1,000 records, geometric mean latency was 24.7% lower. Excluding consecutive reads and timings near the clock’s resolution reduced the advantage to 12.1%. In 19 cases latency was more than 5% higher. The [benchmark lab](./db-benchmarks) links to raw timings by browser, execution context and operation.

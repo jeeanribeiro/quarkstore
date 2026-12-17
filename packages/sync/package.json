@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/sync",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Offline replication for QuarkStore DB with conflict resolution and a Node.js SQLite server.",
   "license": "MIT",
   "type": "module",
@@ -27,7 +27,7 @@
     "quarkstore-sync": "./dist/cli.js"
   },
   "dependencies": {
-    "@quarkstore/db": "1.0.0",
+    "@quarkstore/db": "1.1.0",
     "@noble/hashes": "1.8.0"
   },
   "peerDependencies": {},

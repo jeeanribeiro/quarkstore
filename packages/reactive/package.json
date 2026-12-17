@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/reactive",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Live queries for QuarkStore DB with commit-aware invalidation across tabs and workers.",
   "license": "MIT",
   "type": "module",
@@ -20,7 +20,7 @@
     "README.md"
   ],
   "dependencies": {
-    "@quarkstore/db": "1.0.0"
+    "@quarkstore/db": "1.1.0"
   },
   "peerDependencies": {},
   "repository": {

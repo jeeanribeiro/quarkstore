@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/db",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A typed IndexedDB database with indexed queries, cursor pagination, migrations and atomic transactions.",
   "license": "MIT",
   "type": "module",

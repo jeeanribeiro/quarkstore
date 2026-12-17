@@ -45,8 +45,13 @@ for (const format of ['esm', 'cjs']) {
     writeFileSync(file.path, format === 'esm' ? file.text : file.text.replaceAll('.js")', '.cjs")'))
 }
 execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', base], { stdio: 'inherit' })
-for (const file of ['LICENSE', 'CHANGELOG.md'])
-  if (existsSync(file)) copyFileSync(file, base + '/' + file)
+copyFileSync('LICENSE', base + '/LICENSE')
+// Keep the standalone archive reproducible when only the platform packages change.
+const { version } = JSON.parse(readFileSync(base + '/package.json', 'utf8'))
+const history = readFileSync('CHANGELOG.md', 'utf8')
+const heading = history.indexOf('## ' + version + ' · ')
+if (heading < 0) throw Error('Missing changelog entry for quarkstore-idb ' + version)
+writeFileSync(base + '/CHANGELOG.md', '# Changelog\n\n' + history.slice(heading))
 const sizes = {}
 for (const name of [
   'index',

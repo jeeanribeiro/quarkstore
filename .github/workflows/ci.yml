@@ -3,12 +3,18 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: macOS runner for this verification
+        type: choice
+        options: [macos-latest, macos-26-intel]
+        default: macos-latest
 
 permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.ref }}
+  group: verify-${{ github.ref }}-${{ inputs.macos_runner || 'macos-latest' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
@@ -16,7 +22,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - ${{ inputs.macos_runner || 'macos-latest' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:

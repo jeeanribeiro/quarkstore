@@ -11,7 +11,7 @@ For existing applications, [choose between keeping the original API and copying 
 ## A prompt for a new app
 
 ```text
-Use @quarkstore/db 1.0.0 for local storage. Define a typed table with
+Use @quarkstore/db 1.1.0 for local storage. Define a typed table with
 a primary key and an index for each filter. Check the query plan with
 explain(). Keep the database handle stable and perform I/O on the client.
 Show the schema, one write, a bounded read and tests for missing keys

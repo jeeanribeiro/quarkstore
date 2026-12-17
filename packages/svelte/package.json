@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/svelte",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Svelte 5 stores for QuarkStore DB queries, mutations and sync status.",
   "license": "MIT",
   "type": "module",
@@ -20,8 +20,8 @@
     "README.md"
   ],
   "dependencies": {
-    "@quarkstore/reactive": "1.0.0",
-    "@quarkstore/db": "1.0.0"
+    "@quarkstore/reactive": "1.1.0",
+    "@quarkstore/db": "1.1.0"
   },
   "peerDependencies": {
     "svelte": "^5"

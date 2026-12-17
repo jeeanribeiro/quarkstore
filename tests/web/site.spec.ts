@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 
 test('the performance lab shows all three engines and switches between JSON and binary', async ({
   page,
@@ -427,8 +427,15 @@ test('query demo reads the selected index and exposes agent resources', async ({
   const catalog = await (await request.get('./platform/packages.json')).json()
   expect(catalog).toHaveLength(14)
   expect(new Set(catalog.map((p: { archive: string }) => p.archive)).size).toBe(14)
+  const versions = new Map(
+    readdirSync('packages').map((id) => {
+      const pkg = JSON.parse(readFileSync('packages/' + id + '/package.json', 'utf8'))
+      return [pkg.name, pkg.version] as const
+    }),
+  )
+  expect(catalog.map((p: { name: string }) => p.name).sort()).toEqual([...versions.keys()].sort())
   for (const p of catalog) {
-    expect(p.version).toBe('1.0.0')
+    expect(p.version).toBe(versions.get(p.name))
     const archive = await request.get('./platform/' + p.archive.split('/').pop())
     expect(
       createHash('sha256')

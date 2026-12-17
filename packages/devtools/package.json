@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/devtools",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "An embedded IndexedDB inspector for QuarkStore DB queries, transactions and sync.",
   "license": "MIT",
   "type": "module",
@@ -20,7 +20,7 @@
     "README.md"
   ],
   "dependencies": {
-    "@quarkstore/db": "1.0.0"
+    "@quarkstore/db": "1.1.0"
   },
   "peerDependencies": {},
   "repository": {

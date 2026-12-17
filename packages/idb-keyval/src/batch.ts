@@ -86,18 +86,27 @@ export async function getManyDense<T = any>(
   use: UseStore = standard,
 ): Promise<(T | undefined)[]> {
   const ids = keys.slice()
-  const index = ids.length >= 16 && owned.has(use) && positions(ids)
-  if (!index) return getMany<T>(ids, use)
-  const sorted = Array.from(index.keys()).sort()
+  if (ids.length < 16 || !owned.has(use)) return getMany<T>(ids, use)
+  const index = positions(ids)
+  // Numeric keys are already in IDB order. Still probe for missing or intervening fractional keys.
+  const first = ids[0]
+  if (!index) {
+    if (typeof first !== 'number') return getMany<T>(ids, use)
+    for (let i = 0; i < ids.length; i++) {
+      if (!Number.isSafeInteger(ids[i]) || ids[i] !== first + i) return getMany<T>(ids, use)
+    }
+  }
+  const sorted = index ? Array.from(index.keys()).sort() : ids
   const range = IDBKeyRange.bound(sorted[0], sorted[sorted.length - 1])
   return use('readonly', async (store) => {
     const found = await promisifyRequest(store.getAllKeys(range, ids.length + 1))
     if (found.length !== ids.length || found.some((k, i) => k !== sorted[i]))
       return Promise.all(ids.map((k) => promisifyRequest<T>(store.get(k))))
     const values = await promisifyRequest<T[]>(store.getAll(range, ids.length))
+    if (!index) return values
     const result = new Array<T>(ids.length)
     sorted.forEach((key, i) => {
-      result[index.get(key)!] = values[i]
+      result[index.get(key as string)!] = values[i]
     })
     return result
   })

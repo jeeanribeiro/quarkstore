@@ -35,18 +35,26 @@ for (const result of Object.values(initial.results)) assert(completeCurrent(resu
 const alpha6 = JSON.parse(readFileSync('bench/evidence/2026-12-15/alpha6-desktop.json'))
 // The 1.0.0 ESM/CJS singleton key includes the release version. Bind each
 // phone report to its actual build, and require a fresh desktop run for 1.0.
-const current = JSON.parse(readFileSync('bench/evidence/2026-12-17/stable-desktop.json'))
-assert.notEqual(alpha6.inputs.dexie, current.inputs.dexie)
-assert.deepEqual({ ...current.inputs, dexie: alpha6.inputs.dexie }, alpha6.inputs)
+const stable = JSON.parse(readFileSync('bench/evidence/2026-12-17/stable-desktop.json'))
+assert.notEqual(alpha6.inputs.dexie, stable.inputs.dexie)
+assert.deepEqual({ ...stable.inputs, dexie: alpha6.inputs.dexie }, alpha6.inputs)
 const historicalDexie = readFileSync('packages/dexie/dist/index.js', 'utf8').replace(
   '@quarkstore/dexie/1.0.0',
   '@quarkstore/dexie/1.0.0-alpha.6',
 )
 assert.equal(createHash('sha256').update(historicalDexie).digest('hex'), alpha6.inputs.dexie)
+// The optional reader shares a source file with the writer. Esbuild also
+// renamed local bindings in the otherwise unchanged, tree-shaken worker.
+const current = JSON.parse(readFileSync('bench/evidence/2026-12-17/integer-ranges-desktop.json'))
+const changes = Object.keys(current.inputs).filter((key) => current.inputs[key] !== stable.inputs[key])
+assert.deepEqual(changes.sort(), ['keyval-batch', 'keyval-batch-worker'])
+assert.deepEqual(Object.keys(current.inputs).sort(), Object.keys(stable.inputs).sort())
 assert.deepEqual(compiled, current.inputs, 'Desktop checks must be repeated after rebuilding')
 for (const name of ['chromium', 'firefox', 'webkit']) {
   assert(completeCurrent(alpha6.results[name]))
   assert.equal(alpha6.results[name].observed.compact, 'pass')
+  assert(completeCurrent(stable.results[name]))
+  assert.equal(stable.results[name].observed.compact, 'pass')
   assert(completeCurrent(current.results[name]))
   assert.equal(current.results[name].observed.compact, 'pass')
 }
@@ -77,7 +85,7 @@ for (const suffix of ['linux', 'windows', 'alpha6-linux', 'indexed-linux', 'inde
   const expected = ['chromium', 'firefox', 'webkit']
   if (suffix.startsWith('indexed-')) {
     const report = measured('excalidraw-batch-' + suffix)
-    assert.equal(report.worker.sha256, compiled['keyval-batch-worker'])
+    assert.equal(report.worker.sha256, stable.inputs['keyval-batch-worker'])
     assert.deepEqual(report.sources, measured('excalidraw-batch-indexed-linux').sources)
     for (const [engine, values] of Object.entries(engines))
       assert.equal(values.threaded, suffix === 'indexed-windows' && engine === 'webkit')

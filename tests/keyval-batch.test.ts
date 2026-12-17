@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { IDBFactory } from 'fake-indexeddb'
-import { createStore, get, set, setMany, type UseStore } from '../packages/idb-keyval/src/index.js'
+import { createStore, del, get, set, setMany, type UseStore } from '../packages/idb-keyval/src/index.js'
 import { getManyDense, setManySettled } from '../packages/idb-keyval/src/batch.js'
 import { createCache } from '../packages/quarkstore/src/cache.js'
 import { drop } from '../packages/quarkstore/src/engine.js'
@@ -127,6 +127,81 @@ test('dense reads restore order and avoid copying unrelated values', async () =>
     expect(read).not.toHaveBeenCalled()
   } finally {
     read.mockRestore()
+  }
+})
+
+test('dense integer reads check exact keys before copying values in one transaction', async () => {
+  const use = store()
+  const keys = Array.from({ length: 32 }, (_, i) => i - 16)
+  const rows = keys.map((id) => ({ id }))
+  await setMany(
+    keys.map((key, i) => [key, rows[i]] as const),
+    use,
+  )
+  const read = vi.spyOn(IDBObjectStore.prototype, 'getAll')
+  const probe = vi.spyOn(IDBObjectStore.prototype, 'getAllKeys')
+  const tx = vi.spyOn(IDBDatabase.prototype, 'transaction')
+  try {
+    const request = [...keys]
+    const result = getManyDense(request, use)
+    request.reverse()
+    expect(await result).toEqual(rows)
+    expect(probe).toHaveBeenCalledWith(expect.any(IDBKeyRange), keys.length + 1)
+    expect(read).toHaveBeenCalledWith(expect.any(IDBKeyRange), keys.length)
+    expect(tx).toHaveBeenCalledOnce()
+    read.mockClear()
+    await set(0.5, new Uint8Array(1 << 20), use)
+    tx.mockClear()
+    expect(await getManyDense(keys, use)).toEqual(rows)
+    expect(tx).toHaveBeenCalledOnce()
+    await del(0, use)
+    // Same range cardinality, but a fractional record has taken the missing key's place.
+    expect(await getManyDense(keys, use)).toEqual(rows.map((row) => (row.id === 0 ? undefined : row)))
+    expect(probe).toHaveBeenCalledTimes(3)
+    expect(read).not.toHaveBeenCalled()
+  } finally {
+    tx.mockRestore()
+    read.mockRestore()
+    probe.mockRestore()
+  }
+})
+
+test('nonconsecutive keys, holes, providers and unsafe integers keep point-read semantics', async () => {
+  const use = store()
+  const ids = Array.from({ length: 16 }, (_, i) => i)
+  await setMany(
+    ids.map((id) => [id, { id }] as const),
+    use,
+  )
+  const probe = vi.spyOn(IDBObjectStore.prototype, 'getAllKeys')
+  try {
+    const wrapped: UseStore = (mode, run) => use(mode, run)
+    expect(await getManyDense(ids, wrapped)).toEqual(ids.map((id) => ({ id })))
+    expect(await getManyDense(ids.slice(1), use)).toHaveLength(15)
+    expect(await getManyDense([...ids].reverse(), use)).toEqual(
+      [...ids].reverse().map((id) => ({ id })),
+    )
+    const repeated = await getManyDense([...ids, 0], use)
+    expect(repeated[0]).toEqual(repeated[16])
+    expect(repeated[0]).not.toBe(repeated[16])
+    const holes = ids.slice()
+    delete holes[8]
+    expect(await getManyDense(holes, use)).toStrictEqual(
+      ids.map((id) => (id === 8 ? undefined : { id })),
+    )
+    await expect(getManyDense([...ids, NaN], use)).rejects.toMatchObject({ name: 'DataError' })
+    const high = ids.map((id) => Number.MAX_SAFE_INTEGER - 14 + id)
+    expect(await getManyDense(high, use)).toEqual(ids.map(() => undefined))
+    expect(probe).not.toHaveBeenCalled()
+    expect(
+      await getManyDense(
+        high.map((key) => key - 1),
+        use,
+      ),
+    ).toEqual(ids.map(() => undefined))
+    expect(probe).toHaveBeenCalledOnce()
+  } finally {
+    probe.mockRestore()
   }
 })
 

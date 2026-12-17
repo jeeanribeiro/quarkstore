@@ -56,7 +56,7 @@ const saved = await getManyDense(['b', 'a'], files)
 
 Distinct string IDs can commit together on a store created by this package. A synchronous DataCloneError followed by a confirmed abort triggers independent writes. Recovery can interleave with other writers and read getters again. Pass stable values. A transaction-level failure rejects the call without replay. Other key types, duplicate IDs and external providers use independent writes from the start. Ordinary set and setMany retain their existing semantics.
 
-For at least 16 distinct string IDs, getManyDense probes keys in one transaction. It fetches a whole range only on an exact match. For sparse data or small reads, prefer getMany to avoid the probe.
+For at least 16 distinct string IDs or ascending consecutive safe integers, `getManyDense` checks the keys in one transaction. It fetches a whole range only on an exact match. Missing or intervening keys, including fractions, trigger individual reads in the same transaction. Use `getMany` for sparse data. Integer range detection is available in the development branch. Version 1.0.0 probes strings only.
 
 ### A dedicated writer for Windows WebKit
 

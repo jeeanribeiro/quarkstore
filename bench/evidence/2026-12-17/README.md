@@ -6,7 +6,7 @@
 
 ## Can DB optimizations help idb-keyval?
 
-The [experiment](../../db/keyval-transfer.mjs) bundles an unmodified control and a candidate from the same source tree. The files below contain timings in milliseconds, browser versions and bundle hashes. Every case used six warm-up pairs and 40 alternating measured pairs. Samples come from a development laptop with other work in progress. Treat these as directional results. The artifacts on npm contain the control.
+The [experiment](../../db/keyval-transfer.mjs) bundles the v1.0.0 reader and the candidate against the same unmodified dependencies. Fetch the v1.0.0 tag before running it. The files below contain timings in milliseconds, browser versions and bundle hashes. Every case used six warm-up pairs and 40 alternating measured pairs. Samples come from a development laptop with other work in progress. Treat these as directional results. The artifacts on npm contain the control.
 
 ### Completing a group on its last request
 
@@ -26,6 +26,10 @@ A [separate numeric implementation](keyval-dense.json) cost 131 additional gzip 
 
 These measurements cover one synthetic pattern with 4,096 small records. Windows WebKit delivered many request events roughly a frame apart. Do not extrapolate that gain to Safari, a sparse workload, an entire app or an arbitrary IndexedDB wrapper. Only the optional read module merits further testing. The core and localForage engines already probe ranges and fall back on gaps. Do not transfer the revision protocol or early transaction completion into adapters whose callers own the transaction.
 
+## First implementation on the performance branch
+
+The [implementation run](keyval-implemented.json) and the original shared-probe experiment have identical esbuild SHA-256 digests. The repeat measured 62.0%, 85.0% and 96.8% less mean latency for 64 consecutive integers in Chromium, Firefox and WebKit respectively, with 40/40 wins in each engine. The [desktop checks](integer-ranges-desktop.json) ran against the built package, including the worker. Only the batch entry and worker fingerprints changed. Esbuild renamed local variables in the writer bundle. Its normalized source and 2,035 byte minified size were unchanged.
+
 ## Reproduce
 
 After installing the workspace and browsers, run each command separately. The first run may take over ten minutes on Windows WebKit.
@@ -33,7 +37,9 @@ After installing the workspace and browsers, run each command separately. The fi
 ```sh
 node bench/db/keyval-transfer.mjs
 node bench/db/keyval-transfer.mjs --dense
+node bench/db/keyval-transfer.mjs --reuse --verify
 node bench/db/keyval-transfer.mjs --reuse
+node bench/db/keyval-transfer.mjs --edges
 npm run test:phones
 node bench/advanced/verify.mjs
 ```

@@ -1,5 +1,6 @@
 // Compare DB's ordered-request technique with the shipped idb-keyval getMany.
 // This experiment never rewrites a package or its generated files.
+import { execFileSync } from 'node:child_process'
 import { build } from 'esbuild'
 import { chromium, webkit, firefox } from 'playwright'
 import { gzipSync } from 'node:zlib'
@@ -8,35 +9,16 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 
-const reuse = process.argv.includes('--reuse')
+const edges = process.argv.includes('--edges')
+const reuse = edges || process.argv.includes('--reuse')
 const dense = reuse || process.argv.includes('--dense')
 const path = './packages/idb-keyval/src/' + (dense ? 'batch' : 'index') + '.ts'
-const original = readFileSync(path, 'utf8')
+const original = execFileSync('git', ['show', 'v1.0.0:' + path.slice(2)], { encoding: 'utf8' })
 const start = original.indexOf("  return use('readonly', (store) => Promise.all(keys.map")
 assert(dense || start > 0)
 // Reuse the existing string-key probe for increasing safe integers. Keep writes unchanged.
 const alternative = reuse
-  ? original
-      .replace(
-        `  const index = ids.length >= 16 && owned.has(use) && positions(ids)
-  if (!index) return getMany<T>(ids, use)
-  const sorted = Array.from(index.keys()).sort()`,
-        `  if (ids.length < 16 || !owned.has(use)) return getMany<T>(ids,use)
-  const index = positions(ids)
-  const first = ids[0]
-  if (!index) {
-    if (typeof first !== 'number') return getMany<T>(ids,use)
-    for(let i=0;i<ids.length;i++) {
-      if(!Number.isSafeInteger(ids[i]) || ids[i] !== first+i) return getMany<T>(ids,use)
-    }
-  }
-  const sorted = index ? Array.from(index.keys()).sort() : ids`,
-      )
-      .replace(
-        '    const result = new Array<T>(ids.length)',
-        '    if(!index)return values\n    const result = new Array<T>(ids.length)',
-      )
-      .replace('result[index.get(key)!]', 'result[index.get(key as string)!]')
+  ? readFileSync(path, 'utf8')
   : dense
     ? original.replace(
         '  const index = ids.length',
@@ -121,6 +103,13 @@ const report = {
   runs: {},
 }
 console.log(sizes)
+if (reuse && process.argv.includes('--verify')) {
+  const measured = JSON.parse(readFileSync('bench/evidence/2026-12-17/keyval-reuse.json', 'utf8'))
+  assert.deepEqual(report.hashes, measured.hashes)
+  assert.deepEqual(report.sizes, measured.sizes)
+  console.log('Both browser bundles match the original measured bytes')
+  process.exit(0)
+}
 for (const engine of [chromium, firefox, webkit]) {
   const browser = await engine.launch()
   try {
@@ -133,7 +122,7 @@ for (const engine of [chromium, firefox, webkit]) {
     )
     await page.goto('http://localhost/')
     const results = await page.evaluate(
-      async ({ code, pairs, dense }) => {
+      async ({ code, pairs, dense, edges }) => {
         const libs = await Promise.all(
           code.map((s) => import(URL.createObjectURL(new Blob([s], { type: 'text/javascript' })))),
         )
@@ -189,9 +178,31 @@ for (const engine of [chromium, firefox, webkit]) {
               throw Error('unrelated fractional key')
           }
         }
+        if (edges) {
+          // The minimum range length, one missing record, a surplus key and a sparse control.
+          await libs[0].set(75.5, { i: 75.5 })
+          Object.assign(groups, {
+            minRange: Array.from({ length: 16 }, (_, i) => 16 + i),
+            missing: Array.from({ length: 16 }, (_, i) => 4081 + i),
+            fraction: Array.from({ length: 16 }, (_, i) => 64 + i),
+            spaced: Array.from({ length: 16 }, (_, i) => i * 101),
+          })
+        }
         const result = {}
         for (const [name, keys] of Object.entries(groups)) {
-          if (dense && name !== 'dense') continue
+          if (
+            edges
+              ? !['minRange', 'missing', 'fraction', 'spaced'].includes(name)
+              : dense && name !== 'dense'
+          )
+            continue
+          if (edges) {
+            for (const lib of libs) {
+              const rows = await lib.getMany(keys)
+              if (rows.length !== keys.length || keys.some((key, i) => rows[i]?.i !== all[key]?.[0]))
+                throw Error(name)
+            }
+          }
           const times = []
           const repeat = name === 'small' ? 8 : 1
           for (let i = -6; i < pairs; i++) {
@@ -207,7 +218,7 @@ for (const engine of [chromium, firefox, webkit]) {
         }
         return result
       },
-      { code, pairs, dense },
+      { code, pairs, dense, edges },
     )
     report.runs[engine.name()] = { version: browser.version(), results }
     for (const [group, samples] of Object.entries(results)) {
@@ -227,10 +238,12 @@ for (const engine of [chromium, firefox, webkit]) {
 }
 mkdirSync('artifacts', { recursive: true })
 writeFileSync(
-  reuse
-    ? 'artifacts/keyval-reuse.json'
-    : dense
-      ? 'artifacts/keyval-dense.json'
-      : 'artifacts/keyval-transfer.json',
+  edges
+    ? 'artifacts/keyval-edges.json'
+    : reuse
+      ? 'artifacts/keyval-reuse.json'
+      : dense
+        ? 'artifacts/keyval-dense.json'
+        : 'artifacts/keyval-transfer.json',
   JSON.stringify(report, null, 2) + '\n',
 )

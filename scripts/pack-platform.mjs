@@ -6,8 +6,11 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 mkdirSync('artifacts', { recursive: true })
+const entries = []
 const archives = platform.map((name) => {
   const { dir, pkg, archive } = metadata(name)
+  for (const [path, target] of Object.entries(pkg.exports))
+    if (target.import) entries.push(pkg.name + path.slice(1))
   const [info] = JSON.parse(
     npm(['pack', './' + dir, '--json', '--ignore-scripts', '--pack-destination', 'artifacts']),
   )
@@ -47,6 +50,8 @@ try {
     cwd,
   )
   const smoke = `import 'fake-indexeddb/auto'
+  import assert from 'node:assert/strict'
+  import { createRequire } from 'node:module'
   import { database, table } from '@quarkstore/db'
   import { live } from '@quarkstore/reactive'
   import '@quarkstore/db/migrate'
@@ -56,6 +61,9 @@ try {
   import '@quarkstore/devtools'
   import '@quarkstore/sync'
   import '@quarkstore/sync/server'
+  const require = createRequire(import.meta.url)
+  for (const entry of ${JSON.stringify(entries)})
+    assert.equal(require(entry), await import(entry), entry)
   const db=database('packed',{version:1,tables:{items:table<{id:number}>().primaryKey('id')}})
   await db.items.put({id:1})
   if ((await db.items.get(1))?.id!==1) throw Error('packed DB failed')

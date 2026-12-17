@@ -38,9 +38,13 @@ try {
     join(consumer, 'test.mjs'),
     `
     import {createCodec} from '@quarkstore/wasm'
+    import {createRequire} from 'node:module'
     import {readFileSync} from 'node:fs'
     import {fileURLToPath} from 'node:url'
     import assert from 'node:assert/strict'
+    const require = createRequire(import.meta.url)
+    for (const entry of ['@quarkstore/wasm', '@quarkstore/wasm/frames'])
+      assert.equal(require(entry), await import(entry), entry)
     const bytes=readFileSync(fileURLToPath(import.meta.resolve('@quarkstore/wasm/codec.wasm')))
     const api=await createCodec(bytes)
     const other=await createCodec(await WebAssembly.compile(bytes))

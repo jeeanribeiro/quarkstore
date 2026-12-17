@@ -15,14 +15,16 @@
   "exports": {
     ".": {
       "types": "./index.d.ts",
-      "import": "./index.js"
+      "import": "./index.js",
+      "default": "./index.js"
     },
     "./codec.wasm": "./dist/codec.wasm",
     "./worker.js": "./worker.js",
     "./package.json": "./package.json",
     "./frames": {
       "types": "./frames.d.ts",
-      "import": "./frames.js"
+      "import": "./frames.js",
+      "default": "./frames.js"
     }
   },
   "files": [

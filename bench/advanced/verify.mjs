@@ -32,9 +32,21 @@ const alpha5 = JSON.parse(readFileSync('bench/evidence/2026-12-15/desktop.json')
 for (const result of Object.values(alpha5.results)) assert(completeAll(result))
 const initial = JSON.parse(readFileSync('bench/evidence/2026-12-15/alpha6-initial-desktop.json'))
 for (const result of Object.values(initial.results)) assert(completeCurrent(result))
-const current = JSON.parse(readFileSync('bench/evidence/2026-12-15/alpha6-desktop.json'))
+const alpha6 = JSON.parse(readFileSync('bench/evidence/2026-12-15/alpha6-desktop.json'))
+// The 1.0.0 ESM/CJS singleton key includes the release version. Bind each
+// phone report to its actual build, and require a fresh desktop run for 1.0.
+const current = JSON.parse(readFileSync('bench/evidence/2026-12-17/stable-desktop.json'))
+assert.notEqual(alpha6.inputs.dexie, current.inputs.dexie)
+assert.deepEqual({ ...current.inputs, dexie: alpha6.inputs.dexie }, alpha6.inputs)
+const historicalDexie = readFileSync('packages/dexie/dist/index.js', 'utf8').replace(
+  '@quarkstore/dexie/1.0.0',
+  '@quarkstore/dexie/1.0.0-alpha.6',
+)
+assert.equal(createHash('sha256').update(historicalDexie).digest('hex'), alpha6.inputs.dexie)
 assert.deepEqual(compiled, current.inputs, 'Desktop checks must be repeated after rebuilding')
 for (const name of ['chromium', 'firefox', 'webkit']) {
+  assert(completeCurrent(alpha6.results[name]))
+  assert.equal(alpha6.results[name].observed.compact, 'pass')
   assert(completeCurrent(current.results[name]))
   assert.equal(current.results[name].observed.compact, 'pass')
 }
@@ -44,8 +56,8 @@ for (const [device, platform] of [
 ]) {
   const phone = JSON.parse(readFileSync('site/public/dec15/alpha6-' + device + '.json'))
   assert.equal(phone.buildId, '703205d03e4fa1df')
-  assert.deepEqual(phone.inputs, current.inputs)
-  assert.deepEqual(phone.checks, current.results.webkit.checks)
+  assert.deepEqual(phone.inputs, alpha6.inputs)
+  assert.deepEqual(phone.checks, alpha6.results.webkit.checks)
   assert(phone.client.includes(platform) && !phone.failed && completeCurrent(phone))
   assert.equal(phone.observed.nativeBlobs, 'true')
   const sample = JSON.parse(readFileSync('site/public/dec15/' + device + '.json'))

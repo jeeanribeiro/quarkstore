@@ -2,7 +2,7 @@ import { build } from 'esbuild'
 import { compile } from 'svelte/compiler'
 import { createServer } from 'node:http'
 import { mkdirSync, readFileSync, writeFileSync, copyFileSync, existsSync } from 'node:fs'
-import { extname } from 'node:path'
+import { basename, extname } from 'node:path'
 import { createSyncServer, demoCredentials } from '@quarkstore/sync/server'
 const dest = 'site/public/studio',
   source = 'examples/platform'
@@ -15,8 +15,11 @@ const apps = {
   conflict: 'Offline conflicts',
 }
 mkdirSync(dest + '/dist', { recursive: true })
-await build({
-  entryPoints: Object.keys(apps).map((k) => source + '/' + k + (k === 'react' ? '.jsx' : '.js')),
+const { metafile } = await build({
+  metafile: true,
+  entryPoints: [...Object.keys(apps), 'kanban'].map(
+    (k) => source + '/' + k + (k === 'react' ? '.jsx' : '.js'),
+  ),
   bundle: true,
   splitting: true,
   format: 'esm',
@@ -42,6 +45,20 @@ await build({
     },
   ],
 })
+// Point at the module shared with React, skipping the extra re-export request.
+// Preload its dependencies so the browser can fetch the storage graph in parallel.
+const outputs = metafile.outputs
+const entry = dest + '/kanban.js'
+const storage =
+  Object.keys(outputs).find((key) => outputs[key].inputs[source + '/kanban.js']?.bytesInOutput) ?? entry
+const earlyStorage =
+  outputs[entry].imports
+    .filter((item) => item.kind === 'import-statement' && item.path !== storage)
+    .map((item) => '<link rel=modulepreload href="' + basename(item.path) + '">')
+    .join('') +
+  '<script type=module data-storage src="' +
+  basename(storage) +
+  '"></script>'
 for (const name of ['worker.js', 'index.js', 'dist/codec.wasm'])
   if (existsSync('packages/wasm/' + name)) copyFileSync('packages/wasm/' + name, dest + '/' + name)
 copyFileSync(source + '/style.css', dest + '/style.css')
@@ -69,7 +86,9 @@ for (const [name, title] of Object.entries(apps)) {
       title +
       '</h1><div id=app></div><p role=alert id=error></p><footer>Developer preview / ' +
       name.toUpperCase() +
-      ' · IndexedDB</footer></main><script type=module src="' +
+      ' · IndexedDB</footer></main>' +
+      (name === 'react' ? earlyStorage : '') +
+      '<script type=module src="' +
       name +
       '.js"></script></html>',
   )

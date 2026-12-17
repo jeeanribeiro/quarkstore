@@ -1,8 +1,8 @@
 import React, { useState, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useQuery, useMutation } from '@quarkstore/react'
-import { workspace, task, seed, root } from './model.js'
-const db = workspace('kanban')
+import { task, root } from './model.js'
+import { db, ready } from './kanban.js'
 const states = ['Open', 'Doing', 'Done']
 function Column({ status, filter }) {
   const [size, more] = useState(3)
@@ -75,7 +75,7 @@ function Board() {
     </>
   )
 }
-await seed(db)
+await ready
 createRoot(root).render(
   <StrictMode>
     <Board />

@@ -110,3 +110,42 @@ test('attachment references are indivisible across nested fields', () => {
   expect(merge(base, local, local).fields).toEqual([])
   expect(merge(null, { x: 1 }, { y: 1 }).value).toEqual({ x: 1, y: 1 })
 })
+
+test('sync rejects invalid configuration, identity mismatches and corrupt multi-chunk responses', async () => {
+  const db = model()
+  const transport = vi.fn<typeof fetch>()
+  const options = {
+    endpoint: 'http://localhost',
+    workspace: 'demo',
+    userId: 'alice',
+    automatic: false,
+    tables: ['docs'] as const,
+    token: () => 'token',
+    fetch: transport,
+  }
+  expect(() => createSync(db, { ...options, batchSize: 0 })).toThrow('Invalid batch size')
+  const sync = createSync(db, options)
+  const ref = { size: 2, encoding: 'raw' as const, $attachment: 'b'.repeat(64) }
+  const reply = (body: unknown) => transport.mockResolvedValueOnce(Response.json(body))
+  try {
+    reply({ id: 'other' })
+    await expect(sync.flush()).rejects.toThrow('Authenticated user mismatch')
+    for (const size of [-1, 2 ** 27, 1.5]) {
+      reply({ size, data: '' })
+      await expect(sync.download(ref)).rejects.toThrow('Invalid attachment size')
+    }
+    reply({ size: 2, data: btoa('A') })
+    reply({ size: 1, data: '' })
+    await expect(sync.download(ref)).rejects.toThrow('Invalid attachment size')
+    reply({ size: 2, data: btoa('ABC') })
+    await expect(sync.download(ref)).rejects.toThrow('Invalid attachment size')
+    reply({ size: 2, data: '' })
+    await expect(sync.download(ref)).rejects.toThrow('Truncated attachment')
+    reply({ size: 2, data: btoa('AB') })
+    await expect(sync.download(ref)).rejects.toThrow('Corrupt attachment')
+    expect(transport).toHaveBeenCalledTimes(9)
+  } finally {
+    sync.dispose()
+    db.close()
+  }
+})

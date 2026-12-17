@@ -2,24 +2,76 @@ import { build } from 'esbuild'
 import { chromium, firefox, webkit } from 'playwright'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-const pairs = Number(process.env.PAIRS || 40)
-const sizes = (process.env.SIZES || '100,1000,10000,100000,1000000').split(',').map(Number)
+import { baseline, previousSource } from './baseline.mjs'
+const isolated = process.env.ISOLATED === '1'
+const reads = process.env.SHARED_READS === '1'
+const reactive = process.env.REACTIVE === '1'
+const updatesOnly = process.env.ATOMIC === 'updates'
+const atomic = updatesOnly || process.env.ATOMIC === '1'
+const costs = process.env.COMMIT_COSTS === '1'
+if (costs && (atomic || reactive)) throw Error('Choose just one workload')
+const paired = atomic || reactive || costs
+if (reads && paired) throw Error('Choose just one workload')
+const pairs = Number(process.env.PAIRS || (paired ? 100 : 40))
+const sizes = (process.env.SIZES || (costs ? '5' : paired ? '1000' : '100,1000,10000,100000,1000000'))
+  .split(',')
+  .map(Number)
 const bundle = (
   await build({
-    entryPoints: ['bench/db/workload.js'],
+    entryPoints: [
+      costs
+        ? 'bench/db/commits.js'
+        : reads
+          ? 'bench/db/reads.js'
+          : reactive
+            ? 'bench/db/reactive.js'
+            : atomic
+              ? 'bench/db/atomic.js'
+              : 'bench/db/workload.js',
+    ],
+    plugins: paired
+      ? [
+          {
+            name: 'before',
+            setup(build) {
+              build.onResolve({ filter: /^quarkstore-before(-live)?$/ }, ({ path }) => ({
+                path,
+                namespace: 'before',
+              }))
+              build.onLoad({ filter: /.*/, namespace: 'before' }, ({ path }) => ({
+                contents: previousSource(path.endsWith('-live')),
+                loader: 'ts',
+              }))
+            },
+          },
+        ]
+      : [],
     bundle: true,
     minify: true,
     format: 'iife',
     globalName: 'Workload',
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      'process.env.UPDATES_ONLY': JSON.stringify(updatesOnly),
+    },
     target: 'es2022',
     write: false,
     tsconfigRaw: {},
   })
 ).outputFiles[0].text
 const hash = createHash('sha256').update(bundle).digest('hex')
-const folder = process.env.OUTPUT || 'bench/db/results'
-const worker = process.env.WORKER === '1'
+const folder =
+  process.env.OUTPUT ||
+  (costs
+    ? 'artifacts/db-commit-costs'
+    : reads
+      ? 'artifacts/db-shared-reads'
+      : reactive
+        ? 'artifacts/db-reactive'
+        : atomic
+          ? 'artifacts/db-atomic'
+          : 'bench/db/results')
+const worker = process.env.WORKER === undefined ? atomic : process.env.WORKER === '1'
 mkdirSync(folder, { recursive: true })
 const names = { chromium, firefox, webkit, chrome: chromium, msedge: chromium }
 for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(names)) {
@@ -27,7 +79,20 @@ for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys
     channel: ['chrome', 'msedge'].includes(name) ? name : undefined,
   })
   try {
-    const report = { name, version: browser.browser().version(), hash, pairs, worker, volumes: [] }
+    const report = {
+      name,
+      version: browser.browser().version(),
+      hash,
+      pairs,
+      worker,
+      isolated,
+      baseline: paired ? baseline : undefined,
+      commitCosts: costs || undefined,
+      liveBaseline: reactive
+        ? createHash('sha256').update(previousSource(true)).digest('hex')
+        : undefined,
+      volumes: [],
+    }
     const save = () =>
       writeFileSync(
         folder + '/' + name + '-' + pairs + (worker ? '-worker' : '') + '.json',
@@ -36,9 +101,20 @@ for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys
     for (const size of sizes) {
       const page = await browser.newPage()
       await page.route('http://127.0.0.1/**', (route) =>
-        route.fulfill({ body: '<!doctype html>', contentType: 'text/html' }),
+        route.fulfill({
+          body: '<!doctype html>',
+          contentType: 'text/html',
+          headers: isolated
+            ? {
+                'Cross-Origin-Opener-Policy': 'same-origin',
+                'Cross-Origin-Embedder-Policy': 'require-corp',
+              }
+            : undefined,
+        }),
       )
       await page.goto('http://127.0.0.1/')
+      if (isolated && !(await page.evaluate(() => crossOriginIsolated)))
+        throw Error('Isolation unavailable')
       await page.addScriptTag({ content: bundle })
       console.log(name, size, pairs, new Date().toISOString())
       const result = worker
@@ -64,7 +140,7 @@ for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys
         : await page.evaluate(([size, pairs]) => Workload.bench(size, pairs), [size, pairs])
       report.volumes.push(result)
       save()
-      if (size === sizes[0] && !process.env.SKIP_EXTRAS) {
+      if (!paired && !reads && size === sizes[0] && !process.env.SKIP_EXTRAS) {
         report.extras = await page.evaluate((pairs) => Workload.extras(pairs), pairs)
         save()
       }

@@ -422,10 +422,17 @@ export function createSync<S extends Database>(
       bytes: Uint8Array | undefined
     do {
       const { data, size } = await call('download', { hash: ref.$attachment, offset }, signal)
-      if (!Number.isSafeInteger(size) || size > 64 * 1024 ** 2) throw Error('Invalid attachment size')
+      if (
+        !Number.isSafeInteger(size) ||
+        size < 0 ||
+        size > 64 * 1024 ** 2 ||
+        (bytes && size !== bytes.length)
+      )
+        throw Error('Invalid attachment size')
       bytes ??= new Uint8Array(size)
       const chunk = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
       if (!chunk.length && offset < size) throw Error('Truncated attachment')
+      if (chunk.length > size - offset) throw Error('Invalid attachment size')
       bytes.set(chunk, offset)
       offset += chunk.length
     } while (offset < bytes.length)

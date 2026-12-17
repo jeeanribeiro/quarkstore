@@ -7,7 +7,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['packages/*/src/**/*.ts'],
       exclude: ['packages/{db,reactive,react,vue,svelte,devtools,sync}/src/**/*.ts'],
-      thresholds: { lines: 95, branches: 90 },
+      thresholds: { lines: 95, branches: 95 },
     },
   },
 })

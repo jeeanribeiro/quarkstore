@@ -59,32 +59,53 @@ class Channel<T> {
       if (this.controller === request) this.controller = undefined
     }
   }
-  private patch(change: Change) {
+  private patch(changes: Change[]) {
+    if (this.controller || this.state.error || this.state.loading) return false
     const q = this.query,
-      rows = this.state.data,
+      { key } = q.definition,
       limit = q.settings.limit ?? Infinity
-    if (this.controller || this.state.error || this.state.loading || change.key === undefined)
-      return false
-    const key = q.definition.key
-    const pos = rows.findIndex((row) => indexedDB.cmp((row as any)[key], change.key!) === 0)
-    const matches = !change.deleted && q.matches(change.value)
-    if (pos < 0 && !matches) return true
-    if (
-      pos >= 0 &&
-      rows.length === limit &&
-      (!matches || q.compare(change.value, rows[rows.length - 1]) > 0)
-    )
-      return false
-    if (pos < 0 && rows.length === limit && q.compare(change.value, rows[rows.length - 1]) > 0)
-      return true
-    const data = rows.slice()
-    if (pos >= 0) data.splice(pos, 1)
-    if (matches) {
-      data.push(change.value)
-      data.sort((a, b) => q.compare(a, b))
-      if (data.length > limit) data.pop()
+    const rows = this.state.data
+    let data = rows
+    for (const change of changes) {
+      const id = change.key
+      if (id === undefined) return false
+      const matches = !change.deleted && q.matches(change.value)
+      // A known insertion cannot remove an existing row. For a known update
+      // entirely outside this index range even the primary-key search is unnecessary.
+      if (!matches && change.known && (change.old === undefined || !q.matches(change.old))) continue
+      const pos =
+        change.known && change.old === undefined
+          ? -1
+          : typeof id === 'number' || typeof id === 'string'
+            ? data.findIndex((row) => (row as any)[key] === id)
+            : data.findIndex((row) => indexedDB.cmp((row as any)[key], id) === 0)
+      if (pos < 0 && !matches) continue
+      if (data.length === limit && (!matches || q.compare(change.value, data[limit - 1]) > 0)) {
+        if (pos < 0) continue
+        // An unseen row could be the replacement. Never publish a partial page.
+        return false
+      }
+      if (data === rows) data = rows.slice()
+      if (pos >= 0) {
+        if (matches && q.compare(data[pos], change.value) === 0) {
+          data[pos] = change.value
+          continue
+        }
+        data.splice(pos, 1)
+      }
+      if (matches) {
+        let lo = 0,
+          hi = data.length
+        while (lo < hi) {
+          const mid = (lo + hi) >>> 1
+          if (q.compare(data[mid], change.value) < 0) lo = mid + 1
+          else hi = mid
+        }
+        data.splice(lo, 0, change.value)
+        if (data.length > limit) data.pop()
+      }
     }
-    this.publish({ data, loading: false })
+    if (data !== rows) this.publish({ data, loading: false })
     return true
   }
   private changed = ({ changes, revision, external }: Commit) => {
@@ -92,11 +113,14 @@ class Channel<T> {
     if (revision && this.revision !== undefined && revision <= this.revision) return
     const gap = this.revision !== undefined && revision > this.revision + 1
     if (revision) this.revision = revision
-    const relevant = changes.filter((c) => c.table === q.name)
+    const relevant =
+      changes.length === 1 && changes[0].table === q.name
+        ? changes
+        : changes.filter((c) => c.table === q.name)
     if (!gap && !relevant.length) return
-    if (!gap && !external && relevant.length === 1) {
+    if (!gap && !external && relevant.length <= 64) {
       try {
-        if (this.patch(relevant[0])) {
+        if (this.patch(relevant)) {
           q.db.report('patch', q.name)
           return
         }
@@ -124,7 +148,7 @@ class Channel<T> {
     const q = this.query
     if (this.listeners.size === 1) {
       q.db.report('subscribe', q.name)
-      const stop = q.db.observe(this.changed)
+      const stop = q.db.observe(this.changed, { detailed: true })
       const timer = setInterval(this.reconcile, typeof BroadcastChannel === 'undefined' ? 1000 : 30000)
       globalThis.addEventListener?.('online', this.reconcile)
       globalThis.document?.addEventListener('visibilitychange', this.reconcile)

@@ -15,6 +15,10 @@ for (const name of platform) {
     platform: 'neutral',
     format: 'esm',
     target: name === 'sync' ? 'es2022' : 'es2020',
-    tsconfigRaw: {},
+    // These modules have no inherited setters. Emit ordinary assignments for ES2020.
+    tsconfigRaw:
+      name === 'db' || name === 'reactive'
+        ? { compilerOptions: { useDefineForClassFields: false } }
+        : {},
   })
 }

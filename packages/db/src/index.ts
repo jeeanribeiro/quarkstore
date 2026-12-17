@@ -25,9 +25,10 @@ export class Schema<
   ) {}
   index<I extends Field<T>>(path: I | readonly [I, ...I[]], options: { unique?: boolean } = {}) {
     const fields = typeof path === 'string' ? [path] : [...path]
+    const name = fields.join('+')
     if (
       fields.some((k) => !k || k.includes('+')) ||
-      this.indexes.some((i) => i.fields.join('+') === fields.join('+'))
+      this.indexes.some((i) => i.fields.join('+') === name)
     )
       throw Error('Invalid or duplicate index')
     return new Schema<T, P, F | I, A>(this.key, this.auto, [
@@ -71,94 +72,188 @@ export type Change = {
 export type Commit = { changes: Change[]; revision: number; external?: boolean }
 type Command = (
   tx: IDBTransaction,
-  next: (value?: any) => void,
-  emit: (change: Change) => void,
+  next: (value?: any, pending?: IDBRequest) => void,
+  emit: (change: Change, batch?: Change) => void,
   fail: (e: unknown) => void,
-) => void
+  serial: boolean,
+) => unknown
 type Listener = (commit: Commit) => void
 type Scope = Record<string, Commands<any>>
 const meta = '$quark'
-const sender =
-  typeof crypto === 'undefined' ? Math.random() : crypto.getRandomValues(new Uint32Array(4)).join('-')
-const peers = new Map<string, Set<Listener>>()
+const releasePublisher = Symbol()
+const revisionHint = Symbol()
+// Adjacent writers share only a clock hint and a send-only channel.
+// Neither holds a database connection, listener or application record.
+type ClockHint = { name: string; value: number; stale?: boolean; sender?: BroadcastChannel }
+let recent: ClockHint | undefined
+const queued = Symbol()
+const updating = Symbol()
+type UpdateCommand<T> = Command & {
+  [updating]?: string
+  key?: unknown
+  following?: UpdateCommand<T>
+  row?: T
+}
+// Event dispatch is a property of the page. Reuse the observed gaps across
+// databases in that page without carrying timing state to a different document.
+const dispatchers = new WeakMap<Document, { remaining: number; streak: number }>()
+function schedule(tx?: IDBTransaction, gaps = 0) {
+  if (typeof document === 'undefined') return
+  let probe = dispatchers.get(document)
+  if (!probe) dispatchers.set(document, (probe = { remaining: 6, streak: 0 }))
+  // Measure only the first few gaps. Require two frame-sized delays.
+  if (!tx || !probe.remaining || !gaps || probe.streak === 2) return probe
+  let first: number | undefined
+  const measure = () => {
+    const now = performance.now()
+    if (first !== undefined) {
+      if (probe.remaining && probe.streak < 2) {
+        probe.remaining--
+        probe.streak = now - first >= 8 ? probe.streak + 1 : 0
+      }
+      if (!--gaps || !probe.remaining || probe.streak === 2)
+        tx.removeEventListener('success', measure, true)
+    }
+    first = now
+  }
+  tx.addEventListener('success', measure, true)
+  return probe
+}
+let sender: number | string | undefined
+function originId() {
+  return (sender ??=
+    typeof crypto === 'undefined'
+      ? Math.random()
+      : crypto.getRandomValues(new Uint32Array(4)).join('-'))
+}
+type Receiver = (summary: Commit, detail?: Commit) => void
+const peers = new Map<string, Set<Receiver>>()
 function synchronous(value: any) {
   if (value?.then) {
     Promise.resolve(value).catch(() => {})
     throw TypeError('Use a synchronous transaction callback')
   }
 }
-function schema(db: IDBDatabase, tx: IDBTransaction, options: Config<any>, upgrade: boolean) {
-  const { tables, drop = [] } = options
-  const remove = (name: string, fn: () => void) => {
-    if (!upgrade || !drop.includes(name)) throw Error('Declare drop for ' + name + ' and bump version')
-    fn()
+function addIndex(store: IDBObjectStore, index: Definition['indexes'][number]) {
+  const { fields, unique } = index
+  store.createIndex(fields.join('+'), fields.length === 1 ? fields[0] : fields, { unique })
+}
+
+function createStore(db: IDBDatabase, name: string, def: Definition) {
+  const store = db.createObjectStore(name, { keyPath: def.key, autoIncrement: def.auto })
+  for (const index of def.indexes) addIndex(store, index)
+}
+function schema(db: IDBDatabase, options: Config<any>, upgrade?: IDBTransaction) {
+  const { tables, drop } = options
+  const requireDrop = (name: string) => {
+    if (!upgrade || !drop?.includes(name)) throw Error('Declare drop for ' + name + ' and bump version')
   }
-  if (upgrade && !db.objectStoreNames.contains(meta)) db.createObjectStore(meta)
-  if (!db.objectStoreNames.contains(meta)) throw Error('Missing metadata. Bump version')
-  for (const name of Array.from(db.objectStoreNames)) {
-    if (name !== meta && !Object.hasOwn(tables, name)) remove(name, () => db.deleteObjectStore(name))
+  const stores = db.objectStoreNames
+  if (!stores.contains(meta)) {
+    if (!upgrade) throw Error('Missing metadata. Bump version')
+    db.createObjectStore(meta)
   }
-  for (const [name, def] of Object.entries<Definition>(tables)) {
-    let store = db.objectStoreNames.contains(name) ? tx.objectStore(name) : undefined
+  const names = Object.keys(tables)
+  // A same-version reopen checks each expected store below. Only a surplus
+  // or an upgrade needs a second pass for undeclared stores.
+  if (upgrade || stores.length > names.length + 1)
+    for (const name of Array.from(stores)) {
+      if (name !== meta && !Object.hasOwn(tables, name)) {
+        requireDrop(name)
+        db.deleteObjectStore(name)
+      }
+    }
+  // A reopen inspects descriptors only. Do not include the revision store
+  // in the readonly transaction or create a transaction for an empty schema.
+  if (!names.length) return
+  // Creating the transaction checks every requested name in one native call.
+  const tx = upgrade ?? db.transaction(names)
+  for (const name of names) {
+    const def: Definition = tables[name]
+    let store = !upgrade || stores.contains(name) ? tx.objectStore(name) : undefined
     if (store && (store.keyPath !== def.key || store.autoIncrement !== def.auto)) {
-      remove(name, () => db.deleteObjectStore(name))
+      requireDrop(name)
+      db.deleteObjectStore(name)
       store = undefined
     }
     if (!store) {
-      if (!upgrade) throw Error('Missing table. Bump version')
-      store = db.createObjectStore(name, { keyPath: def.key, autoIncrement: def.auto })
+      createStore(db, name, def)
+      continue
     }
-    const indexes = new Map(def.indexes.map((i) => [i.fields.join('+'), i]))
-    for (const key of Array.from(store.indexNames)) {
-      const index = store.index(key),
-        item = indexes.get(key)
-      if (
-        !item ||
-        item.unique !== index.unique ||
-        index.multiEntry ||
-        JSON.stringify([index.keyPath].flat()) !== JSON.stringify(item.fields)
-      )
-        remove(name + '.' + key, () => store!.deleteIndex(key))
-      else indexes.delete(key)
-    }
-    for (const [key, index] of indexes) {
+    const indexes = store.indexNames
+    for (const item of def.indexes) {
+      const fields = item.fields,
+        key = fields.join('+')
+      if (indexes.contains(key)) {
+        const index = store.index(key),
+          path = index.keyPath
+        if (
+          index.unique === item.unique &&
+          !index.multiEntry &&
+          (typeof path === 'string'
+            ? fields.length === 1 && fields[0] === path
+            : fields.length > 1 &&
+              path.length === fields.length &&
+              path.every((v, i) => v === fields[i]))
+        )
+          continue
+        requireDrop(name + '.' + key)
+        store.deleteIndex(key)
+      }
       if (!upgrade) throw Error('Missing index. Bump version')
-      store.createIndex(key, index.fields.length === 1 ? index.fields[0] : index.fields, {
-        unique: index.unique,
-      })
+      addIndex(store, item)
     }
+    // Use the current names after an upgrade has created or replaced indexes.
+    if (store.indexNames.length > def.indexes.length)
+      for (const key of Array.from(store.indexNames))
+        if (!def.indexes.some((i) => i.fields.join('+') === key)) {
+          requireDrop(name + '.' + key)
+          store.deleteIndex(key)
+        }
   }
 }
 export class Database<S extends Spec = any> {
-  private connection?: Promise<IDBDatabase>
-  private pending = new Map<string, IDBTransaction>()
-  private channel?: BroadcastChannel
-  private listeners = new Set<Listener>()
+  private connection: Promise<IDBDatabase> | undefined = undefined
+  private pending: Map<string, IDBTransaction> | undefined = undefined
+  private channel: BroadcastChannel | undefined = undefined
+  // A scheduling hint only. The persisted value inside each transaction wins.
+  private [revisionHint]: ClockHint
+  private listeners: Map<Listener, boolean> | undefined = undefined
   readonly hooks = new Set<(tx: IDBTransaction, change: Change, fail: (e: unknown) => void) => void>()
   readonly diagnostics = new Set<(event: { type: string; detail: string; ms?: number }) => void>()
   constructor(
     readonly name: string,
     readonly options: Config<S>,
   ) {
+    this[revisionHint] = { name, value: 0 }
     if (!Number.isSafeInteger(options.version) || options.version < 1 || !name)
       throw Error('Invalid database name or version')
     for (const key of Object.keys(options.tables)) {
       if (!key || key.startsWith('$') || key in this || key === 'then')
         throw Error('Reserved table name ' + key)
-      Object.assign(this, { [key]: new Store(this, key) })
+      ;(this as any)[key] = new Store(this, key)
     }
   }
   open() {
     if (!this.connection) {
       const pending = new Promise<IDBDatabase>((resolve, reject) => {
+        let initialized = false
         const request = indexedDB.open(this.name, this.options.version)
         request.onblocked = (e) => this.options.blocked?.(e)
         request.onupgradeneeded = (e) => {
           const tx = request.transaction!
           try {
-            schema(request.result, tx, this.options, true)
-            for (const [version, migrate] of Object.entries(this.options.migrations ?? {}))
-              if (+version > e.oldVersion && +version <= this.options.version) synchronous(migrate(tx))
+            const { result } = request
+            const { tables, migrations, version } = this.options
+            // Keep the first creation independent of the schema diff and migration paths.
+            if (!e.oldVersion) {
+              result.createObjectStore(meta)
+              for (const name of Object.keys(tables)) createStore(result, name, tables[name])
+            } else schema(result, this.options, tx)
+            initialized = !migrations
+            if (migrations)
+              for (const [v, migrate] of Object.entries(migrations))
+                if (+v > e.oldVersion && +v <= version) synchronous(migrate(tx))
           } catch (err) {
             tx.abort()
             reject(err)
@@ -170,7 +265,8 @@ export class Database<S extends Spec = any> {
           const reset = () => {
             if (this.connection === pending) {
               this.connection = undefined
-              this.pending.clear()
+              this[releasePublisher]()
+              this.pending?.clear()
             }
           }
           db.onversionchange = (e) => {
@@ -180,11 +276,13 @@ export class Database<S extends Spec = any> {
           }
           db.onclose = reset
           try {
-            schema(db, db.transaction(Array.from(db.objectStoreNames)), this.options, false)
+            if (!initialized) schema(db, this.options)
             resolve(db)
           } catch (e) {
             db.close()
-            reject(e)
+            reject(
+              (e as DOMException)?.name === 'NotFoundError' ? Error('Missing table. Bump version') : e,
+            )
           }
         }
       })
@@ -195,33 +293,41 @@ export class Database<S extends Spec = any> {
     }
     return this.connection
   }
+  private [releasePublisher]() {
+    const hint = this[revisionHint]
+    if (recent === hint) recent = undefined
+    hint.sender?.close()
+    hint.sender = undefined
+  }
   close() {
-    this.pending.clear()
+    this[releasePublisher]()
+    this.pending?.clear()
     this.connection?.then(
       (db) => db.close(),
       () => {},
     )
     this.connection = undefined
   }
-  private receive: Listener = (event) => {
-    for (const fn of this.listeners) fn(event)
+  private receive: Receiver = (summary, detail = summary) => {
+    this.listeners?.forEach((expand, fn) => fn(expand ? detail : summary))
   }
-  observe(fn: Listener) {
-    const name = 'quark:' + this.name
-    if (!this.listeners.size) {
+  observe(fn: Listener, options?: { detailed?: boolean }) {
+    const name = this.name
+    const listeners = (this.listeners ??= new Map())
+    if (!listeners.size) {
       if (!peers.has(name)) peers.set(name, new Set())
       peers.get(name)!.add(this.receive)
       if (typeof BroadcastChannel !== 'undefined') {
-        this.channel = new BroadcastChannel(name)
+        this.channel = new BroadcastChannel('quark:' + name)
         this.channel.onmessage = (e) => {
-          if (e.data.sender !== sender) this.receive(e.data)
+          if (e.data.sender !== originId()) this.receive(e.data)
         }
       }
     }
-    this.listeners.add(fn)
+    listeners.set(fn, !!options?.detailed)
     return () => {
-      this.listeners.delete(fn)
-      if (!this.listeners.size) {
+      listeners.delete(fn)
+      if (!listeners.size) {
         this.channel?.close()
         this.channel = undefined
         const group = peers.get(name)
@@ -230,19 +336,28 @@ export class Database<S extends Spec = any> {
       }
     }
   }
-  private broadcast(event: Commit) {
-    const name = 'quark:' + this.name
+  private broadcast(event: Commit, detail?: Commit) {
+    const name = this.name
     // One delivery per local listener. Cross-context messages contain no records.
-    for (const fn of peers.get(name) ?? []) fn(event)
+    peers.get(name)?.forEach((fn) => fn(event, detail))
     if (typeof BroadcastChannel !== 'undefined') {
-      const channel = this.channel ?? new BroadcastChannel(name)
+      const hint = this[revisionHint]
+      let channel = this.channel ?? hint.sender
+      if (!channel) {
+        channel = hint.sender = new BroadcastChannel('quark:' + name)
+        // A send-only channel must not keep a Node process alive.
+        ;(channel as BroadcastChannel & { unref?: () => void }).unref?.()
+      }
       channel.postMessage({
-        sender,
+        sender: originId(),
         revision: event.revision,
         external: true,
-        changes: Array.from(new Set(event.changes.map((c) => c.table)), (table) => ({ table })),
+        changes:
+          event.changes.length === 1
+            ? [{ table: event.changes[0].table }]
+            : Array.from(new Set(event.changes.map((c) => c.table)), (table) => ({ table })),
       })
-      if (!this.channel) channel.close()
+      if (!this.connection) this[releasePublisher]()
     }
   }
   refresh(...tables: string[]) {
@@ -259,11 +374,12 @@ export class Database<S extends Spec = any> {
     work: (store: IDBObjectStore, done: (value: R) => void, fail: (err: unknown) => void) => void,
   ): Promise<R> {
     const db = await this.open()
-    let tx = this.pending.get(name)
+    const pending = (this.pending ??= new Map())
+    let tx = pending.get(name)
     if (!tx) {
       tx = db.transaction(name)
-      this.pending.set(name, tx)
-      queueMicrotask(() => this.pending.delete(name))
+      pending.set(name, tx)
+      queueMicrotask(() => pending.delete(name))
     }
     const start = this.diagnostics.size ? performance.now() : 0
     return new Promise<R>((resolve, reject) => {
@@ -290,15 +406,32 @@ export class Database<S extends Spec = any> {
   }
   async run<R>(names: string[], commands: Command[], remote = false): Promise<R> {
     const db = await this.open()
-    this.pending.clear()
+    if (this.pending?.size) this.pending.clear()
     const start = this.diagnostics.size ? performance.now() : 0
     return new Promise<R>((resolve, reject) => {
       const tx = db.transaction([...names, meta], 'readwrite')
       const internal = tx.objectStore(meta),
         changes: Change[] = []
-      let index = 0,
+      const serial = schedule()?.streak === 2
+      const warm = recent === this[revisionHint]
+      if (!warm && recent?.name === this.name) {
+        this[releasePublisher]()
+        this[revisionHint] = recent
+      }
+      const hint = this[revisionHint]
+      if (this.connection) recent = hint
+      // After a handoff or a missed prediction, read the stored revision
+      // first. A warm updater can overlap the row and revision requests.
+      const pipeline = !serial && commands.length
+      const predict = pipeline && !hint.stale
+      const rowFirst =
+        predict && warm && hint.value && (commands[0] as UpdateCommand<unknown>)[updating]
+      let clock = pipeline && !rowFirst ? internal.get('revision') : undefined
+      let prediction = 0,
+        index = 0,
         revision = 0,
         result: R,
+        resultRequest: IDBRequest | undefined,
         error: unknown
       const fail = (e: unknown) => {
         error = e
@@ -306,30 +439,69 @@ export class Database<S extends Spec = any> {
           tx.abort()
         } catch {}
       }
-      const emit = (change: Change) => {
+      // Keep one marker per batch for ordinary observers. Only allocate the
+      // second view when a batch has per-row changes for live subscribers.
+      let summary: Change[] | undefined
+      const emit = (change: Change, batch?: Change) => {
+        if (batch) {
+          summary ??= changes.slice()
+          if (summary.at(-1) !== batch) summary.push(batch)
+        } else summary?.push(change)
         changes.push(change)
-        if (!remote) for (const hook of this.hooks) hook(tx, change, fail)
+        if (!remote && this.hooks.size) for (const hook of this.hooks) hook(tx, change, fail)
+      }
+      // Explicit commit can suppress rollback for still-pending constraint errors.
+      // Keep automatic commit and surface the first failing request across engines.
+      tx.onerror = (event) => {
+        error ??= (event.target as IDBRequest).error
       }
       tx.onabort = () => {
+        // Reclaim only our own last reservation. Never rewind a later writer.
+        if (prediction && hint.value === prediction) hint.value = (revision || prediction) - 1
         this.report('abort', names.join(','))
         reject(error ?? tx.error ?? new DOMException('Aborted', 'AbortError'))
       }
       tx.oncomplete = () => {
-        resolve(result)
+        resolve(resultRequest ? resultRequest.result : result)
         if (start) this.report('commit', names.join(','), performance.now() - start)
-        if (changes.length) this.broadcast({ revision, changes })
+        if (changes.length) {
+          // A later write may already have reserved the next number.
+          if (hint.value === prediction || hint.value < revision) hint.value = revision
+          hint.stale = !!prediction && prediction !== revision
+          this.broadcast({ revision, changes: summary ?? changes }, summary && { revision, changes })
+        }
       }
-      const next = (value?: any) => {
+      const next = (value?: any, pending?: IDBRequest) => {
         try {
-          if (index < commands.length) commands[index++](tx, next, emit, fail)
-          else {
-            result = value
-            if (changes.length) {
-              const req = internal.get('revision')
-              req.onsuccess = () => {
-                revision = (req.result ?? 0) + 1
-                internal.put(revision, 'revision')
-              }
+          // A queued command has already issued all its requests. IndexedDB
+          // runs them in order, including a following read of a pending put.
+          // Drain iteratively so large explicit transactions cannot overflow.
+          while (index < commands.length) {
+            if (commands[index++](tx, next, emit, fail, serial) !== queued) {
+              if (rowFirst && !clock && !error) clock = internal.get('revision')
+              return
+            }
+            value = pending = undefined
+          }
+          result = value
+          resultRequest = pending
+          if (!changes.length) return
+          const req = clock ?? internal.get('revision')
+          // The revision may already be available by the time the updater runs.
+          if (req.readyState === 'done') {
+            internal.put((revision = (req.result ?? 0) + 1), 'revision')
+            return
+          }
+          // Queue a tentative revision alongside the row when possible.
+          // Correct a stale guess before commit.
+          prediction = predict ? ++hint.value : 0
+          if (prediction) internal.put(prediction, 'revision')
+          req.onsuccess = () => {
+            try {
+              revision = (req.result ?? 0) + 1
+              if (prediction !== revision) internal.put(revision, 'revision')
+            } catch (e) {
+              fail(e)
             }
           }
         } catch (e) {
@@ -401,12 +573,13 @@ function plan(def: Definition, s: Settings) {
     filters = Object.keys(equal),
     range = s.range,
     order = s.order
-  const suggestions = [
-    ...new Set([...filters, ...(range ? [range.field] : []), ...(order ? [order] : [])]),
-  ]
-  const candidates = [[def.key], ...def.indexes.map((i) => i.fields)]
+  // Primary-key ranges need no secondary index candidates or suggestion set.
+  const primary = [def.key]
+  const candidates = [primary]
+  if (filters.length || (range && range.field !== def.key) || (order && order !== def.key))
+    for (const index of def.indexes) candidates.push(index.fields)
   let best = -1,
-    fields = [def.key],
+    fields = primary,
     prefix: Key[] = [],
     bounded = false,
     sort = !!order
@@ -421,9 +594,12 @@ function plan(def: Definition, s: Settings) {
     const ordered = !order || order === next || Object.hasOwn(equal, order)
     // A compound prefix is a contiguous interval of compound keys.
     // Only fully populated records participate in compound indexes.
-    if (!keys.length && !hasRange && !order && path[0] !== def.key) continue
-    if (!keys.length && !hasRange && !order && (filters.length || range)) continue
-    if (!keys.length && !hasRange && order && order !== next) continue
+    if (
+      !keys.length &&
+      !hasRange &&
+      (order ? order !== next : path !== primary || filters.length || range)
+    )
+      continue
     if (!ordered && !s.scan) continue
     const score =
       keys.length * 8 + Number(hasRange) * 4 + Number(ordered) * 2 + Number(path[0] === def.key)
@@ -436,10 +612,17 @@ function plan(def: Definition, s: Settings) {
     }
   }
   const scan = best < 0 || sort
-  if (scan && !s.scan) throw Error('Call scan() or add index ' + suggestions.join('+'))
-  const index = fields.length === 1 && fields[0] === def.key ? null : fields.join('+')
-  const remaining = filters.filter((k) => !fields.slice(0, prefix.length).includes(k))
+  const index = fields === primary ? null : fields.join('+')
+  const used = fields.slice(0, prefix.length)
+  const remaining = filters.filter((k) => !used.includes(k))
   if (range && !bounded) remaining.push(range.field)
+  const suggestions: string[][] = []
+  if (scan || remaining.length) {
+    if (range) filters.push(range.field)
+    if (order) filters.push(order)
+    suggestions.push([...new Set(filters)])
+    if (scan && !s.scan) throw Error('Call scan() or add index ' + suggestions[0].join('+'))
+  }
   const interval = { prefix, ...(bounded ? range : {}) }
   return {
     index,
@@ -448,7 +631,7 @@ function plan(def: Definition, s: Settings) {
     direction: s.desc ? ('prev' as const) : ('next' as const),
     strategy: scan ? 'scan' : index ? 'index' : 'primary',
     remaining,
-    suggestions: remaining.length || scan ? [suggestions] : [],
+    suggestions,
     sort,
   }
 }
@@ -457,17 +640,7 @@ function bounds(p: Plan) {
   const { prefix, low, high, openLow, openHigh } = p.interval
   if (p.fields.length === prefix.length)
     return IDBKeyRange.only(prefix.length === 1 ? prefix[0] : prefix)
-  if (p.fields.length > prefix.length + 1) {
-    const start = low === undefined ? prefix : [...prefix, openLow ? after(low) : low]
-    const end =
-      high === undefined
-        ? prefix.length
-          ? [...prefix.slice(0, -1), after(prefix.at(-1)!)]
-          : undefined
-        : [...prefix, openHigh ? high : after(high)]
-    return end ? IDBKeyRange.bound(start, end, false, true) : IDBKeyRange.lowerBound(start)
-  }
-  if (!prefix.length)
+  if (p.fields.length === 1)
     return low === undefined
       ? high === undefined
         ? undefined
@@ -475,16 +648,22 @@ function bounds(p: Plan) {
       : high === undefined
         ? IDBKeyRange.lowerBound(low, openLow)
         : IDBKeyRange.bound(low, high, openLow, openHigh)
-  return IDBKeyRange.bound(
-    low === undefined ? prefix : [...prefix, low],
-    high === undefined ? [...prefix.slice(0, -1), after(prefix.at(-1)!)] : [...prefix, high],
-    openLow,
-    high === undefined || openHigh,
-  )
+  // For a partial compound bound advance the final constrained component,
+  // excluding every possible suffix on the far side of the interval.
+  const partial = p.fields.length > prefix.length + 1
+  const start = low === undefined ? prefix : [...prefix, partial && openLow ? after(low) : low]
+  if (high === undefined && !prefix.length) return IDBKeyRange.lowerBound(start)
+  const end =
+    high === undefined
+      ? [...prefix.slice(0, -1), after(prefix.at(-1)!)]
+      : [...prefix, partial && !openHigh ? after(high) : high]
+  return IDBKeyRange.bound(start, end, !partial && openLow, partial || high === undefined || openHigh)
 }
 function matches(s: Settings, row: any) {
   try {
-    for (const [k, v] of Object.entries(s.equal ?? {})) if (cmp(row[k], v)) return false
+    for (const k in s.equal) {
+      if (Object.hasOwn(s.equal, k) && cmp(row[k], s.equal[k])) return false
+    }
     const r = s.range
     if (
       r &&
@@ -534,14 +713,32 @@ export class Query<T, P extends Field<T>, F extends Field<T>> {
   explain() {
     return plan(this.definition, this.settings)
   }
+  private orderPlan?: Plan
   matches(row: T) {
-    return matches(this.settings, row)
+    if (!matches(this.settings, row)) return false
+    // Rows with incomplete compound keys do not participate in the native index.
+    const p = (this.orderPlan ??= this.explain())
+    if (p.index)
+      for (const field of p.fields) {
+        const v = (row as any)[field]
+        if (typeof v === 'string' || (typeof v === 'number' && !Number.isNaN(v))) continue
+        try {
+          cmp(v, v)
+        } catch {
+          return false
+        }
+      }
+    return true
   }
   compare(a: T, b: T) {
-    const p = this.explain(),
+    const p = (this.orderPlan ??= this.explain()),
       fields = p.sort ? [this.settings.order!] : p.fields
-    for (const field of [...fields, this.definition.key]) {
-      const diff = cmp((a as any)[field], (b as any)[field])
+    for (let i = 0; i <= fields.length; i++) {
+      const field = fields[i] ?? this.definition.key
+      const x = (a as any)[field],
+        y = (b as any)[field]
+      if (x === y) continue
+      const diff = typeof x === 'number' && typeof y === 'number' ? (x < y ? -1 : 1) : cmp(x, y)
       if (diff) return this.settings.desc ? -diff : diff
     }
     return 0
@@ -555,20 +752,36 @@ export class Query<T, P extends Field<T>, F extends Field<T>> {
       const range = bounds(p),
         max = s.limit ?? (page ? 100 : Infinity)
       const rows: T[] = []
-      if (!p.remaining.length && !p.sort && !page) {
+      // A bounded first page needs one extra record to determine whether a cursor exists.
+      // Resume through the cursor path to handle duplicates and deleted boundary rows.
+      if (!cursor && !p.remaining.length && !p.sort) {
         if (count) {
           const r = source.count(range)
-          r.onsuccess = () => done({ rows, total: Math.min(r.result, max) })
+          r.onsuccess = () => done({ rows, total: r.result })
           return
         }
-        if (!s.desc || 'getAllRecords' in source) {
-          const r = !s.desc
-            ? source.getAll(range, s.limit)
-            : (source as any).getAllRecords({ query: range, direction: 'prev', count: s.limit })
+        if (!page && !s.desc) {
+          const r = source.getAll(range, s.limit)
+          r.onsuccess = () =>
+            signal?.aborted ? fail(signal.reason) : done({ rows: r.result, total: r.result.length })
+          return
+        }
+        if ((!page || max < 0xffffffff) && typeof (source as any).getAllRecords === 'function') {
+          const r = (source as any).getAllRecords({
+            query: range,
+            direction: p.direction,
+            count: page ? max + 1 : s.limit,
+          })
           r.onsuccess = () => {
-            const values = s.desc ? r.result.map((rec: any) => rec.value) : r.result
-            if (signal?.aborted) fail(signal.reason)
-            else done({ rows: values, total: values.length })
+            if (signal?.aborted) return fail(signal.reason)
+            const records = r.result
+            const last = records.length > max ? records[max - 1] : undefined
+            for (let i = 0; i < records.length && i < max; ++i) rows.push(records[i].value)
+            done({
+              rows,
+              total: rows.length,
+              cursor: last && { key: last.key, primaryKey: last.primaryKey },
+            })
           }
           return
         }
@@ -577,12 +790,19 @@ export class Query<T, P extends Field<T>, F extends Field<T>> {
       let total = 0,
         last: Cursor | undefined,
         seek = !!cursor
+      // Explicit, unindexed ordering needs the best k rows. Trim each
+      // 2k window and sort unlimited scans just once at the end.
+      const trim = () => {
+        rows.sort((a, b) => this.compare(a, b))
+        if (rows.length > max) rows.length = max
+      }
       const request = source.openCursor(range, p.direction)
       request.onsuccess = () => {
         try {
           signal?.throwIfAborted()
           const c = request.result
           if (!c) {
+            if (p.sort) trim()
             done({ rows, total })
             return
           }
@@ -611,10 +831,7 @@ export class Query<T, P extends Field<T>, F extends Field<T>> {
             total++
             if (!count) {
               rows.push(row)
-              if (p.sort) {
-                rows.sort((a, b) => this.compare(a, b))
-                if (rows.length > max) rows.pop()
-              }
+              if (p.sort && rows.length === 2 * max) trim()
             }
             if (!p.sort && total === max) {
               if (!page) {
@@ -648,6 +865,18 @@ export class Query<T, P extends Field<T>, F extends Field<T>> {
 type Input<T, P extends keyof T, A extends boolean> = A extends true
   ? Omit<T, P> & Partial<Pick<T, P>>
   : T
+// Pass only plain scalar records across consecutive updates. A shallow copy
+// matches the native read for these values. Accessors and nested values must
+// go back through IndexedDB without an extra getter call or a shared reference.
+function flatSnapshot<T>(row: T) {
+  if (Object.getPrototypeOf(row) !== Object.prototype || Object.getOwnPropertySymbols(row).length)
+    return
+  for (const key of Object.keys(row as object)) {
+    const d = Object.getOwnPropertyDescriptor(row, key)!
+    if (!('value' in d) || (d.value !== null && typeof d.value === 'object')) return
+  }
+  return { ...row }
+}
 export class Store<T, P extends Field<T>, F extends Field<T>, A extends boolean> extends Query<
   T,
   P,
@@ -673,8 +902,79 @@ export class Store<T, P extends Field<T>, F extends Field<T>, A extends boolean>
       r.onsuccess = () => done(r.result)
     })
   }
-  getMany(keys: readonly T[P][]) {
-    return Promise.all(keys.map((k) => this.get(k)))
+  getMany(keys: readonly T[P][]): Promise<(T | undefined)[]> {
+    if (!keys.length) return Promise.resolve([])
+    const list = keys.slice() as Key[]
+    return this.db.read(this.name, (store, done, fail) => {
+      const direct = () => {
+        // Frame-limited pages need to issue one request per success. Convert
+        // mutable keys once before yielding, with the native validation rules.
+        const result: any[] = list
+        if (schedule(store.transaction, list.length - 1)?.streak === 2) {
+          const keys = list.map((key) => IDBKeyRange.only(key))
+          let i = 0
+          const next = () => {
+            try {
+              while (i < keys.length && !(i in keys)) result[i++] = undefined
+              if (i === keys.length) return done(result)
+              const request = store.get(keys[i])
+              request.onsuccess = () => {
+                result[i++] = request.result
+                next()
+              }
+            } catch (error) {
+              fail(error)
+            }
+          }
+          return next()
+        }
+        // Requests finish in issue order. Reuse the private copy and attach
+        // only one completion handler, including for duplicate keys and holes.
+        let last: IDBRequest | undefined
+        for (let i = 0; i < result.length; i++) if (i in result) result[i] = last = store.get(result[i])
+        const finish = () => {
+          for (let i = 0; i < result.length; i++) result[i] = result[i]?.result
+          done(result)
+        }
+        if (last) last.onsuccess = finish
+        else finish()
+      }
+      const first = list[0],
+        last = list[list.length - 1]
+      if (
+        list.length < 4 ||
+        typeof first !== 'number' ||
+        typeof last !== 'number' ||
+        this.definition.key.includes('.')
+      )
+        return direct()
+      const step = last > first ? 1 : -1
+      for (let i = 0; i < list.length; ++i)
+        if (!Number.isSafeInteger(list[i]) || list[i] !== first + i * step) return direct()
+      const r = store.getAll(
+        IDBKeyRange.bound(Math.min(first, last), Math.max(first, last)),
+        list.length,
+      )
+      r.onsuccess = () => {
+        try {
+          const rows = r.result
+          const result = Array<T | undefined>(list.length).fill(undefined)
+          for (const row of rows) {
+            const key = row[this.definition.key]
+            // Other numeric keys can occupy positions inside the range. Repeat
+            // exact lookups in this snapshot if the bounded read was truncated.
+            if (!Number.isSafeInteger(key)) {
+              if (rows.length === list.length) return direct()
+              continue
+            }
+            result[(key - first) * step] = row
+          }
+          done(result)
+        } catch (error) {
+          fail(error)
+        }
+      }
+    })
   }
   has(key: T[P]) {
     return this.db.read<boolean>(this.name, (s, done) => {
@@ -682,115 +982,184 @@ export class Store<T, P extends Field<T>, F extends Field<T>, A extends boolean>
       r.onsuccess = () => done(r.result !== undefined)
     })
   }
-  private write(method: 'add' | 'put' | 'delete' | 'clear', value?: any) {
-    return this.submit<T[P]>((tx, next, emit, fail) => {
-      const store = tx.objectStore(this.name)
-      const req = method === 'clear' ? store.clear() : store[method](value)
-      req.onsuccess = () => {
-        try {
-          const deleted = method === 'delete' || method === 'clear',
-            key = method === 'delete' ? value : req.result
-          emit({
-            table: this.name,
-            key,
-            deleted,
-            value: deleted
-              ? undefined
-              : this.definition.auto
-                ? { ...value, [this.definition.key]: key }
-                : value,
-            known: method === 'add',
-          })
-          next(req.result)
-        } catch (e) {
-          fail(e)
+  private write<R = T[P]>(
+    method: 'add' | 'put' | 'delete' | 'clear',
+    values: readonly any[],
+    batch = false,
+  ) {
+    return this.submit<R>((tx, next, emit, fail, serial) => {
+      const count = values.length
+      if (!count) return queued
+      const table = this.name,
+        store = tx.objectStore(table)
+      // Local observers need keys for incremental patches. Hooks need every change.
+      // Across contexts only table names are published, irrespective of batch size.
+      const hooks = this.db.hooks.size
+      const detailed = hooks || (count <= 64 && peers.has(this.db.name))
+      const probe = this.commands ? undefined : schedule(tx, count)
+      if (!detailed) {
+        // No observer needs keys. The native request owns the snapshot and result.
+        emit({ table })
+        if (!batch && !serial) {
+          const request = method === 'clear' ? store.clear() : store[method](values[0])
+          return this.commands ? queued : next(undefined, request)
         }
       }
+      const group = batch && !hooks && detailed ? { table } : undefined
+      const deleted = method === 'delete' || method === 'clear'
+      const split = !serial && probe?.remaining && count > 8 ? 6 : 0
+      const wait = serial || split || hooks
+      if (detailed || split || (serial && count > 1)) {
+        values =
+          method === 'delete'
+            ? values.map((key) => IDBKeyRange.only(key).lower)
+            : structuredClone(values)
+      }
+      // Native requests are ordered. Only hooks and deferred windows need
+      // to wait for success before issuing the next group of requests.
+      let last: IDBRequest | undefined
+      const send = (start: number) => {
+        const end = serial ? start + 1 : !start && split ? split : count
+        for (let i = start; i < end; ++i) {
+          const value = values[i]
+          const req = method === 'clear' ? store.clear() : store[method](value)
+          last = req
+          const entry: Change | undefined = detailed
+            ? {
+                table,
+                key: method === 'delete' ? value : undefined,
+                deleted,
+                known: method === 'add',
+                value: deleted ? undefined : value,
+              }
+            : undefined
+          // Reserve the slot now and fill generated keys before publication.
+          if (entry && !hooks) emit(entry, group)
+          const resume = wait && i + 1 === end
+          if (!resume && !(entry && (hooks || !deleted))) continue
+          req.onsuccess = () => {
+            try {
+              if (entry) {
+                if (!deleted) {
+                  entry.key = req.result
+                  if (this.definition.auto) entry.value = { ...value, [this.definition.key]: entry.key }
+                }
+                if (hooks) emit(entry)
+              }
+              if (!resume) return
+              if (end === count) next(batch ? undefined : req.result)
+              else {
+                if (split === end) serial = probe!.streak === 2
+                send(end)
+              }
+            } catch (error) {
+              fail(error)
+            }
+          }
+        }
+      }
+      send(0)
+      if (!wait) return this.commands || batch ? queued : next(undefined, last)
     })
   }
   put(value: Input<T, P, A>) {
-    return this.write('put', value)
+    return this.write('put', [value])
   }
   add(value: Input<T, P, A>) {
-    return this.write('add', value)
+    return this.write('add', [value])
   }
   delete(key: T[P]) {
-    return this.write('delete', key) as Promise<void>
+    return this.write<void>('delete', [key])
   }
   clear() {
-    return this.write('clear') as Promise<void>
+    return this.write<void>('clear', [undefined])
   }
   update(key: T[P], change: (row: T) => T | undefined) {
-    return this.submit<T | undefined>((tx, next, emit, fail) => {
-      const store = tx.objectStore(this.name),
-        req = store.get(key as Key)
-      req.onsuccess = () => {
+    const command: UpdateCommand<T> = (tx, next, emit, fail, serial) => {
+      const store = tx.objectStore(this.name)
+      const apply = (row: T | undefined, cursor?: IDBCursorWithValue | null) => {
         try {
-          if (req.result === undefined) {
+          if (row === undefined) {
             next()
             return
           }
-          const old = structuredClone(req.result),
-            value = change(req.result)
+          const observed = this.db.hooks.size || peers.has(this.db.name)
+          const old = observed ? structuredClone(row) : undefined
+          const value = change(row)
           synchronous(value)
-          if (value !== undefined && cmp((value as any)[this.definition.key], key as Key))
-            throw Error('Cannot change primary key')
-          const r = value === undefined ? store.delete(key as Key) : store.put(value)
-          r.onsuccess = () => {
-            try {
-              emit({
+          if (value !== undefined) {
+            const id = (value as any)[this.definition.key]
+            if (id !== key && cmp(id, key as Key)) throw Error('Cannot change primary key')
+          }
+          // Check descriptors before IndexedDB can invoke a getter that
+          // changes the object. Only scalar data properties can be copied.
+          const copy =
+            !observed && command.following && value !== undefined ? flatSnapshot(value) : undefined
+          const write =
+            value === undefined
+              ? cursor
+                ? cursor.delete()
+                : store.delete(key as Key)
+              : cursor
+                ? cursor.update(value)
+                : store.put(value)
+          const entry: Change = observed
+            ? {
                 table: this.name,
                 key: key as Key,
                 old,
                 value,
                 known: true,
                 deleted: value === undefined,
-              })
+              }
+            : { table: this.name }
+          // No success callback or retained row for an ordinary point update.
+          // The outer promise still settles only at transaction completion.
+          if (!serial && !copy && !this.db.hooks.size && !(observed && this.commands)) {
+            emit(entry)
+            next(value)
+            return
+          }
+          write.onsuccess = () => {
+            try {
+              if (
+                copy &&
+                Object.hasOwn(copy, this.definition.key) &&
+                (copy as Record<string, unknown>)[this.definition.key] === key
+              )
+                command.following!.row = copy
+              emit(entry)
               next(value)
-            } catch (e) {
-              fail(e)
+            } catch (error) {
+              fail(error)
             }
           }
         } catch (e) {
           fail(e)
         }
       }
-    })
-  }
-  bulkPut(values: readonly Input<T, P, A>[]) {
-    return this.bulk('put', values)
-  }
-  bulkDelete(keys: readonly T[P][]) {
-    return this.bulk('delete', keys)
-  }
-  private bulk(method: 'put' | 'delete', values: readonly any[]) {
-    return this.submit<void>((tx, next, emit, fail) => {
-      const store = tx.objectStore(this.name)
-      if (!values.length) {
-        next()
+      if (command.row !== undefined) {
+        const row = command.row
+        command.row = undefined
+        apply(row)
         return
       }
-      const detailed = this.db.hooks.size > 0
-      values.forEach((v, i) => {
-        const req = store[method](v)
-        if (detailed || i === values.length - 1)
-          req.onsuccess = () => {
-            try {
-              if (detailed) {
-                const deleted = method === 'delete'
-                emit({
-                  table: this.name,
-                  key: deleted ? v : req.result,
-                  deleted,
-                  value: deleted ? undefined : { ...v, [this.definition.key]: req.result },
-                })
-              } else emit({ table: this.name })
-              if (i === values.length - 1) next()
-            } catch (e) {
-              fail(e)
-            }
-          }
-      })
-    })
+      const req = serial ? store.openCursor(key as Key) : store.get(key as Key)
+      if (!this.commands) schedule(tx, 1)
+      req.onsuccess = () => (serial ? apply(req.result?.value, req.result) : apply(req.result))
+    }
+    command[updating] = this.name
+    if (this.commands && (typeof key === 'string' || typeof key === 'number')) {
+      const prior = this.commands.at(-1) as UpdateCommand<T> | undefined
+      command.key = key
+      if (prior?.[updating] === this.name && prior.key === key) prior.following = command
+    }
+    return this.submit<T | undefined>(command)
+  }
+  bulkPut(values: readonly Input<T, P, A>[]) {
+    return this.write<void>('put', values, true)
+  }
+  bulkDelete(keys: readonly T[P][]) {
+    return this.write<void>('delete', keys, true)
   }
 }

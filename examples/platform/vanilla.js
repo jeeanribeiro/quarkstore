@@ -1,6 +1,8 @@
 import { workspace, task, seed, root } from './model.js'
 const db = workspace('plain')
-await seed(db)
+// Open storage in parallel with building the controls. The first query waits for seeding.
+const ready = seed(db)
+root.inert = true
 root.innerHTML =
   '<section><form><input required placeholder="New task"><button class="solid">Add task</button></form><label>Filter <select><option>Open</option><option>Doing</option><option>Done</option></select></label><button id="inspect">Open inspector</button><div id="list"></div><h2>Query plan</h2><pre></pre></section>'
 const filter = root.querySelector('select'),
@@ -40,4 +42,6 @@ root.querySelector('#inspect').onclick = async () => {
   inspector.explain(query())
 }
 filter.onchange = render
+await ready
 await render()
+root.inert = false

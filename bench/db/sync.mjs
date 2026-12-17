@@ -3,7 +3,7 @@ import { build } from 'esbuild'
 import { createServer } from 'node:http'
 import { createSyncServer, demoCredentials } from '@quarkstore/sync/server'
 import { createHash } from 'node:crypto'
-import { writeFileSync, mkdtempSync, rmSync, readFileSync } from 'node:fs'
+import { writeFileSync, mkdirSync, mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 const folder = mkdtempSync(join(tmpdir(), 'quark-timing-'))
@@ -98,8 +98,10 @@ try {
     }),
   )
   const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
+  const out = process.env.OUTPUT || 'bench/db/results'
+  mkdirSync(out, { recursive: true })
   writeFileSync(
-    'bench/db/results/sync.json',
+    join(out, 'sync.json'),
     JSON.stringify(
       {
         version: browser.version(),

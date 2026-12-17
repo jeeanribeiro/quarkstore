@@ -126,3 +126,51 @@ test('inspector paginates, hides data and records events', async () => {
   expect(db.diagnostics.size).toBe(0)
   db.close()
 })
+
+test('floating inspector hides records again, handles read errors and releases downloads', async () => {
+  const db = make()
+  await db.rows.put({ id: 1, group: 'hidden', ...{ stamp: 9007199254740993n } })
+  Object.defineProperty(navigator, 'storage', {
+    configurable: true,
+    value: { estimate: async () => ({}) },
+  })
+  const panel = attachDevtools(db)
+  const root = panel.host.shadowRoot!
+  const click = (text: string) =>
+    [...root.querySelectorAll('button')].find((b) => b.textContent === text)!.click()
+  const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  const revoke = vi.fn()
+  try {
+    await vi.waitFor(() => expect(root.textContent).toContain('Content hidden'))
+    click('Reveal records')
+    await vi.waitFor(() => expect(root.textContent).toContain('9007199254740993'))
+    click('Hide records')
+    await vi.waitFor(() => expect(root.textContent).not.toContain('9007199254740993'))
+    root.querySelector('section')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+    expect(panel.host.isConnected).toBe(true)
+    vi.spyOn(db.rows, 'limit').mockImplementationOnce(() => {
+      throw Error('Storage unavailable')
+    })
+    click('Refresh')
+    await vi.waitFor(() => expect(root.textContent).toContain('Storage unavailable'))
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static createObjectURL = () => 'blob:diagnostics'
+        static revokeObjectURL = revoke
+      },
+    )
+    click('Export diagnostics')
+    expect(download).toHaveBeenCalledOnce()
+    vi.advanceTimersByTime(1000)
+    expect(revoke).toHaveBeenCalledWith('blob:diagnostics')
+  } finally {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    download.mockRestore()
+    click('Close')
+    db.close()
+  }
+  expect(panel.host.isConnected).toBe(false)
+})

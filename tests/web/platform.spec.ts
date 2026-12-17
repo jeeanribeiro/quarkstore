@@ -94,3 +94,35 @@ test('platform downloads and filters have separate browser and worker trials', a
   await select('Bundler').selectOption('rollup')
   await expect(page.locator('.db-lab table').first()).toContainText('DB + live')
 })
+
+test('the board opens storage while the view module is still in flight', async ({ page }) => {
+  await page.addInitScript(() => {
+    const open = IDBFactory.prototype.open
+    IDBFactory.prototype.open = function (name, ...args) {
+      const req = open.call(this, name, ...args)
+      if (name === 'quark-demo-kanban') {
+        req.addEventListener('success', () => {
+          document.documentElement.setAttribute('data-db-ready', 'true')
+        })
+      }
+      return req
+    }
+  })
+  let release!: () => void
+  const paused = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/studio/react.js', async (route) => {
+    await paused
+    await route.continue()
+  })
+  try {
+    await page.goto('./studio/react.html', { waitUntil: 'commit' })
+    await expect(page.locator('html')).toHaveAttribute('data-db-ready', 'true')
+    await expect(page.locator('#app')).toBeEmpty()
+  } finally {
+    release()
+  }
+  await expect(page.getByPlaceholder('New task')).toBeVisible()
+  await expect(page.locator('article')).toHaveCount(7)
+})

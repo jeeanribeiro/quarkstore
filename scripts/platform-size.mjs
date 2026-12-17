@@ -85,6 +85,7 @@ for (const [label, entries] of Object.entries(modules)) {
 }
 if (process.argv.includes('--wasm'))
   result['Wasm binary'] = { esbuild: metrics(readFileSync('packages/wasm/dist/codec.wasm')) }
-mkdirSync('bench/db', { recursive: true })
+const out = process.env.OUTPUT || 'bench/db'
+mkdirSync(out, { recursive: true })
 console.log(result)
-writeFileSync('bench/db/sizes.json', JSON.stringify(result, null, 2) + '\n')
+writeFileSync(out + '/sizes.json', JSON.stringify(result, null, 2) + '\n')

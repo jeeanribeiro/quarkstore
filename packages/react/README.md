@@ -1,6 +1,10 @@
 # QuarkStore React
 
-`@quarkstore/react` · 0.1.0-alpha.1 · MIT · [Installation and local archives](https://jeanribeiro.dev/quarkstore/db)
+[Documentation](https://jeanribeiro.dev/quarkstore/platform/react) · [Source](https://github.com/jeeanribeiro/quarkstore/tree/main/packages/react) · MIT
+
+```sh
+npm install @quarkstore/react @quarkstore/db react
+```
 
 React 18 and 19 use the external store contract. Construct a stable database handle outside the component. Query parameters can change on each render. Server rendering starts with an empty loading snapshot.
 

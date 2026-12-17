@@ -1,7 +1,7 @@
 {
   "name": "@quarkstore/svelte",
-  "version": "0.1.0-alpha.1",
-  "description": "QuarkStore DB bindings for svelte",
+  "version": "1.0.0",
+  "description": "Svelte 5 stores for QuarkStore DB queries, mutations and sync status.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -20,8 +20,8 @@
     "README.md"
   ],
   "dependencies": {
-    "@quarkstore/reactive": "0.1.0-alpha.1",
-    "@quarkstore/db": "0.1.0-alpha.1"
+    "@quarkstore/reactive": "1.0.0",
+    "@quarkstore/db": "1.0.0"
   },
   "peerDependencies": {
     "svelte": "^5"
@@ -31,10 +31,21 @@
     "url": "git+https://github.com/jeeanribeiro/quarkstore.git",
     "directory": "packages/svelte"
   },
-  "homepage": "https://jeanribeiro.dev/quarkstore/",
+  "homepage": "https://jeanribeiro.dev/quarkstore/platform/svelte",
   "publishConfig": {
     "access": "public",
-    "tag": "next",
+    "tag": "latest",
     "registry": "https://registry.npmjs.org/"
-  }
+  },
+  "bugs": {
+    "url": "https://github.com/jeeanribeiro/quarkstore/issues"
+  },
+  "keywords": [
+    "indexeddb",
+    "typescript",
+    "offline-first",
+    "database",
+    "svelte",
+    "quarkstore"
+  ]
 }

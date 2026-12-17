@@ -45,7 +45,7 @@ for (const format of ['esm', 'cjs']) {
     writeFileSync(file.path, format === 'esm' ? file.text : file.text.replaceAll('.js")', '.cjs")'))
 }
 execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', base], { stdio: 'inherit' })
-for (const file of ['README.md', 'LICENSE', 'CHANGELOG.md'])
+for (const file of ['LICENSE', 'CHANGELOG.md'])
   if (existsSync(file)) copyFileSync(file, base + '/' + file)
 const sizes = {}
 for (const name of [

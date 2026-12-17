@@ -131,7 +131,7 @@ for (const id of Object.keys(specs)) {
     }
     const reference = (sizes[id] = await measure(id))
     if (size.min >= reference.min || size.gzip >= reference.gzip)
-      throw Error('idb-keyval preview must beat the pinned original in both size measurements')
+      throw Error('idb-keyval build must beat the pinned original in both size measurements')
   }
   if (limit && gzip > limit) throw Error(pkg.name + ' exceeds its size budget')
 }

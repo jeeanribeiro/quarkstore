@@ -1,7 +1,7 @@
 {
   "name": "@quarkstore/db",
-  "version": "0.1.0-alpha.1",
-  "description": "Typed indexed queries and atomic local transactions on IndexedDB",
+  "version": "1.0.0",
+  "description": "A typed IndexedDB database with indexed queries, cursor pagination, migrations and atomic transactions.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -30,10 +30,20 @@
     "url": "git+https://github.com/jeeanribeiro/quarkstore.git",
     "directory": "packages/db"
   },
-  "homepage": "https://jeanribeiro.dev/quarkstore/",
+  "homepage": "https://jeanribeiro.dev/quarkstore/platform/db",
   "publishConfig": {
     "access": "public",
-    "tag": "next",
+    "tag": "latest",
     "registry": "https://registry.npmjs.org/"
-  }
+  },
+  "bugs": {
+    "url": "https://github.com/jeeanribeiro/quarkstore/issues"
+  },
+  "keywords": [
+    "indexeddb",
+    "typescript",
+    "offline-first",
+    "database",
+    "quarkstore"
+  ]
 }

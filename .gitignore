@@ -12,7 +12,6 @@ primary-*.json
 primary-results.csv
 site/public/bench.js
 site/public/third-party.txt
-packages/quarkstore/README.md
 packages/quarkstore/LICENSE
 packages/quarkstore/CHANGELOG.md
 *.log
@@ -30,3 +29,6 @@ packages/core/LICENSE
 packages/localforage/LICENSE
 packages/idb-keyval/LICENSE
 packages/wasm/rust/target/
+
+site/public/llms.txt
+site/public/llms-full.txt

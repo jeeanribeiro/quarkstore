@@ -6,8 +6,10 @@ export const scoped = ['core', 'localforage', 'idb-keyval', ...databases]
 export function metadata(id) {
   const dir = 'packages/' + id
   const pkg = JSON.parse(readFileSync(dir + '/package.json', 'utf8'))
-  const archive = pkg.name.replace(/^@/, '').replace('/', '-') + '-' + pkg.version + '.tgz'
-  return { dir, pkg, archive }
+  const filename = pkg.name.replace(/^@/, '').replace('/', '-') + '-' + pkg.version + '.tgz'
+  // npm normalizes @quarkstore/idb and quarkstore-idb to the same filename.
+  const archive = id === 'idb' ? 'scoped-' + filename : filename
+  return { dir, pkg, archive, filename }
 }
 
 export function npm(args, cwd = process.cwd()) {

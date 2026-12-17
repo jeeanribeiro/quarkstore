@@ -1,6 +1,10 @@
 # QuarkStore Sync
 
-`@quarkstore/sync` · 0.1.0-alpha.1 · MIT · [Installation and local archives](https://jeanribeiro.dev/quarkstore/db)
+[Documentation](https://jeanribeiro.dev/quarkstore/platform/sync) · [Source](https://github.com/jeeanribeiro/quarkstore/tree/main/packages/sync) · MIT
+
+```sh
+npm install @quarkstore/sync @quarkstore/db
+```
 
 Install replication before the first local write. Each device needs its own IndexedDB database, with a distinct name for each account and workspace. Register the same configuration in every writing tab or worker. Direct IndexedDB writes bypass the queue. Existing rows need to be explicitly submitted with put or bulkPut. Use immutable JSON documents with string or finite numeric primary keys. Write timestamps as numbers. Use attachment references for files.
 
@@ -63,4 +67,4 @@ Use POST on the endpoint followed by `/v1?workspace=team&action=pull` with a Bea
 | download | hash and offset. Returns base64 data and total size |
 | metrics, compact, cleanup | Owner counters, history compaction or orphan collection |
 
-Revisions are server-assigned. Replay an unacknowledged operation with the same id. On expiration, read the snapshot from cursor zero and preserve local intents. Tombstones remain in the latest document set. Cleanup retains files referenced in current documents and retained history. This preview targets one server instance. Keep uploads below the configured file limit and batch bodies below the request limit.
+Revisions are server-assigned. Replay an unacknowledged operation with the same id. On expiration, read the snapshot from cursor zero and preserve local intents. Tombstones remain in the latest document set. Cleanup retains files referenced in current documents and retained history. This server targets one server instance. Keep uploads below the configured file limit and batch bodies below the request limit.

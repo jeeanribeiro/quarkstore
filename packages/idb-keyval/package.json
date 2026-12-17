@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/idb-keyval",
-  "version": "1.0.0-alpha.6",
+  "version": "1.0.0",
   "description": "QuarkStore key-value functions for IndexedDB with native keys and atomic batches.",
   "license": "MIT",
   "homepage": "https://jeanribeiro.dev/quarkstore/",
@@ -17,7 +17,8 @@
     "storage",
     "offline",
     "typescript",
-    "idb-keyval"
+    "idb-keyval",
+    "quarkstore"
   ],
   "type": "module",
   "sideEffects": false,
@@ -67,7 +68,7 @@
   ],
   "publishConfig": {
     "access": "public",
-    "tag": "next",
+    "tag": "latest",
     "registry": "https://registry.npmjs.org/"
   }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0 · 2026-12-17
+
+- Introduce QuarkStore DB with typed schemas, indexed queries, cursor pagination, transactional updates and migrations. Independent writes remain the default.
+- Add commit-aware live queries, React, Vue and Svelte adapters, opt-in Rust compression, the SQLite sync reference server and the development inspector.
+- Ship the standalone key-value API, core and four compatibility packages. Check the [migration guide](https://jeanribeiro.dev/quarkstore/migration) for driver, import and add-on boundaries.
+- Preserve the DB preview layout and public table names. Test upgrades on a copy before switching an existing database.
+
 ## 1.0.0-rc.4 · 2026-12-14
 
 - Fix a missed cross-tab notification when closing a synced store while a write is pending. The local handle closes immediately. Its channel drains accepted writes and releases on completion or rollback.

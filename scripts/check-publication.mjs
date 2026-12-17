@@ -16,7 +16,7 @@ for (const id of ['quarkstore', ...scoped, ...platform, 'wasm']) {
     file,
     '--dry-run',
     '--tag',
-    'next',
+    'latest',
     '--access',
     'public',
     '--ignore-scripts',

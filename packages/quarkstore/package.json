@@ -1,6 +1,6 @@
 {
   "name": "quarkstore-idb",
-  "version": "1.0.0-rc.4",
+  "version": "1.0.0",
   "description": "Typed IndexedDB storage with optional microtask batching, localForage compatibility and bounded caches.",
   "license": "MIT",
   "homepage": "https://jeanribeiro.dev/quarkstore/",
@@ -18,7 +18,8 @@
     "storage",
     "typescript",
     "offline",
-    "cache"
+    "cache",
+    "quarkstore"
   ],
   "type": "module",
   "sideEffects": false,
@@ -62,7 +63,7 @@
   ],
   "publishConfig": {
     "access": "public",
-    "tag": "next",
+    "tag": "latest",
     "registry": "https://registry.npmjs.org/"
   }
 }

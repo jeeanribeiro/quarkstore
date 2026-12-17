@@ -95,7 +95,7 @@ try {
     '--access',
     'public',
     '--tag',
-    'next',
+    'latest',
     '--registry=https://registry.npmjs.org/',
   ])
   console.log(archive, digest)

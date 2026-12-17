@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/idb",
-  "version": "1.0.0-alpha.4",
+  "version": "1.0.0",
   "description": "Typed IndexedDB transactions, promise-based requests and async cursors for idb 8 applications.",
   "license": "(MIT AND ISC)",
   "homepage": "https://jeanribeiro.dev/quarkstore/",
@@ -16,7 +16,8 @@
     "indexeddb",
     "idb",
     "database",
-    "typescript"
+    "typescript",
+    "quarkstore"
   ],
   "type": "module",
   "sideEffects": false,
@@ -46,7 +47,7 @@
   ],
   "publishConfig": {
     "access": "public",
-    "tag": "next",
+    "tag": "latest",
     "registry": "https://registry.npmjs.org/"
   }
 }

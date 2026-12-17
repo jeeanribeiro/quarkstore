@@ -1,6 +1,10 @@
 # QuarkStore Svelte
 
-`@quarkstore/svelte` · 0.1.0-alpha.1 · MIT · [Installation and local archives](https://jeanribeiro.dev/quarkstore/db)
+[Documentation](https://jeanribeiro.dev/quarkstore/platform/svelte) · [Source](https://github.com/jeeanribeiro/quarkstore/tree/main/packages/svelte) · MIT
+
+```sh
+npm install @quarkstore/svelte @quarkstore/db svelte
+```
 
 Use Svelte 5 stores with direct queries or a readable store of queries.
 

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, renameSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { scoped, metadata, npm } from './packages.mjs'
@@ -46,12 +46,16 @@ const examples = {
 
 mkdirSync('artifacts', { recursive: true })
 for (const id of scoped) {
-  const { archive, dir, pkg } = metadata(id)
+  const { archive, dir, pkg, filename } = metadata(id)
   const file = resolve('artifacts', archive)
+  const staging = mkdtempSync(resolve('artifacts', 'pack-'))
   const [packed] = JSON.parse(
-    npm(['pack', './' + dir, '--json', '--ignore-scripts', '--pack-destination', 'artifacts']),
+    npm(['pack', './' + dir, '--json', '--ignore-scripts', '--pack-destination', staging]),
   )
-  if (packed.filename !== archive || pkg.name !== '@quarkstore/' + id) throw Error('Unexpected archive')
+  if (packed.filename !== filename || pkg.name !== '@quarkstore/' + id)
+    throw Error('Unexpected archive')
+  renameSync(join(staging, filename), file)
+  rmSync(staging, { recursive: true })
   const files = packed.files.map((f) => f.path)
   for (const required of [
     'LICENSE',

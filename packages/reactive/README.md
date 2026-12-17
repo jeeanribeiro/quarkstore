@@ -1,6 +1,10 @@
 # QuarkStore Reactive
 
-`@quarkstore/reactive` · 0.1.0-alpha.1 · MIT · [Installation and local archives](https://jeanribeiro.dev/quarkstore/db)
+[Documentation](https://jeanribeiro.dev/quarkstore/platform/reactive) · [Source](https://github.com/jeeanribeiro/quarkstore/tree/main/packages/reactive) · MIT
+
+```sh
+npm install @quarkstore/reactive @quarkstore/db
+```
 
 Subscribe to committed query results. Equivalent live queries on a database handle share work and data. Treat returned rows as read-only.
 

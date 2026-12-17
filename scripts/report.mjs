@@ -98,9 +98,9 @@ if (primary) {
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n')
   if (archive) {
-    assert.equal(current, '1.0.0-rc.4', 'Choose a new archive directory for the next release')
+    assert.match(current, /^\d+\.\d+\.\d+$/)
     assert.ok(['linux', 'win32'].includes(platform), 'Choose a dedicated archive for this platform')
-    const dir = platform === 'linux' ? 'site/public/rc4/linux/' : 'site/public/rc4/'
+    const dir = 'site/public/benchmarks/' + current + '/' + platform + '/'
     mkdirSync(dir, { recursive: true })
     for (const engine of engines) copyFileSync('primary-' + engine + '.json', dir + engine + '.json')
     writeFileSync(dir + 'results.csv', csv)

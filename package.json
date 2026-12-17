@@ -21,7 +21,7 @@
     "bench": "node scripts/bench.mjs",
     "bench:primary": "node scripts/bench.mjs --primary && node scripts/report.mjs --primary",
     "bench:archive": "node scripts/report.mjs --archive",
-    "release:check": "npm run verify && node scripts/pack-wasm.mjs && node scripts/check-publication.mjs",
+    "release:check": "npm run verify && node scripts/pack-wasm.mjs && node scripts/release-manifest.mjs && node scripts/check-publication.mjs",
     "wasm:build": "node scripts/build-wasm.mjs",
     "wasm:verify": "npm run wasm:build && node scripts/test-frames.mjs && node scripts/pack-wasm.mjs && node bench/advanced/codec.mjs",
     "bench:wasm": "node bench/advanced/codec.mjs --bench",
@@ -62,7 +62,9 @@
     "test:sync-app": "node scripts/test-example-sync.mjs",
     "bench:sync": "node bench/db/sync.mjs",
     "bench:db-report": "node bench/db/report.mjs",
-    "size:db": "node scripts/platform-size.mjs"
+    "size:db": "node scripts/platform-size.mjs",
+    "release:pack": "npm run check && npm run build && npm run coverage && npm run test:pack && node scripts/pack-wasm.mjs && node scripts/release-manifest.mjs && node scripts/check-publication.mjs",
+    "release:verify": "node scripts/release-manifest.mjs --registry"
   },
   "overrides": {
     "vitepress": {

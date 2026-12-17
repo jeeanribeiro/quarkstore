@@ -1,7 +1,7 @@
 {
   "name": "@quarkstore/sync",
-  "version": "0.1.0-alpha.1",
-  "description": "Offline replication for QuarkStore DB with a SQLite reference server",
+  "version": "1.0.0",
+  "description": "Offline replication for QuarkStore DB with conflict resolution and a Node.js SQLite server.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -27,7 +27,7 @@
     "quarkstore-sync": "./dist/cli.js"
   },
   "dependencies": {
-    "@quarkstore/db": "0.1.0-alpha.1",
+    "@quarkstore/db": "1.0.0",
     "@noble/hashes": "1.8.0"
   },
   "peerDependencies": {},
@@ -36,10 +36,21 @@
     "url": "git+https://github.com/jeeanribeiro/quarkstore.git",
     "directory": "packages/sync"
   },
-  "homepage": "https://jeanribeiro.dev/quarkstore/",
+  "homepage": "https://jeanribeiro.dev/quarkstore/platform/sync",
   "publishConfig": {
     "access": "public",
-    "tag": "next",
+    "tag": "latest",
     "registry": "https://registry.npmjs.org/"
-  }
+  },
+  "bugs": {
+    "url": "https://github.com/jeeanribeiro/quarkstore/issues"
+  },
+  "keywords": [
+    "indexeddb",
+    "typescript",
+    "offline-first",
+    "database",
+    "sync",
+    "quarkstore"
+  ]
 }

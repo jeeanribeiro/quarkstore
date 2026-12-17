@@ -1,6 +1,10 @@
 # QuarkStore Vue
 
-`@quarkstore/vue` · 0.1.0-alpha.1 · MIT · [Installation and local archives](https://jeanribeiro.dev/quarkstore/db)
+[Documentation](https://jeanribeiro.dev/quarkstore/platform/vue) · [Source](https://github.com/jeeanribeiro/quarkstore/tree/main/packages/vue) · MIT
+
+```sh
+npm install @quarkstore/vue @quarkstore/db vue
+```
 
 Use Vue 3.3 or newer. Call composables inside setup. Pass a getter when query parameters can change. Avoid deep proxies around database handles.
 

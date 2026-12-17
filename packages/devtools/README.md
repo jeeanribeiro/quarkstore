@@ -1,6 +1,10 @@
 # QuarkStore DevTools
 
-`@quarkstore/devtools` · 0.1.0-alpha.1 · MIT · [Installation and local archives](https://jeanribeiro.dev/quarkstore/db)
+[Documentation](https://jeanribeiro.dev/quarkstore/platform/devtools) · [Source](https://github.com/jeeanribeiro/quarkstore/tree/main/packages/devtools) · MIT
+
+```sh
+npm install @quarkstore/devtools @quarkstore/db
+```
 
 Load the inspector on demand in development. No framework is required.
 

@@ -40,6 +40,9 @@ class Channel<T> {
   state: State<T> = { loading: true, data: [] }
   listeners = new Set<() => void>()
   private controller?: AbortController
+  private timer?: ReturnType<typeof setTimeout>
+  private missed = false
+  private rest = 0
   private stop?: () => void
   private revision?: number
   constructor(readonly query: ReadableQuery<T>) {}
@@ -47,20 +50,43 @@ class Channel<T> {
     this.state = state
     for (const notify of this.listeners) notify()
   }
-  refresh = async () => {
+  private cancel() {
     this.controller?.abort()
-    const request = (this.controller = new AbortController())
+    clearTimeout(this.timer)
+    this.timer = undefined
+    this.missed = false
+  }
+  refresh = async () => {
+    this.cancel()
+    const request = (this.controller = new AbortController()),
+      start = performance.now()
     try {
       const data = await this.query.toArray(request.signal)
       if (!request.signal.aborted) this.publish({ data, loading: false })
     } catch (error) {
       if (!request.signal.aborted) this.publish({ data: this.state.data, error, loading: false })
     } finally {
-      if (this.controller === request) this.controller = undefined
+      if (this.controller === request) {
+        this.controller = undefined
+        const now = performance.now()
+        this.rest = now + (now - start)
+        if (this.missed) this.invalidate()
+      }
+    }
+  }
+  // Let a running read finish and publish, then read once more. Restarting it on each commit
+  // would show nothing for as long as another tab keeps writing. A read also blocks writers,
+  // so wait for as long as the last one took before starting the next.
+  private invalidate() {
+    if (this.controller) this.missed = true
+    else if (!this.timer) {
+      const wait = this.rest - performance.now()
+      if (wait > 0) this.timer = setTimeout(this.refresh, wait)
+      else void this.refresh()
     }
   }
   private patch(changes: Change[]) {
-    if (this.controller || this.state.error || this.state.loading) return false
+    if (this.controller || this.timer || this.state.error || this.state.loading) return false
     const q = this.query,
       { key } = q.definition,
       limit = q.settings.limit ?? Infinity
@@ -130,7 +156,7 @@ class Channel<T> {
       'invalidate',
       q.name + (gap ? ' missed commit' : external ? ' remote commit' : ' refill'),
     )
-    void this.refresh()
+    this.invalidate()
   }
   private reconcile = async () => {
     try {
@@ -153,7 +179,7 @@ class Channel<T> {
       globalThis.addEventListener?.('online', this.reconcile)
       globalThis.document?.addEventListener('visibilitychange', this.reconcile)
       this.stop = () => {
-        this.controller?.abort()
+        this.cancel()
         stop()
         clearInterval(timer)
         globalThis.removeEventListener?.('online', this.reconcile)

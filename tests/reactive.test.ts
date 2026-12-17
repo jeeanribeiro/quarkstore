@@ -31,6 +31,135 @@ test('committed top 50 stays full, shared subscriptions and stale reads', async 
   expect(query.getSnapshot().loading).toBe(true)
   db.close()
 })
+const open = () =>
+  database(crypto.randomUUID(), {
+    version: 1,
+    tables: { tasks: table<{ id: number }>().primaryKey('id') },
+  })
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+test('commits that outpace the read neither cancel it nor stack up more reads', async () => {
+  const db = open(),
+    q = db.tasks.limit(5),
+    read = q.toArray.bind(q)
+  let running = 0,
+    peak = 0,
+    ended = -Infinity
+  const pauses: number[] = []
+  vi.spyOn(q, 'toArray').mockImplementation(async (signal) => {
+    peak = Math.max(peak, ++running)
+    pauses.push(performance.now() - ended)
+    // The snapshot belongs to the start of the read. Later commits are not part of it.
+    const rows = await read(signal)
+    await pause(20)
+    running--
+    ended = performance.now()
+    return rows
+  })
+  const published = vi.fn()
+  const sub = live(q).subscribe(published),
+    channel = new BroadcastChannel('quark:' + db.name)
+  let revision = 100
+  const commit = () =>
+    channel.postMessage({
+      sender: 'another tab',
+      revision: ++revision,
+      external: true,
+      changes: [{ table: 'tasks' }],
+    })
+  let timer
+  try {
+    await vi.waitFor(() => expect(published).toHaveBeenCalledTimes(1))
+    timer = setInterval(commit, 4)
+    await vi.waitFor(() => expect(published.mock.calls.length).toBeGreaterThan(4), { timeout: 3000 })
+    clearInterval(timer)
+    expect(peak).toBe(1)
+    // A read blocks the writers of its table, so they get a pause of about the same length.
+    expect(Math.min(...pauses)).toBeGreaterThan(10)
+  } finally {
+    clearInterval(timer)
+    channel.close()
+    sub.unsubscribe()
+    db.close()
+  }
+})
+test('a commit during a read is picked up by the next one even when nothing follows it', async () => {
+  const db = open(),
+    q = db.tasks.limit(5),
+    read = q.toArray.bind(q)
+  const seen: number[][] = []
+  let reads = 0
+  vi.spyOn(q, 'toArray').mockImplementation(async (signal) => {
+    const rows = await read(signal)
+    // Commit between the snapshot and its publication.
+    if (++reads === 1) await db.tasks.put({ id: 7 })
+    return rows
+  })
+  const sub = live(q).subscribe((rows) => seen.push(rows.map((row) => row.id)))
+  await vi.waitFor(() => expect(seen).toEqual([[], [7]]))
+  sub.unsubscribe()
+  db.close()
+})
+test('a local edit never appears ahead of an earlier commit that is still waiting to be read', async () => {
+  const db = open(),
+    q = db.tasks.limit(5),
+    read = q.toArray.bind(q)
+  vi.spyOn(q, 'toArray').mockImplementation(async (signal) => {
+    await pause(60)
+    return read(signal)
+  })
+  const seen: number[][] = []
+  const sub = live(q).subscribe((rows) => seen.push(rows.map((row) => row.id)))
+  const channel = new BroadcastChannel('quark:' + db.name)
+  try {
+    await vi.waitFor(() => expect(seen).toEqual([[]]), { interval: 1 })
+    // Another tab commits a row while the live query still pauses after its first read.
+    await db.run(
+      ['tasks'],
+      [
+        (tx, next) => {
+          tx.objectStore('tasks').put({ id: 1 })
+          tx.objectStore('$quark').put(1, 'revision')
+          next()
+        },
+      ],
+    )
+    channel.postMessage({ sender: 'tab', revision: 1, external: true, changes: [{ table: 'tasks' }] })
+    await pause(5)
+    await db.tasks.put({ id: 2 })
+    expect(await db.metadata('revision')).toBe(2)
+    await vi.waitFor(() => expect(seen.at(-1)).toEqual([1, 2]), { timeout: 2000 })
+    expect(seen.filter((ids) => ids.includes(2) && !ids.includes(1))).toEqual([])
+  } finally {
+    channel.close()
+    sub.unsubscribe()
+    db.close()
+  }
+})
+test('unsubscribing during a read or the pause after it leaves nothing running', async () => {
+  const db = open(),
+    q = db.tasks.limit(5),
+    read = q.toArray.bind(q)
+  const spy = vi.spyOn(q, 'toArray').mockImplementation(async (signal) => {
+    await pause(60)
+    return read(signal)
+  })
+  const quiet = async (reads: number) => {
+    await pause(160)
+    expect(spy).toHaveBeenCalledTimes(reads)
+  }
+  const published = vi.fn()
+  const paused = live(q).subscribe(published)
+  await vi.waitFor(() => expect(published).toHaveBeenCalled(), { interval: 1 })
+  db.refresh('tasks')
+  paused.unsubscribe()
+  await quiet(1)
+  const reading = live(q).subscribe(() => {})
+  await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(2), { interval: 1 })
+  db.refresh('tasks')
+  reading.unsubscribe()
+  await quiet(2)
+  db.close()
+})
 test('mutations and explicit optimistic rollback', async () => {
   let mark = 0
   const m = mutation(async (x: number) => {

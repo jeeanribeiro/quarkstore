@@ -16,6 +16,8 @@ await stream.refresh()
 sub.unsubscribe()
 ```
 
-A commit affecting up to 64 rows can update the shared result in memory. The query applies the changes in order and publishes once. Changes outside the current result can be skipped. Removing a row from a full page triggers a bounded reread before publishing. Larger batches, missed revisions and cross-context notifications trigger fresh reads. Cancellation suppresses stale results. The last subscriber releases the timer, channel and event handlers. An external writer should call `db.refresh('tasks')` after its transaction completes.
+A commit affecting up to 64 rows can update the shared result in memory. The query applies the changes in order and publishes once. Changes outside the current result can be skipped. Removing a row from a full page triggers a bounded reread before publishing. Larger batches, missed revisions and cross-context notifications trigger fresh reads. Cancellation suppresses stale results. The last subscriber releases the timers, channel and event handlers. An external writer should call `db.refresh('tasks')` after its transaction completes.
+
+A commit does not restart a read that is already running. The query publishes that result and then reads once more. Before the next read it waits for as long as the last one took, because a read blocks writes to the same table. Frequent commits from another tab are combined this way, and the last one is always shown. Call `refresh()` to read immediately.
 
 Use `getSnapshot()`, `getServerSnapshot()` and `listen(notify)` to build bindings. Snapshots contain data, loading and error. For optimistic UI, `await optimistic(() => { showDraft(); return undoDraft }, saveDraft)` rolls back the UI if saving rejects. Optimism never writes an unconfirmed row into the shared query.

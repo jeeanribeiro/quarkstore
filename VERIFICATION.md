@@ -1,4 +1,12 @@
-# QuarkStore 1.0.0 verification
+# QuarkStore release verification
+
+## Platform 1.1.0
+
+The [tested runtime](https://github.com/jeeanribeiro/quarkstore/commit/98d3d507304c606a39ccdfe2cf139cee2b14b802) passed 182 unit tests, 180 browser checks and the [extended benchmarks](https://github.com/jeeanribeiro/quarkstore/actions/runs/50095934942). Platform coverage reached 99.39% of lines and 96.31% of branches. Android Chrome and iPhone Safari both completed ten functional checks including a shared file. The iPhone session was backgrounded, which limits timing comparisons.
+
+Compared with 1.0.0, 14 of 120 individual comparisons of writes, commits and live queries had a ratio of means above 1.05. None had a paired 95% interval entirely above that threshold. See [current bundle sizes](bench/db/sizes.json) and [1.0.0 sizes](bench/db/sizes-1.0.0.json).
+
+## Version 1.0.0
 
 December 17, 2026 · [Public registry](https://www.npmjs.com/package/@quarkstore/db) · [Release files](https://github.com/jeeanribeiro/quarkstore/releases/tag/v1.0.0) · [Documentation](https://jeanribeiro.dev/quarkstore/)
 

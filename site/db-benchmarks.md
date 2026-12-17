@@ -5,6 +5,10 @@ import DatabaseLab from './.vitepress/theme/DatabaseLab.vue'
 
 # DB performance lab
 
+## Version 1.1.0
+
+The minified DB uses 6,921 bytes with gzip. Live queries bring it to 8,428 bytes. In 100 pairs on Chromium, the median time to sync a 50-row queue between two clients dropped from 135.5 to 113.9 ms on Linux and from 197.3 to 167.6 ms on Windows. Both used local SQLite servers. On Windows, p95 conflict handling rose from 49.5 to 53.7 ms. [Inspect the CI benchmarks](https://github.com/jeeanribeiro/quarkstore/actions/runs/50095934942).
+
 ## Version 1.0
 
 **How fast is QuarkStore DB?** Across 110 desktop comparisons with Dexie, the geometric mean latency was 24.7% lower. In 19 cases QuarkStore took more than 5% longer. Reads of consecutive keys account for much of the overall gain.

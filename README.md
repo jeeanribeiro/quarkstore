@@ -118,9 +118,9 @@ Back up the original store. Verify records on a copy, test rollback and then swi
 
 [Release verification](VERIFICATION.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
-- **Bundle size** was 6,667 bytes for DB and 8,045 bytes including live queries with esbuild, minification and gzip. [Compare bundlers and optional features](bench/db/sizes.json).
-- **Latency** was 24.7% lower than Dexie by geometric mean over 110 desktop cases. Excluding timings near the clock’s resolution and reads of consecutive keys reduced the advantage to 12.1%. In 19 cases DB was over 5% slower. [Inspect the measurements](https://jeanribeiro.dev/quarkstore/db-benchmarks) or [download the paired summary](bench/db/stable-summary.json).
-- **Devices** passed ten functional checks each on Android Chrome and iPhone Safari. The iPhone page lost foreground visibility during measurement. Its write timings are inconclusive.
+- **Bundle size** for 1.1.0 was 6,921 bytes for DB and 8,428 bytes including live queries with esbuild, minification and gzip. [Compare bundlers and optional features](bench/db/sizes.json).
+- **Latency** for 1.0.0 was 24.7% lower than Dexie by geometric mean over 110 desktop cases. Excluding timings near the clock’s resolution and reads of consecutive keys reduced the advantage to 12.1%. In 19 cases DB was over 5% slower. [Inspect the measurements](https://jeanribeiro.dev/quarkstore/db-benchmarks) or [download the paired summary](bench/db/stable-summary.json).
+- **Devices** passed ten functional checks each on Android Chrome and iPhone Safari with the 1.1.0 runtime, including a file exchanged through the sync server. The iPhone tab lost foreground visibility during the session, so its timings are inconclusive.
 - **Storage** is subject to browser quota and eviction. Keep backups. The sync server is a single-instance reference with application-supplied authentication. Public demos use local data.
 
 ## Contributing and automation

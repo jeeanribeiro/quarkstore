@@ -3,6 +3,7 @@ import { withBase } from 'vitepress'
 import { ref } from 'vue'
 import Orbit from './Orbit.vue'
 import IndexDemo from './IndexDemo.vue'
+import { version as dbVersion } from '../../../packages/db/package.json'
 import sizes from '../../../bench/db/sizes.json'
 const copied = ref(false)
 const prefix = withBase('/')
@@ -22,12 +23,12 @@ async function copy() {
     <div class="space">
       <section class="hero wrap">
         <div class="lead">
-          <span class="chip"><i></i>v1.0.0 <b> / </b> STABLE</span>
+          <span class="chip"><i></i>v{{ dbVersion }} <b> / </b> STABLE</span>
           <h1>Quark<span>Store</span></h1>
           <h2>IndexedDB for offline web apps.</h2>
           <p>
-            QuarkStore DB lets you save and query records in the browser with JavaScript or
-            TypeScript. Add sync when you need the same data on another device.
+            QuarkStore DB lets you save and query records in the browser with JavaScript or TypeScript.
+            Add sync when you need the same data on another device.
           </p>
           <div class="actions">
             <a class="action main" :href="prefix + 'db'">Get started <span>→</span></a
@@ -51,7 +52,7 @@ async function copy() {
               </svg>
             </button>
           </div>
-          <a class="download" :href="withBase('/platform/quarkstore-db-1.0.0.tgz')" download
+          <a class="download" :href="withBase('/platform/quarkstore-db-' + dbVersion + '.tgz')" download
             >Download .tgz ↘</a
           >
           <a class="download agent" :href="prefix + 'packages'">Choose a package →</a>

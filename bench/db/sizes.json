@@ -1,26 +1,26 @@
 {
   "DB": {
     "esbuild": {
-      "min": 16656,
-      "gzip": 6667,
-      "brotli": 6077
+      "min": 17252,
+      "gzip": 6921,
+      "brotli": 6330
     },
     "rollup": {
-      "min": 16992,
-      "gzip": 6529,
-      "brotli": 5951
+      "min": 17611,
+      "gzip": 6781,
+      "brotli": 6173
     }
   },
   "DB + live": {
     "esbuild": {
-      "min": 20751,
-      "gzip": 8045,
-      "brotli": 7334
+      "min": 21714,
+      "gzip": 8428,
+      "brotli": 7669
     },
     "rollup": {
-      "min": 21120,
-      "gzip": 7880,
-      "brotli": 7173
+      "min": 22110,
+      "gzip": 8245,
+      "brotli": 7507
     }
   },
   "Migration": {
@@ -37,50 +37,50 @@
   },
   "React": {
     "esbuild": {
-      "min": 4339,
-      "gzip": 1841,
-      "brotli": 1658
+      "min": 4706,
+      "gzip": 1956,
+      "brotli": 1763
     },
     "rollup": {
-      "min": 4386,
-      "gzip": 1809,
-      "brotli": 1626
+      "min": 4757,
+      "gzip": 1926,
+      "brotli": 1735
     }
   },
   "Vue": {
     "esbuild": {
-      "min": 4588,
-      "gzip": 1914,
-      "brotli": 1717
+      "min": 4955,
+      "gzip": 2035,
+      "brotli": 1840
     },
     "rollup": {
-      "min": 4654,
-      "gzip": 1883,
-      "brotli": 1686
+      "min": 5025,
+      "gzip": 2000,
+      "brotli": 1796
     }
   },
   "Svelte": {
     "esbuild": {
-      "min": 4413,
-      "gzip": 1862,
-      "brotli": 1679
+      "min": 4780,
+      "gzip": 1981,
+      "brotli": 1789
     },
     "rollup": {
-      "min": 4485,
-      "gzip": 1827,
-      "brotli": 1638
+      "min": 4856,
+      "gzip": 1941,
+      "brotli": 1739
     }
   },
   "Sync client": {
     "esbuild": {
-      "min": 13076,
-      "gzip": 6095,
-      "brotli": 5324
+      "min": 15581,
+      "gzip": 7083,
+      "brotli": 6215
     },
     "rollup": {
-      "min": 12959,
-      "gzip": 5853,
-      "brotli": 5083
+      "min": 15512,
+      "gzip": 6781,
+      "brotli": 5950
     }
   },
   "DevTools": {
@@ -121,14 +121,14 @@
   },
   "Dexie adapter": {
     "esbuild": {
-      "min": 88604,
-      "gzip": 31670,
-      "brotli": 28402
+      "min": 88596,
+      "gzip": 31663,
+      "brotli": 28391
     },
     "rollup": {
-      "min": 89550,
-      "gzip": 30290,
-      "brotli": 27101
+      "min": 89542,
+      "gzip": 30285,
+      "brotli": 27084
     }
   },
   "Wasm binary": {

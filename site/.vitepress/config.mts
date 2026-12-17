@@ -1,3 +1,4 @@
+import { version as dbVersion } from '../../packages/db/package.json'
 import { defineConfig } from 'vitepress'
 import { describe, searchHead } from './search.mts'
 
@@ -91,7 +92,7 @@ export default defineConfig({
     logo: '/mark.svg',
     socialLinks: [{ icon: 'github', link: 'https://github.com/jeeanribeiro/quarkstore' }],
     footer: {
-      message: `QuarkStore 1.0.0 · <a href="${base}agents">Agent resources</a> · <a href="${base}third-party.txt">Licenses</a>`,
+      message: `QuarkStore ${dbVersion} · <a href="${base}agents">Agent resources</a> · <a href="${base}third-party.txt">Licenses</a>`,
       copyright: '© 2026 QuarkStore contributors',
     },
   },

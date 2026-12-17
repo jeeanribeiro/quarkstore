@@ -1,3 +1,4 @@
+import { version as dbVersion } from '../../packages/db/package.json'
 import type { HeadConfig, PageData } from 'vitepress'
 
 const site = 'https://jeanribeiro.dev/quarkstore/'
@@ -111,7 +112,7 @@ export function searchHead({ pageData: p }: { pageData: PageData }): HeadConfig[
     codeRepository: repo,
     programmingLanguage: ['TypeScript', 'JavaScript', 'Rust'],
     description: info[''][1],
-    version: '1.0.0',
+    version: dbVersion,
     image,
     sameAs: ['https://www.npmjs.com/package/@quarkstore/db', repo],
   }

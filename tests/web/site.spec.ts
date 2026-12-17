@@ -127,6 +127,14 @@ test('published downloads and benchmark releases work below the site base', asyn
     await page.goto(path)
     const downloads = page.locator('a[download]')
     await expect(downloads.first()).toBeVisible()
+    if (path === './') {
+      const { version } = JSON.parse(readFileSync('packages/db/package.json', 'utf8'))
+      await expect(page.locator('.chip')).toContainText('v' + version)
+      await expect(downloads.first()).toHaveAttribute(
+        'href',
+        new URL('platform/quarkstore-db-' + version + '.tgz', baseURL).pathname,
+      )
+    }
     for (const url of await downloads.evaluateAll((links) =>
       links.map((l) => (l as HTMLAnchorElement).href),
     )) {

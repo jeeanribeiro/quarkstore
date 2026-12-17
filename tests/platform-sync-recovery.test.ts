@@ -541,3 +541,60 @@ test('a restore between session and push or pull rejects stale work without cons
   await next.sync.flush()
   expect(await next.notes.has('offline')).toBe(false)
 })
+
+test('acknowledging a batch keeps a newer edit made during the push', async () => {
+  const { endpoint } = await start()
+  const db = database(crypto.randomUUID(), { version: 1, tables: { notes: schema } })
+  const peer = device(endpoint)
+  const pushed: string[][] = []
+  const sync = createSync(db, {
+    endpoint,
+    workspace: 'demo',
+    token: () => 'user',
+    tables: ['notes'],
+    automatic: false,
+    fetch: async (url, init) => {
+      const response = await fetch(url, init)
+      if (new URL(String(url)).searchParams.get('action') === 'push') {
+        const ops = JSON.parse(String(init!.body)).operations
+        pushed.push(ops.map((op: { key: string }) => op.key))
+        if (pushed.length === 1) await db.notes.put({ id: 'b', title: 'updated in flight' })
+        if (pushed.length > 2) throw Error('Unexpected retry')
+      }
+      return response
+    },
+  })
+  cleanup.push(() => {
+    sync.dispose()
+    db.close()
+  })
+  await db.notes.bulkPut([{ id: 'a' }, { id: 'b', title: 'original' }, { id: 'c' }])
+  await sync.flush()
+  await peer.sync.flush()
+  expect(pushed).toEqual([['a', 'b', 'c'], ['b']])
+  expect(await all(peer)).toEqual([{ id: 'a' }, { id: 'b', title: 'updated in flight' }, { id: 'c' }])
+  expect(await sync.stats()).toMatchObject({ pending: 0, conflicts: 0 })
+})
+
+test('checking the binding once per batch still rejects a later transaction from another workspace', async () => {
+  const { endpoint } = await start()
+  const a = device(endpoint)
+  await a.notes.bulkPut([{ id: 'a' }, { id: 'b' }])
+  a.sync.dispose()
+  const other = createSync(a.db, {
+    endpoint,
+    workspace: 'other',
+    token: () => 'user',
+    tables: ['notes'],
+    automatic: false,
+  })
+  try {
+    await expect(a.notes.bulkPut([{ id: 'a', title: 'wrong' }, { id: 'c' }])).rejects.toThrow(
+      'separate database',
+    )
+    expect(await all(a)).toEqual([{ id: 'a' }, { id: 'b' }])
+    expect(await a.sync.stats()).toMatchObject({ pending: 2 })
+  } finally {
+    other.dispose()
+  }
+})

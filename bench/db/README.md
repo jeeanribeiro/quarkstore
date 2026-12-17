@@ -12,6 +12,15 @@ Use Node 22.15 or newer. Install workspace dependencies with `npm ci`. Install t
 - `npm run bench:db-report` calculates 1,000 paired bootstrap resamples, latency ratios, strict win counts and percentiles. `npm run size:db -- --wasm` measures both JS bundlers and the binary.
 - `npm run coverage` runs compatibility gates and a separate preview report. Both coverage gates require at least 95% branch and 95% line coverage. Run the complete local suite with `npm run verify`. A single invocation of the CLI uses the npm environment for packing.
 
+### Sync comparisons against a release
+
+Fetch the v1.0.0 tag first. Set `OUTPUT` to a fresh directory under `artifacts/` and use `PAIRS=100` and `BASELINE_REF=v1.0.0` for both commands.
+
+- `node bench/db/sync-writes.mjs chromium firefox webkit chrome msedge` alternates the order of two databases after eight warmup pairs. It times local put, update and 50-row bulkPut with sync attached and no network. Each series checks the committed rows and their queued values. Each browser JSON lists the two columns in measurement order by version.
+- `npm run bench:sync` alternates two complete client and server versions on Chromium after two warmup pairs. Each uses its own SQLite file and two local clients. It times replication of a 50-row queue, conflict handling and a 64 KiB attachment round trip. The release measurements appear under `previous` in `sync.json`. Omit `BASELINE_REF` to measure the current build alone.
+
+The extended GitHub Actions workflow runs both comparisons and saves the raw samples alongside the DB matrix. Compare like browsers and operating systems. Inspect p95 as well as the median.
+
 The initial main-page runs used the early engine before compound-prefix corrections. The shared browser workload begins with SHA-256 2c643c746073. Worker runs use the corrected build with digest prefix 3096b48d9. Read each raw JSON file for the full browser version and bundle digest. Small values, quantized timers, overlapping background tasks and repeated writes can affect the outcome. Treat these as exploratory measurements.
 
 ## Atomic update regression

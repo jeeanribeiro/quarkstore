@@ -30,6 +30,8 @@ jobs:
         shell: bash
     env:
       BROWSER: ${{ matrix.browser }}
+      # Finer timers avoid zero-length samples on Firefox.
+      ISOLATED: ${{ matrix.browser == 'firefox' && '1' || '0' }}
       BASELINE_TS: artifacts/reference/db.ts
       BASELINE_LIVE_TS: artifacts/reference/live.ts
     steps:
@@ -59,6 +61,11 @@ jobs:
             done
             node bench/db/report.mjs
           done
+      - name: Compare offline writes and verify queued records with sync enabled
+        run: OUTPUT=artifacts/db/sync-writes node bench/db/sync-writes.mjs "$BROWSER"
+      - name: Compare two clients with separate SQLite servers
+        if: matrix.browser == 'chromium'
+        run: OUTPUT=artifacts/db/replication BASELINE_REF=v1.0.0 PAIRS=100 node bench/db/sync.mjs
       - name: Measure reads against the same physical store
         if: matrix.browser == 'firefox'
         run: |

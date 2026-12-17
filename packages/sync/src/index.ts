@@ -153,12 +153,17 @@ export function createSync<S extends Database>(
       else if (r.result !== binding) fail(Error('Use a separate database for each user and workspace'))
     }
   }
+  // A transaction holds an exclusive write lock on the metadata store.
+  const checked = new WeakSet<IDBTransaction>()
   function hook(tx: IDBTransaction, c: Change, fail: (e: unknown) => void) {
     if (!tables.includes(c.table)) return
     if (typeof c.key !== 'string' && typeof c.key !== 'number')
       throw Error('Use string or number keys and bulkDelete instead of clear')
     const store = tx.objectStore(meta)
-    bind(store, fail)
+    if (!checked.has(tx)) {
+      bind(store, fail)
+      checked.add(tx)
+    }
     const intent = { id: uid(), table: c.table, key: c.key, value: c.deleted ? null : c.value }
     valid(intent)
     store.put(intent, key(out, intent))
@@ -230,8 +235,30 @@ export function createSync<S extends Database>(
   async function call(action: string, body?: any, signal?: AbortSignal) {
     return (await send(action, body, signal)).json() as Promise<any>
   }
+  // Successful pushes only change metadata. Confirm the batch in one transaction,
+  // retaining newer local edits and any newer base received by another tab.
+  function confirm(receipts: { id: string; remote: Remote }[]) {
+    return db.run<void>(
+      [],
+      [
+        (tx, done) => {
+          const store = tx.objectStore(meta)
+          for (const { id, remote } of receipts) {
+            const previous = store.get(key(base, remote))
+            const queued = store.get(key(out, remote))
+            queued.onsuccess = () => {
+              if (queued.result?.id === id) store.delete(key(out, remote))
+              if (!previous.result || previous.result.revision < remote.revision)
+                store.put(remote, key(base, remote))
+            }
+          }
+          done()
+        },
+      ],
+    )
+  }
   // `lost` means that the server no longer has the revision a pushed edit was based on.
-  function apply(remote: Remote, history?: string, receipt?: Operation, lost = false) {
+  function apply(remote: Remote, history?: string, lost = false) {
     if (!tables.includes(remote.table)) return Promise.resolve()
     const { table, key: pk, value, revision } = remote,
       { key: field, indexes } = db.options.tables[table]
@@ -252,7 +279,6 @@ export function createSync<S extends Database>(
               const known: Known | undefined = previous.result
               const pending: Operation | undefined = queued.result
               const conflict: Conflict | undefined = conflicted.result
-              if (receipt && pending?.id === receipt.id) s.delete(key(out, remote))
               // A version from before the local one has nothing to add to it.
               const older = lost || revision <= (known?.shared ?? -1)
               if (older ? conflict : known && known.revision >= revision) {
@@ -262,10 +288,6 @@ export function createSync<S extends Database>(
               const prior = older ? value : conflict ? conflict.base : (known?.value ?? null)
               const local = pending ? pending.value : conflict?.local
               s.put(remote, key(base, remote))
-              if (receipt) {
-                done()
-                return
-              }
               // After a fork there is no common document to merge against. A missing base
               // must not be mistaken for a deliberate deletion on either side.
               const deleted = local !== undefined && (local === null) !== (value === null)
@@ -341,7 +363,7 @@ export function createSync<S extends Database>(
               fail(Error('Authenticated user mismatch'))
               return
             }
-            s.put(id, 'principal')
+            if (principal.result === undefined) s.put(id, 'principal')
             // Every entry after the known one is a restore. A device that has none yet started
             // with the first history.
             const at =
@@ -349,7 +371,8 @@ export function createSync<S extends Database>(
             let shared = Math.min(...histories.slice(at + 1).map((h) => h.revision))
             // Copying an old database file back leaves no entry. The cursor can still reveal it.
             if (shared === Infinity && cursor.result > revision) shared = 0
-            if (histories.length) s.put(histories[histories.length - 1].id, 'history')
+            const latest = histories.at(-1)?.id
+            if (latest && latest !== history.result) s.put(latest, 'history')
             if (shared === Infinity) {
               next()
               return
@@ -428,6 +451,7 @@ export function createSync<S extends Database>(
       }
       size = Math.min(batchSize, size * 2)
       if (results.length !== operations.length) throw Error('Incomplete receipts')
+      const accepted: { id: string; remote: Remote }[] = []
       for (let i = 0; i < results.length; i++) {
         const { id, conflict, remote } = results[i],
           op = operations[i]
@@ -438,12 +462,14 @@ export function createSync<S extends Database>(
           (conflict && remote.revision === op.revision)
         )
           throw Error('Invalid receipt')
-        await apply(
-          remote,
-          history,
-          conflict ? undefined : op,
-          conflict && remote.revision < op.revision,
-        )
+        if (remote.value !== null && remote.value[db.options.tables[op.table].key] !== op.key)
+          throw Error('Remote primary key mismatch')
+        if (!conflict) accepted.push({ id, remote })
+      }
+      if (accepted.length) await confirm(accepted)
+      for (let i = 0; i < results.length; i++) {
+        const { conflict, remote } = results[i]
+        if (conflict) await apply(remote, history, remote.revision < operations[i].revision)
       }
       update({ sent: status.sent + results.length })
     }

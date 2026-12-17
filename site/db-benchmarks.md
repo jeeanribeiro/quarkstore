@@ -7,7 +7,18 @@ import DatabaseLab from './.vitepress/theme/DatabaseLab.vue'
 
 ## Version 1.1.0
 
-The minified DB uses 6,921 bytes with gzip. Live queries bring it to 8,428 bytes. In 100 pairs on Chromium, the median time to sync a 50-row queue between two clients dropped from 135.5 to 113.9 ms on Linux and from 197.3 to 167.6 ms on Windows. Both used local SQLite servers. On Windows, p95 conflict handling rose from 49.5 to 53.7 ms. [Inspect the CI benchmarks](https://github.com/jeeanribeiro/quarkstore/actions/runs/50095934942).
+The [1.1.0 release](./release-1-1) adds recovery checks and changes how Sync confirms writes. The minified DB uses 6,921 bytes with esbuild and gzip. Live queries bring it to 8,428 bytes. Those entries grew by 254 and 383 bytes respectively.
+
+We compared two Chromium clients using a local SQLite server over 100 paired runs per workload. The queue test replicates 50 pending rows. The conflict test measures a separate workload.
+
+| Workload | 1.0.0 | 1.1.0 |
+| --- | ---: | ---: |
+| Linux queue, median | 135.5 ms | 113.9 ms |
+| Windows queue, median | 197.3 ms | 167.6 ms |
+| Windows conflict, median | 36.0 ms | 35.3 ms |
+| Windows conflict, p95 | 49.5 ms | 53.7 ms |
+
+The queues drained faster on both systems. Slow conflict resolutions on Windows took longer. Network latency and server load will affect your results. [Inspect the CI benchmarks](https://github.com/jeeanribeiro/quarkstore/actions/runs/50095934942).
 
 ## Version 1.0
 
@@ -25,11 +36,15 @@ A negative percentage means less time. The last row is more relevant if your app
 
 The [test code](https://github.com/jeeanribeiro/quarkstore/tree/main/bench/db) used 1,000 small records in five Windows browsers, on a page and in a worker. Each case compared 100 pairs of runs. Other processes shared the machine. Check the operation, browser and context closest to your app below.
 
+## Explore the data
+
+The size table uses the 1.1.0 release catalog. The latency selector covers the 1.0 and preview datasets.
+
 <DatabaseLab />
 
 ## Device checks
 
-On December 17, Android Chrome and iPhone Safari each passed all ten functional checks, including peer replication and attachment recovery. The main iPhone page lost foreground visibility during the run. Its write timings cannot support a foreground performance claim. The platform suite measured 99.33% line coverage and 95.85% branch coverage. Coverage excludes browser and Rust runs.
+On December 17, 2026, Android Chrome and iPhone Safari each passed ten functional checks in two 1.1.0 runs, including peer replication and attachment recovery. Safari lost foreground visibility in both sessions, so its timings are inconclusive. The [1.1.0 verification report](https://github.com/jeeanribeiro/quarkstore/blob/main/VERIFICATION.md#platform-110) records 99.39% line coverage and 96.31% branch coverage for the platform suite. Coverage excludes browser and Rust runs.
 
 ## Earlier preview results
 

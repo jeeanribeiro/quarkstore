@@ -2,10 +2,11 @@
 
 ## 1.1.0 · 2026-12-17
 
+[Release files](https://github.com/jeeanribeiro/quarkstore/releases/tag/v1.1.0) · [Upgrade guide](https://jeanribeiro.dev/quarkstore/release-1-1) · [Verification](VERIFICATION.md#platform-110)
+
 This release updates DB, Reactive, Sync, React, Vue, Svelte and DevTools together. The key-value packages, compatibility adapters and Wasm stay at 1.0.0.
 
 - Sync confirms successful writes in one transaction per batch. A newer edit made while the request is in flight stays in the offline queue.
-
 - Sync server: answer a malformed request target with 400 instead of ending the process. Read an oversized request to its end, so that its connection can be used again.
 - Sync: keep a conflict open when its row is edited, until `resolve` is called. `resolve` now also rejects a conflict whose local version has changed since it was read.
 - Sync: report a remote row that repeats a unique value as a conflict. Split large pushes, and set aside a document that the server refuses. Neither stops the other changes any more.

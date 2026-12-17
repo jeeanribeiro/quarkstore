@@ -74,6 +74,7 @@ export default defineConfig({
         text: 'QuarkStore DB',
         items: [
           { text: 'Get started', link: '/db' },
+          { text: 'What’s new in 1.1.0', link: '/release-1-1' },
           { text: 'Questions and answers', link: '/answers' },
           { text: 'DB performance', link: '/db-benchmarks' },
           ...['db', 'reactive', 'react', 'vue', 'svelte', 'wasm', 'sync', 'devtools'].map((id) => ({
@@ -92,7 +93,7 @@ export default defineConfig({
     logo: '/mark.svg',
     socialLinks: [{ icon: 'github', link: 'https://github.com/jeeanribeiro/quarkstore' }],
     footer: {
-      message: `QuarkStore ${dbVersion} · <a href="${base}agents">Agent resources</a> · <a href="${base}third-party.txt">Licenses</a>`,
+      message: `<a href="${base}release-1-1">QuarkStore ${dbVersion}</a> · <a href="${base}agents">Agent resources</a> · <a href="${base}third-party.txt">Licenses</a>`,
       copyright: '© 2026 QuarkStore contributors',
     },
   },

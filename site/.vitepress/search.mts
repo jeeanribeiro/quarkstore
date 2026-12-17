@@ -12,6 +12,10 @@ const info: Record<string, [string, string]> = {
     'Get started with QuarkStore DB',
     'Save a task and query it by status in a browser with @quarkstore/db. Copy the JavaScript or TypeScript example, then try React, Vue or Svelte.',
   ],
+  'release-1-1': [
+    'QuarkStore 1.1.0 release notes and upgrade guide',
+    'Upgrade from QuarkStore 1.0. Try the IndexedDB index comparison, check skipped migrations and learn how to recover offline edits after a SQLite restore.',
+  ],
   packages: [
     'Choose a package',
     'Choose a QuarkStore database or key-value package for localForage, idb-keyval, idb or Dexie. Check the default keys, stores and transaction behavior.',

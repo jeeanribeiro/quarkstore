@@ -1,8 +1,8 @@
 # QuarkStore roadmap
 
-[Version 1.0](VERIFICATION.md) includes fourteen stable packages. The [catalog](https://jeanribeiro.dev/quarkstore/platform/packages.json) lists their public exports, dependency graph and release archives. The [release procedure](RELEASING.md) covers publication and verification. Earlier [adapter benchmarks](QUALIFICATION.md) retain their original build identities.
+[Version 1.1.0](VERIFICATION.md) updates seven of the fourteen stable packages. It covers skipped schema versions, live queries during sustained writes and recovery after a server restore. The [upgrade guide](https://jeanribeiro.dev/quarkstore/release-1-1) explains changes in behavior. The [catalog](https://jeanribeiro.dev/quarkstore/platform/packages.json) lists versions, exports, dependencies and downloads.
 
-## Priorities after 1.0
+## Priorities after 1.1
 
 - **DB and Reactive.** Investigate same-value atomic updates and measure end-to-end latency on more physical devices. Preserve committed results, page refill, transaction isolation and the size budgets.
 - **Key-value packages.** Compare point reads with bounded range probes under sparse, dense and mixed keys. Keep the small import paths and caller-owned transactions intact. Check rollback when an invalid entry follows valid entries.

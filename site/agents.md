@@ -2,6 +2,14 @@
 
 Start with the package that matches the application's storage model. Give your assistant the [documentation index](./llms.txt), the [complete Markdown reference](./llms-full.txt) or the [machine-readable catalog](./platform/packages.json). The catalog lists every package, export path, version, peer dependency, archive and digest.
 
+## Upgrading from 1.0
+
+Use the [1.1.0 upgrade guide](./release-1-1) and check the catalog before editing a lockfile. DB, Reactive, React, Vue, Svelte, Sync and DevTools ship at 1.1.0. The other seven packages remain at 1.0.0.
+
+- Inspect `explain().requires` for fields that can be missing. Test a row without each optional field. Check ordering and restart pagination if the index changes.
+- Keep seed migrations enabled on fresh databases unless the application explicitly opts out. Test upgrades that skip a schema version.
+- Treat `flush()` errors as possible partial success. Preserve the complete conflict object, including `history`, and reread stale conflicts before asking the user to choose again.
+
 ## Choose the API first
 
 Use `@quarkstore/db` for indexed queries and `@quarkstore/core` for string keys. The `quarkstore-idb/sync` entry signals local changes across tabs. The separate `@quarkstore/sync` package replicates DB records over HTTP. The similarly named `@quarkstore/idb` is the idb adapter.

@@ -4,6 +4,10 @@
 
 QuarkStore is a family of JavaScript and TypeScript packages for storing data in the browser. Its database, `@quarkstore/db`, runs directly on IndexedDB. It supports typed tables, compound indexes, cursor pagination, schema migrations and atomic transactions.
 
+## What changed in 1.1.0?
+
+DB prefers exact indexes and runs skipped migrations in order. Live queries keep publishing during frequent writes. Sync can recover after a server restore and keep other documents moving when one upload fails. [Try the index comparison and read the upgrade guide](./release-1-1).
+
 ## Which package should I install?
 
 Use `npm install @quarkstore/db` for a new project with indexed records. For a small string-keyed store, use `@quarkstore/core`. Choose `quarkstore-idb` when you need its cache or notification modules. The separate `@quarkstore/idb` package implements the idb API. [Compare package interfaces](./packages).
@@ -36,4 +40,4 @@ The 1.1.0 benchmark entry measured 6,921 bytes after esbuild minification and gz
 
 ## Is it faster than Dexie?
 
-It depends on the workload. Across 110 desktop comparisons using 1,000 records, geometric mean latency was 24.7% lower. Excluding consecutive reads and timings near the clock’s resolution reduced the advantage to 12.1%. In 19 cases latency was more than 5% higher. The [benchmark lab](./db-benchmarks) links to raw timings by browser, execution context and operation.
+It depends on the workload. Across 110 desktop comparisons using 1,000 records, **QuarkStore DB 1.0.0** had 24.7% lower geometric mean latency. Excluding consecutive reads and timings near the clock’s resolution reduced the advantage to 12.1%. In 19 cases latency was more than 5% higher. The [benchmark lab](./db-benchmarks) separates the 1.1.0 measurements from this earlier comparison.

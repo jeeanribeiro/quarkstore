@@ -23,7 +23,9 @@ async function copy() {
     <div class="space">
       <section class="hero wrap">
         <div class="lead">
-          <span class="chip"><i></i>v{{ dbVersion }} <b> / </b> STABLE</span>
+          <a class="chip" :href="prefix + 'release-1-1'">
+            <i></i>v{{ dbVersion }} <b>/</b> What’s new <span aria-hidden="true">→</span>
+          </a>
           <h1>Quark<span>Store</span></h1>
           <h2>IndexedDB for offline web apps.</h2>
           <p>

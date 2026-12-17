@@ -170,6 +170,35 @@ test('published downloads and benchmark releases work below the site base', asyn
   await expect(page.getByLabel('Scenario').locator('option').nth(1)).toBeAttached()
 })
 
+test('the 1.1 upgrade guide compares exact and compound indexes in IndexedDB', async ({
+  page,
+  request,
+  baseURL,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto('./')
+  await page
+    .getByRole('link', { name: /What’s new/ })
+    .first()
+    .click()
+  await expect(page).toHaveURL(/\/release-1-1(?:\.html)?$/)
+  await expect(page.locator('h1')).toHaveText('QuarkStore 1.1.0')
+  const demo = page.getByRole('region', { name: 'Index comparison' })
+  await demo.getByRole('button', { name: 'Compare indexes' }).click()
+  await expect(demo).toContainText('1 of 2 tasks')
+  await expect(demo).toContainText('Requires due')
+  await expect(demo).toContainText('2 of 2 tasks')
+  await expect(demo).toContainText('No extra fields required')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  const guide = page.getByRole('link', { name: 'Try the local conflict demo' })
+  await expect(guide).toHaveJSProperty('href', new URL('studio/conflict.html', baseURL).href)
+  for (const file of ['llms.txt', 'llms-full.txt']) {
+    const text = await (await request.get('./' + file)).text()
+    expect(text).toContain('https://jeanribeiro.dev/quarkstore/release-1-1')
+    expect(text).not.toContain('<IndexComparison')
+  }
+})
+
 test('all public pages use English and canonical project URLs', async ({ page }) => {
   for (const slug of [
     '',
@@ -182,6 +211,7 @@ test('all public pages use English and canonical project URLs', async ({ page })
     'packages',
     'databases',
     'answers',
+    'release-1-1',
     'agents',
     'db',
     'db-benchmarks',
@@ -445,6 +475,12 @@ test('query demo reads the selected index and exposes agent resources', async ({
   for (const p of catalog) {
     expect(p.version).toBe(versions.get(p.name))
     const archive = await request.get('./platform/' + p.archive.split('/').pop())
+    expect(
+      'sha512-' +
+        createHash('sha512')
+          .update(await archive.body())
+          .digest('base64'),
+    ).toBe(p.integrity)
     expect(
       createHash('sha256')
         .update(await archive.body())

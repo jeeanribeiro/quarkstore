@@ -10,7 +10,7 @@ Save data in the browser and query it offline with IndexedDB.</p>
 <p align="center">
   <a href="https://www.npmjs.com/package/@quarkstore/db"><img alt="DB on npm" src="https://img.shields.io/npm/v/%40quarkstore%2Fdb?label=npm%20%C2%B7%20db&color=087f68"></a>
   <a href="https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml"><img alt="Linux, Windows and macOS CI" src="https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://jeanribeiro.dev/quarkstore/db-benchmarks"><img alt="Measured DB size 6.67 KB minified and gzipped" src="https://img.shields.io/badge/DB%20%C2%B7%20gzip-6.67%20KB-087f68"></a>
+  <a href="https://jeanribeiro.dev/quarkstore/db-benchmarks"><img alt="Measured DB size 6.92 KB minified and gzipped" src="https://img.shields.io/badge/DB%20%C2%B7%20gzip-6.92%20KB-087f68"></a>
   <a href="LICENSE"><img alt="DB license MIT" src="https://img.shields.io/badge/DB%20license-MIT-395baa"></a>
 </p>
 
@@ -22,6 +22,8 @@ Save data in the browser and query it offline with IndexedDB.</p>
   <a href="https://jeanribeiro.dev/quarkstore/db-benchmarks">Benchmarks</a> ·
   <a href="https://jeanribeiro.dev/quarkstore/agents">For agents</a>
 </p>
+
+> **[QuarkStore 1.1.0](https://github.com/jeeanribeiro/quarkstore/releases/tag/v1.1.0)** fixes queries that could miss rows with optional fields. Live views keep updating during writes from another tab, and a failed upload no longer holds up unrelated edits. [Try the index example and upgrade from 1.0](https://jeanribeiro.dev/quarkstore/release-1-1).
 
 ## Which package do I need?
 
@@ -118,6 +120,7 @@ Back up the original store. Verify records on a copy, test rollback and then swi
 
 [Release verification](VERIFICATION.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
+- **Sync** in 1.1.0 took a median 113.9 ms to replicate 50 queued rows on Linux, down from 135.5 ms in 1.0.0. On Windows the median fell from 197.3 to 167.6 ms, while conflict handling at p95 rose from 49.5 to 53.7 ms. Each comparison used 100 paired Chromium runs with local SQLite. [See the workloads](https://jeanribeiro.dev/quarkstore/db-benchmarks).
 - **Bundle size** for 1.1.0 was 6,921 bytes for DB and 8,428 bytes including live queries with esbuild, minification and gzip. [Compare bundlers and optional features](bench/db/sizes.json).
 - **Latency** for 1.0.0 was 24.7% lower than Dexie by geometric mean over 110 desktop cases. Excluding timings near the clock’s resolution and reads of consecutive keys reduced the advantage to 12.1%. In 19 cases DB was over 5% slower. [Inspect the measurements](https://jeanribeiro.dev/quarkstore/db-benchmarks) or [download the paired summary](bench/db/stable-summary.json).
 - **Devices** passed ten functional checks each on Android Chrome and iPhone Safari with the 1.1.0 runtime, including a file exchanged through the sync server. The iPhone tab lost foreground visibility during the session, so its timings are inconclusive.

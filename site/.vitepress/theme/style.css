@@ -99,6 +99,12 @@
 .chip b {
   color: var(--fog);
 }
+.chip:hover,
+.chip:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--vp-c-brand-soft);
+}
 .chip i,
 .status i {
   display: inline-block;

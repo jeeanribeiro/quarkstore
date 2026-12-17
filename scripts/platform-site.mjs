@@ -15,6 +15,10 @@ import assert from 'node:assert/strict'
 
 const dir = 'site/public/platform/'
 const root = 'https://jeanribeiro.dev/quarkstore/'
+// Published archives can differ from local packs in executable bits and Wasm build output.
+const release = process.env.QUARKSTORE_RELEASE_DIR
+const reviewed = release && JSON.parse(readFileSync(join(release, 'release.json'), 'utf8'))
+if (release) assert.equal(reviewed.length, 14)
 mkdirSync(dir, { recursive: true })
 const manifest = []
 const packages = []
@@ -24,6 +28,7 @@ const title =
 const index = [
   title,
   '## Getting started',
+  '- [Upgrade to 1.1.0](' + root + 'release-1-1) covers query plans, migrations and sync recovery.',
   '- [Choose a package](' +
     root +
     'packages): Indexed records, string keys or an existing library API.',
@@ -59,8 +64,20 @@ try {
         info.files.some((f) => f.path === 'dist/codec.wasm'),
         'Run npm run wasm:build first',
       )
-    const file = join(stage, filename)
-    const sha = createHash('sha256').update(readFileSync(file)).digest('hex')
+    const file = release ? join(release, archive) : join(stage, filename)
+    const bytes = readFileSync(file)
+    const sha = createHash('sha256').update(bytes).digest('hex')
+    const integrity = 'sha512-' + createHash('sha512').update(bytes).digest('base64')
+    if (release) {
+      const entry = reviewed.find((p) => p.name === pkg.name)
+      assert.equal(entry?.version, pkg.version, pkg.name)
+      assert.equal(entry.archive, archive)
+      assert.equal(entry.sha256, sha, archive)
+      assert.equal(entry.integrity, integrity, archive)
+      assert.deepEqual(entry.exports, Object.keys(pkg.exports))
+      assert.deepEqual(entry.dependencies, pkg.dependencies || {})
+      assert.deepEqual(entry.peers, pkg.peerDependencies || {})
+    } else assert.equal(integrity, info.integrity)
     copyFileSync(file, dir + archive)
     writeFileSync(dir + archive + '.sha256', sha + '  ' + archive + '\n')
     if (id === 'quarkstore')
@@ -84,7 +101,7 @@ try {
       source: 'https://github.com/jeeanribeiro/quarkstore/tree/main/' + source,
       archive: root + 'platform/' + archive,
       sha256: sha,
-      integrity: info.integrity,
+      integrity,
       license: pkg.license,
       exports: Object.keys(pkg.exports),
       dependencies: pkg.dependencies || {},
@@ -106,6 +123,10 @@ writeFileSync(
     title,
     readFileSync('site/agents.md', 'utf8').replace(/\]\(\.\//g, '](' + root),
     readFileSync('site/answers.md', 'utf8').replaceAll('](./', '](' + root),
+    readFileSync('site/release-1-1.md', 'utf8')
+      .replace(/^<script setup>[\s\S]*?<\/script>\s*/, '')
+      .replace('<IndexComparison />', '[Run the comparison](' + root + 'release-1-1)')
+      .replaceAll('](./', '](' + root),
     ...docs,
   ].join('\n\n---\n\n') + '\n',
 )

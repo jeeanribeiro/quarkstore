@@ -53,7 +53,7 @@ defineProps({ panel: String })
       </div>
     </template>
     <template v-else>
-      <h3>Bundle size in bytes</h3>
+      <h3>Bundle size in bytes · 1.1.0 release</h3>
       <label
         >Bundler
         <select v-model="tool">
@@ -81,7 +81,7 @@ defineProps({ panel: String })
         Bytes per entry point. React, Vue and Svelte are peers. Each row measures its own exports.
         <a :href="link('sizes.json')" download>Download sizes</a>
       </p>
-      <h3>Time per operation in milliseconds</h3>
+      <h3>Time per operation in milliseconds · 1.0 and preview</h3>
       <p>
         Choose a browser and a baseline to compare. Page runs on the main thread. Worker runs in the
         background. The adapter baseline is @quarkstore/dexie, while Dexie is the original library.

@@ -23,7 +23,7 @@ Review the staged names, versions, checksums, access and tags before approving. 
 
 ## Verify and deploy
 
-- Run `npm run release:verify` from the checkout with the original archives. This checks latest, SHA-512 integrity and the SHA-256 of each download. Test installation by version in a fresh consumer.
+- Run `npm run release:verify` from the checkout with the original archives. This checks latest, SHA-512 integrity and the SHA-256 of each download. Run `npm run release:consumer` to install by version in a fresh project and execute the README examples.
 - Sign the release tag at the tested commit. Attach the exact archives, JSON manifest and checksums. Describe functional limits, slower cases and migration risks.
 - Build the site with `QUARKSTORE_BASE=/quarkstore/`. Compare the public catalog with the reviewed digests. Deploy only the QuarkStore subtree of the website. Verify the production homepage, documentation, agent resources and downloads.
 - For a regression, preserve the affected artifacts, communicate the impact, restore the previous working site if appropriate and ship a tested patch version. Never silently change historical benchmark data.

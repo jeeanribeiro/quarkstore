@@ -104,6 +104,8 @@ Back up the original store. Verify records on a copy, test rollback and then swi
 
 ## Evidence and trade-offs
 
+[Release verification](VERIFICATION.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
+
 - **Bundle size** was 6,667 bytes for DB and 8,045 bytes including live queries with esbuild, minification and gzip. [Compare bundlers and optional features](bench/db/sizes.json).
 - **Latency** was 24.7% lower than Dexie by geometric mean over 110 desktop cases. Excluding timer-floor cases and consecutive reads reduced the advantage to 12.1%. In 19 cases DB was over 5% slower. [Inspect the measurements](https://jeanribeiro.dev/quarkstore/db-benchmarks) or [download the paired summary](bench/db/stable-summary.json).
 - **Devices** passed ten functional checks each on Android Chrome and iPhone Safari. The iPhone page lost foreground visibility during measurement. Its write timings are inconclusive.

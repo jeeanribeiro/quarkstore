@@ -1,30 +1,22 @@
-# QuarkStore package roadmap
+# QuarkStore roadmap
 
-Five previews can be installed independently. See the [key-value report](SCOPED-VERIFICATION.md) and [database report](DATABASE-VERIFICATION.md). The release candidate at [jeanribeiro.dev/quarkstore](https://jeanribeiro.dev/quarkstore/) uses the original `quarkstore-idb` archive. Keep that archive available while the scoped packages are evaluated.
+[Version 1.0](VERIFICATION.md) includes fourteen stable packages. The [catalog](https://jeanribeiro.dev/quarkstore/platform/packages.json) lists their public exports, dependency graph and release archives. The [release procedure](RELEASING.md) covers publication and verification. Earlier [adapter benchmarks](QUALIFICATION.md) retain their original build identities.
 
-| Package | Stage | Supported path | Evidence still needed before recommending a switch |
-| --- | --- | --- | --- |
-| `@quarkstore/core` | Local alpha | Typed string keys and the RC4 core format | Clean CI, recovery under real storage pressure and representative app benchmarks |
-| `@quarkstore/idb-keyval` | Local alpha | All 13 named functions from the 6.3.0 main entry, native keys and custom stores | Review the Excalidraw adapter size and variable timings. The full export surface now beats the original size. Check version changes and denied storage on real devices. |
-| `@quarkstore/localforage` | Local alpha | IndexedDB, localStorage, custom drivers, serializer, promises and callbacks | Check real profiles, device recovery and rollback. Audit apps for WebSQL and plugin dependencies before proposing any change. |
-| `@quarkstore/idb` | Local alpha | idb 8.0.4 main API with native handles, schema types and async cursors | [Validate more downstream profiles](#idb) |
-| `@quarkstore/dexie` | Local alpha | Modern fork of Dexie 4.4.7 with guarded primary-key reads | [Review extensions and performance](#dexie) |
+## Priorities after 1.0
 
-The package names are provisional until the npm owner and write permissions are confirmed. No package needs another scoped package at runtime. An application that uses both core and the localForage preview uses separate database connections. Measure both bundles together if both are imported.
+- **DB and Reactive.** Investigate same-value atomic updates and measure end-to-end latency on more physical devices. Preserve committed results, page refill, transaction isolation and the size budgets.
+- **Key-value packages.** Compare point reads with bounded range probes under sparse, dense and mixed keys. Keep the small import paths and caller-owned transactions intact. Check rollback when an invalid entry follows valid entries.
+- **Frameworks.** Keep server imports safe and test hydration, cleanup and subscription reuse against supported framework versions.
+- **Sync.** Extend long-running interruption, quota, retention and permission-change coverage. Keep the single-instance reference server reproducible locally.
+- **Developer tools.** Keep the inspector opt-in and protect record contents by default. Maintain a machine-readable catalog, source examples and reference material for coding assistants.
 
-The [December 15 device results](QUALIFICATION.md#physical-device-checks) cover all five storage packages on iPhone Safari 16.6.2 and Android Chrome 158. Both phones passed 32/32 checks. Repeat the earlier Safari abort scenario under backgrounding and storage pressure. Measure mobile performance separately.
+## Compatibility
 
-## First release
-
-1. Run the [candidate checks](RELEASING.md) from a clean checkout. Compare the compiled modules and type declarations against each target version. Inspect the staged site on mobile and desktop and test each install example from an isolated consumer.
-2. Run `npm run test:upstream` and `npm run test:upstream -- --full`. Record every failure and pending case. Resolve public API differences before advertising full compatibility. Preserve the old driver's data on every failure path. Keep unsupported fallback configurations explicit.
-3. Rehearse on a copy of each app's data. Read old records, write new ones, reopen with the original dependency and compare keys, counts, structured values, blobs and ordering. Test quota, backgrounding, multiple tabs and recovery. Check that upgrading or rolling back code never silently changes database names.
-4. Compare equal transaction guarantees. Measure shipped gzip bytes after tree shaking, initialization, peak memory and p50/p95 for real access patterns. Include cold and warm reads, independent writes, atomic batches, sparse keys, duplicates and contention. Report losses as well as gains.
-5. Review each package independently. Verify scope access, versions, license, provenance, checksums and the site. After explicit release approval, publish the reviewed tarball to the candidate tag, reinstall it by name from a clean project and verify the registry digest. Promote to stable separately after testing.
+Use the [key-value report](SCOPED-VERIFICATION.md), [database report](DATABASE-VERIFICATION.md) and [physical-device records](QUALIFICATION.md#physical-device-checks) as historical baselines. Recheck the exact target version and consumer before recommending a switch.
 
 ## idb
 
-The preview implements the main idb 8.0.4 API. Preserve the original type declarations and ISC attribution. The [database checks](bench/advanced/README.md) cover idb, tldraw and Workbox. The next decision depends on full-app results in multiple production browsers. Measure explicit transactions, blocked upgrades across tabs and recovery after interruption on real devices. Check both benefits and regressions against the actual dependency version.
+The adapter implements the main idb 8.0.4 API. Preserve the original type declarations and ISC attribution. The [database checks](bench/advanced/README.md) cover idb, tldraw and Workbox. The next decision depends on full-app results in multiple production browsers. Measure explicit transactions, blocked upgrades across tabs and recovery after interruption on real devices. Check both benefits and regressions against the actual dependency version.
 
 ## Dexie
 

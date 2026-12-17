@@ -1,70 +1,118 @@
-# QuarkStore
+<p align="center">
+  <a href="https://jeanribeiro.dev/quarkstore/"><img src="site/public/mark.svg" width="76" height="76" alt="QuarkStore"></a>
+</p>
 
-[![Tests on Linux, Windows and macOS](https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml)
-[![License MIT](https://img.shields.io/badge/license-MIT-0e7668)](https://github.com/jeeanribeiro/quarkstore/blob/main/LICENSE)
+<h1 align="center">QuarkStore</h1>
 
-Small, typed key-value storage on IndexedDB. Zero runtime dependencies. MIT. Release candidate **1.0.0-rc.4**.
+<p align="center"><strong>Typed IndexedDB for JavaScript and TypeScript.</strong><br>
+Query local data, observe committed changes and keep working offline.</p>
 
-[Live demo](https://jeanribeiro.dev/quarkstore/#playground) · [Getting started](https://jeanribeiro.dev/quarkstore/guide.html) · [API](https://jeanribeiro.dev/quarkstore/api.html) · [Migration](https://jeanribeiro.dev/quarkstore/migration.html) · [Benchmarks](https://jeanribeiro.dev/quarkstore/benchmarks.html)
+<p align="center">
+  <a href="https://www.npmjs.com/package/@quarkstore/db"><img alt="DB on npm" src="https://img.shields.io/npm/v/%40quarkstore%2Fdb?label=npm%20%C2%B7%20db&color=087f68"></a>
+  <a href="https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml"><img alt="Linux, Windows and macOS CI" src="https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://jeanribeiro.dev/quarkstore/db-benchmarks"><img alt="Measured DB size 6.67 KB minified and gzipped" src="https://img.shields.io/badge/DB%20%C2%B7%20gzip-6.67%20KB-087f68"></a>
+  <a href="LICENSE"><img alt="DB license MIT" src="https://img.shields.io/badge/DB%20license-MIT-395baa"></a>
+</p>
 
-## Scoped previews
+<p align="center">
+  <a href="https://jeanribeiro.dev/quarkstore/db"><b>Quick start</b></a> ·
+  <a href="https://jeanribeiro.dev/quarkstore/#query">Run a query</a> ·
+  <a href="https://jeanribeiro.dev/quarkstore/platform/db">API</a> ·
+  <a href="https://jeanribeiro.dev/quarkstore/migration">Migrate</a> ·
+  <a href="https://jeanribeiro.dev/quarkstore/db-benchmarks">Benchmarks</a> ·
+  <a href="https://jeanribeiro.dev/quarkstore/agents">For agents</a>
+</p>
 
-On December 15, 2026, iPhone Safari 16.6.2 and Android Chrome 158 each passed **32/32 functional checks** across all five storage previews. [Inspect the results](QUALIFICATION.md#physical-device-checks) or download the [iPhone](site/public/dec15/alpha6-ios.json) and [Android](site/public/dec15/alpha6-android.json) reports. Mobile performance remains unmeasured.
+## Store your first record
 
-## Install the candidate
+Start with **`@quarkstore/db`** for a new app. The database uses native IndexedDB and has zero runtime dependencies. Framework bindings, live queries, compression and sync are separate imports.
 
-[Download the tarball](https://jeanribeiro.dev/quarkstore/quarkstore-idb-1.0.0-rc.4.tgz), then run `npm install ./quarkstore-idb-1.0.0-rc.4.tgz` in your application. The candidate is distributed directly while npm publication is pending. Requires a browser or worker with IndexedDB. Importing from an SSR process is safe. Open the database on the client.
+```sh
+npm install @quarkstore/db
+```
 
 ```ts
-import { createStore } from 'quarkstore-idb'
+import { database, table } from '@quarkstore/db'
 
-const db = createStore<{ theme: 'light' | 'dark', visits: number }>({ name: 'app' })
-await db.set('theme', 'dark')
-await db.update('visits', n => (n ?? 0) + 1)
-const [theme, visits] = await db.getMany(['theme', 'visits'])
-db.close()
+type Task = { id: string, title: string, status: 'open' | 'done' }
+
+const db = database('workspace', {
+  version: 1,
+  tables: {
+    tasks: table<Task>().primaryKey('id').index('status'),
+  },
+})
+
+await db.tasks.put({ id: 'a', title: 'Try offline mode', status: 'open' })
+
+const open = db.tasks.where({ status: 'open' }).limit(50)
+console.log(await open.toArray()) // [{ id: 'a', title: 'Try offline mode', status: 'open' }]
+console.log(open.explain().strategy) // 'index'
 ```
 
-Single writes commit independently. Use `setMany` for one all-or-nothing transaction, or explicitly pass `batching: 'atomic'` to group adjacent single-key operations of the same mode in a synchronous burst. A failed write can reject the entire group. No speed guarantee for sequential awaits. Keep values immutable until promises settle.
+In JavaScript, remove the type declaration and use `table()`. Imports are safe during server rendering. Open the database on the client, reuse the handle and call `db.close()` when the application releases it.
 
-Repeated keys inside one atomic batch keep their last value. On plain stores, QuarkStore can omit earlier small primitive writes. Objects still go through structured cloning, including overwritten objects. A read, update or separate transaction prevents coalescing across it.
+### Keep the view up to date
 
-| Import | Purpose |
-| --- | --- |
-| `quarkstore-idb` | `createStore` → get, set, has, delete, clear, count, keys, entries, getMany, setMany, deleteMany, update, close |
-| `quarkstore-idb/compat` | default localForage-style instance and named createInstance |
-| `quarkstore-idb/cache` | createCache with ttl in ms, maxEntries and maxBytes |
-| `quarkstore-idb/sync` | createSyncedStore with watch(key or null, callback) |
-| `quarkstore-idb/devtools` | instrument(store) with timing counters and storage estimates |
-
-### Existing localForage users
-
-Check `await old.ready()` and `old.driver() === old.INDEXEDDB`. Record the exact database and store names via `old.config()`. Back up and test on a copy. Close the old clients before changing schema. WebSQL, localStorage, custom drivers, automatic fallback and plugins require separate migration.
-
-```js
-import { createInstance } from 'quarkstore-idb/compat'
-const db = createInstance({ name: 'localforage', storeName: 'keyvaluepairs', existingOnly: true })
-await db.ready()
-console.log(await db.length())
-db.close()
+```sh
+npm install @quarkstore/reactive
 ```
 
-This is in-place access to the same origin and store. `existingOnly` blocks creation, not writes. Do not use `clear` or `dropInstance` as migration steps. Missing keys read as null in compat and undefined in core. Only the cache uses expiration or eviction. Keep the database prefix `quarkstore-cache:` reserved.
+```ts
+import { live } from '@quarkstore/reactive'
 
-### Cross-tab updates
+const subscription = live(open).subscribe({
+  next: rows => console.log(rows),
+  error: console.error,
+})
 
-Closing a synced store stops local listeners immediately. Writes accepted before close can still notify other active instances after commit while the page is alive. Await writes before navigation or closing a tab. BroadcastChannel notifications are best effort.
+await db.tasks.update('a', task => ({ ...task, status: 'done' as const }))
 
-## Verify from source
+// When the view unmounts
+subscription.unsubscribe()
+```
 
-Run `npm run test:random` for the seeded model, `npm run test:random:web` for Chrome and Firefox, and `npm run test:resilience` for browser interruption, quota and concurrency checks. See `lab/README.md` for the test profiles and optional phone checks.
+Individual writes commit independently. Use `bulkPut` or `db.transaction` for all-or-nothing changes. Queue transaction commands synchronously. Fetch network data before starting the transaction. Live queries publish committed results and refill a limited page after a matching record leaves it.
 
-The repository includes a reproducible performance lab in `lab/README.md`. Large reads can skip the range check for widely spaced sequence IDs or a previously observed gap. Only a fresh range check inside the transaction can enable a bulk read. The library never caches values. The storage format and public API remain unchanged.
+## Choose a package
 
-Use Node 22.12+ and npm. Run `npm ci`, `npx playwright install chromium firefox webkit`, `npm run verify`, then `node scripts/serve.mjs`. Open [the local site](http://127.0.0.1:4173/). The local site includes API reference, interactive migration checks, examples and measured results.
+| Use case | Package | Reference |
+| --- | --- | --- |
+| Typed tables, indexes, transactions, migrations | [@quarkstore/db](packages/db) | [API](https://jeanribeiro.dev/quarkstore/platform/db) |
+| Committed live queries | [@quarkstore/reactive](packages/reactive) | [Subscriptions](https://jeanribeiro.dev/quarkstore/platform/reactive) |
+| React 18 and 19 | [@quarkstore/react](packages/react) | [Kanban](https://jeanribeiro.dev/quarkstore/studio/react.html) |
+| Vue 3 | [@quarkstore/vue](packages/vue) | [Document library](https://jeanribeiro.dev/quarkstore/studio/vue.html) |
+| Svelte 5 | [@quarkstore/svelte](packages/svelte) | [Tasks](https://jeanribeiro.dev/quarkstore/studio/svelte.html) |
+| Offline edits and a Node + SQLite reference server | [@quarkstore/sync](packages/sync) | [Conflict demo](https://jeanribeiro.dev/quarkstore/studio/conflict.html) |
+| Embedded development inspector | [@quarkstore/devtools](packages/devtools) | [Playground](https://jeanribeiro.dev/quarkstore/studio/vanilla.html) |
+| Optional Rust/LZ4 compression | [@quarkstore/wasm](packages/wasm) | [Codec guide](https://jeanribeiro.dev/quarkstore/platform/wasm) |
+| String-keyed storage | [@quarkstore/core](packages/core) | [Key-value guide](https://jeanribeiro.dev/quarkstore/guide) |
+| Key-value storage with cache and notification entry points | [quarkstore-idb](packages/quarkstore) | [API](https://jeanribeiro.dev/quarkstore/api) |
 
-Run `npm run bench -- --quick` for smoke measurements or `npm run bench:primary` for 15 measured rounds per engine. Compare independent writes against stock localForage, and atomic batches against Dexie and idb-keyval. The [weekly reports](https://github.com/jeeanribeiro/quarkstore/actions/workflows/benchmarks.yml) include raw timings. Hardware, transaction boundaries and payloads matter.
+### Moving an existing app
 
-## Contribute
+| Existing API | Package | Check before switching |
+| --- | --- | --- |
+| localForage 1.10 | [@quarkstore/localforage](packages/localforage) | Pin the driver, database and store. Export WebSQL data first. |
+| idb-keyval 6 | [@quarkstore/idb-keyval](packages/idb-keyval) | Keep native key types. Review the smaller opt-in entry points. |
+| idb 8 | [@quarkstore/idb](packages/idb) | Preserve upgrade callbacks and transaction lifetimes. This is a different package from `quarkstore-idb`. |
+| Dexie 4.4.7 | [@quarkstore/dexie](packages/dexie) | Test schema upgrades and add-ons separately. The adapter is a Dexie fork. |
 
-See the [contribution guide](https://github.com/jeeanribeiro/quarkstore/blob/main/CONTRIBUTING.md) for development, benchmarks and review. Use [private security reporting](https://github.com/jeeanribeiro/quarkstore/blob/main/SECURITY.md) for vulnerabilities. The project uses the [MIT license](https://github.com/jeeanribeiro/quarkstore/blob/main/LICENSE).
+Back up the original store. Verify records on a copy, test rollback and then switch providers. For a new schema, [rehearse an import](https://jeanribeiro.dev/quarkstore/studio/migrate.html) into a separate destination. See the [compatibility evidence](https://jeanribeiro.dev/quarkstore/databases) for tested versions and limits.
+
+## Evidence and trade-offs
+
+- **Bundle size** was 6,667 bytes for DB and 8,045 bytes including live queries with esbuild, minification and gzip. [Compare bundlers and optional features](bench/db/sizes.json).
+- **Latency** was 24.7% lower than Dexie by geometric mean over 110 desktop cases. Excluding timer-floor cases and consecutive reads reduced the advantage to 12.1%. In 19 cases DB was over 5% slower. [Inspect the measurements](https://jeanribeiro.dev/quarkstore/db-benchmarks) or [download the paired summary](bench/db/stable-summary.json).
+- **Devices** passed ten functional checks each on Android Chrome and iPhone Safari. The iPhone page lost foreground visibility during measurement. Its write timings are inconclusive.
+- **Storage** is subject to browser quota and eviction. Keep backups. The sync server is a single-instance reference with application-supplied authentication. Public demos use local data.
+
+## Contributing and automation
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, [AGENTS.md](AGENTS.md) for the repository map and [RELEASING.md](RELEASING.md) for artifact verification. Report vulnerabilities [privately](SECURITY.md).
+
+For integrations, use the [agent index](https://jeanribeiro.dev/quarkstore/llms.txt), [complete Markdown](https://jeanribeiro.dev/quarkstore/llms-full.txt) or [JSON package catalog](https://jeanribeiro.dev/quarkstore/platform/packages.json). The catalog includes dependency ranges, entry points and SHA-256 digests.
+
+## License
+
+Original code is [MIT](LICENSE). The [Dexie fork](packages/dexie/NOTICE) uses Apache-2.0. The [idb declarations](packages/idb/UPSTREAM-LICENSE) retain ISC terms. See [codec notices](packages/wasm/LZ4-LICENSE) and each package's license files for details.

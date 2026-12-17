@@ -1,0 +1,31 @@
+name: Performance regression
+description: Report a reproducible latency, memory or bundle size change.
+title: "[Performance] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Package, version and baseline
+      placeholder: "@quarkstore/db 1.0.0 vs native IndexedDB with revision tracking"
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Browser, OS, device and execution context
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction
+      description: Include synthetic inputs, indexes, transaction boundaries and whether the database is cold or warm.
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Observed results
+      description: Include sample counts and units. Remove credentials, private URLs and real records.
+    validations:
+      required: true

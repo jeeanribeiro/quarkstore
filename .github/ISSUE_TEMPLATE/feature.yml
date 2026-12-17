@@ -1,0 +1,15 @@
+name: Feature request
+description: Propose a new capability or API improvement.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to build?
+      description: Include your package and current workaround.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested usage
+      description: A small example helps us assess ergonomics, migration impact and bundle cost.

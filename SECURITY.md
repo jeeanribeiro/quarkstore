@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-QuarkStore is in release candidate testing. Please reproduce issues on the latest candidate when safe. Older candidates are preserved for comparison. Security fixes target the latest candidate and the next release.
+Report issues in any package. Security fixes target the current 1.x release line. Reproduce on the latest patch when safe. Earlier alpha and RC builds remain available as historical evidence.
 
 ## Report a vulnerability privately
 
@@ -19,4 +19,5 @@ QuarkStore follows the browser's IndexedDB origin and storage rules. Scripts tha
 - Keep sensitive production data out of demos, benchmarks and bug reports.
 - Use a backup and a copy of the database for migration tests. The compatibility module can write to existing localForage stores.
 - Handle rejected writes, quota errors and interrupted sessions. A successful transaction cannot prevent later eviction or user-initiated deletion.
-- Keep the optional device test on trusted networks. Its one-time local HTTP link expires after one report or 20 minutes.
+- Run device tests only on trusted networks with synthetic data. Keep session URLs, authentication headers, server credentials and raw user data out of public reports.
+- The sync server is a single-instance reference. Provide your own authentication and authorization policy before handling user data. Demo credentials are for local tests.

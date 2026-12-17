@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a vulnerability privately
+    url: https://github.com/jeeanribeiro/quarkstore/security/advisories/new
+    about: Keep security details and sensitive data out of public issues.
+  - name: Documentation and interactive examples
+    url: https://jeanribeiro.dev/quarkstore/db
+    about: Run an indexed query or review package selection and migration guidance.

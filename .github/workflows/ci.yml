@@ -35,6 +35,11 @@ jobs:
       - if: runner.os != 'Linux'
         run: npx playwright install chromium firefox webkit
       - run: npm run verify
+      - name: Check publication archives and checksums
+        if: runner.os == 'Linux'
+        run: |
+          npm run release:artifacts
+          node --test bench/db/check-commits.test.mjs
       - if: runner.os == 'Linux'
         run: npm run test:upstream -- --full
       - if: runner.os == 'Linux'
@@ -82,6 +87,8 @@ jobs:
           name: quarkstore-candidate
           path: |
             artifacts/*.tgz
+            artifacts/SHA256SUMS
+            artifacts/release.json
             artifacts/upstream-full.json
             artifacts/keyval-partials.json
             artifacts/*-candidate.json

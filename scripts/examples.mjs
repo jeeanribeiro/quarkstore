@@ -84,7 +84,7 @@ for (const [name, title] of Object.entries(apps)) {
       nav +
       '</nav><h1>' +
       title +
-      '</h1><div id=app></div><p role=alert id=error></p><footer>Developer preview / ' +
+      '</h1><div id=app></div><p role=alert id=error></p><footer>QuarkStore DB / ' +
       name.toUpperCase() +
       ' · IndexedDB</footer></main>' +
       (name === 'react' ? earlyStorage : '') +

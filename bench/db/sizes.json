@@ -1,26 +1,26 @@
 {
   "DB": {
     "esbuild": {
-      "min": 12377,
-      "gzip": 4896,
-      "brotli": 4434
+      "min": 16656,
+      "gzip": 6667,
+      "brotli": 6077
     },
     "rollup": {
-      "min": 12619,
-      "gzip": 4789,
-      "brotli": 4331
+      "min": 16992,
+      "gzip": 6529,
+      "brotli": 5951
     }
   },
   "DB + live": {
     "esbuild": {
-      "min": 16392,
-      "gzip": 6212,
-      "brotli": 5626
+      "min": 20751,
+      "gzip": 8045,
+      "brotli": 7334
     },
     "rollup": {
-      "min": 16678,
-      "gzip": 6088,
-      "brotli": 5502
+      "min": 21120,
+      "gzip": 7880,
+      "brotli": 7173
     }
   },
   "Migration": {
@@ -37,50 +37,50 @@
   },
   "React": {
     "esbuild": {
-      "min": 4277,
-      "gzip": 1796,
-      "brotli": 1615
+      "min": 4339,
+      "gzip": 1841,
+      "brotli": 1658
     },
     "rollup": {
-      "min": 4317,
-      "gzip": 1769,
-      "brotli": 1590
+      "min": 4386,
+      "gzip": 1809,
+      "brotli": 1626
     }
   },
   "Vue": {
     "esbuild": {
-      "min": 4526,
-      "gzip": 1870,
-      "brotli": 1680
+      "min": 4588,
+      "gzip": 1914,
+      "brotli": 1717
     },
     "rollup": {
-      "min": 4585,
-      "gzip": 1846,
-      "brotli": 1653
+      "min": 4654,
+      "gzip": 1883,
+      "brotli": 1686
     }
   },
   "Svelte": {
     "esbuild": {
-      "min": 4351,
-      "gzip": 1820,
-      "brotli": 1638
+      "min": 4413,
+      "gzip": 1862,
+      "brotli": 1679
     },
     "rollup": {
-      "min": 4416,
-      "gzip": 1785,
-      "brotli": 1599
+      "min": 4485,
+      "gzip": 1827,
+      "brotli": 1638
     }
   },
   "Sync client": {
     "esbuild": {
-      "min": 12999,
-      "gzip": 6069,
-      "brotli": 5291
+      "min": 13076,
+      "gzip": 6095,
+      "brotli": 5324
     },
     "rollup": {
-      "min": 12882,
-      "gzip": 5830,
-      "brotli": 5068
+      "min": 12959,
+      "gzip": 5853,
+      "brotli": 5083
     }
   },
   "DevTools": {

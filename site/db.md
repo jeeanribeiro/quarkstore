@@ -5,7 +5,7 @@ import DatabaseLab from './.vitepress/theme/DatabaseLab.vue'
 
 # QuarkStore DB
 
-**Developer preview · 0.1.0-alpha.1** · For new JavaScript and TypeScript projects.
+**Version 1.0.0** · For new JavaScript and TypeScript projects.
 
 Define your schema, query an index and receive a complete page after the next commit. IndexedDB owns the records. You choose which integrations to load. Existing projects can keep using the [compatibility packages](./packages).
 
@@ -15,21 +15,33 @@ Define your schema, query an index and receive a complete page after the next co
 <a :href="withBase('/studio/conflict.html')">Resolve a conflict ↗</a>
 </div>
 
-## Try it locally
-
-Download the archives below into one directory and install them together. The preview is distributed here as local files. Verify the matching SHA-256 checksums before installing.
+## Install
 
 ```sh
-npm install ./quarkstore-db-0.1.0-alpha.1.tgz
+npm install @quarkstore/db
 ```
 
-For React, Vue or Svelte, install the framework in your application and include the reactive package and the chosen adapter in the same command.
+DB has zero runtime dependencies. Use it directly in a browser or worker. In a server-rendered application, run database operations on the client. Add only the bindings you use.
 
-```sh
-npm install ./quarkstore-db-0.1.0-alpha.1.tgz ./quarkstore-reactive-0.1.0-alpha.1.tgz ./quarkstore-react-0.1.0-alpha.1.tgz
+::: code-group
+
+```sh [React]
+npm install @quarkstore/db @quarkstore/react react
 ```
 
-<DatabaseLab panel="archives" />
+```sh [Vue]
+npm install @quarkstore/db @quarkstore/vue vue
+```
+
+```sh [Svelte]
+npm install @quarkstore/db @quarkstore/svelte svelte
+```
+
+```sh [Vanilla JS]
+npm install @quarkstore/db @quarkstore/reactive
+```
+
+:::
 
 ## Start with an index
 
@@ -69,7 +81,7 @@ console.log(page.explain(), await page.toArray())
 <a :href="withBase('/studio/vanilla.html')">JavaScript · Inspector ↗</a>
 </div>
 
-The public examples use local storage. The conflict exercise simulates two devices locally with the real merge function. For the HTTP and SQLite example, clone the [development branch](https://github.com/jeeanribeiro/quarkstore/tree/feat/scoped-packages), install Node 22.15 or newer and Rust with the wasm32-unknown-unknown target, then run these commands.
+The public examples use local storage. The conflict exercise simulates two devices locally with the real merge function. For the HTTP and SQLite example, clone the [repository](https://github.com/jeeanribeiro/quarkstore), install Node 22.15 or newer and Rust with the wasm32-unknown-unknown target, then run these commands.
 
 ```sh
 npm ci
@@ -82,7 +94,13 @@ Open the Svelte example at [127.0.0.1:4391](http://127.0.0.1:4391/svelte.html) i
 
 ## Adoption status
 
-The preview meets the current bundle budgets. Broader performance and physical-device qualification are still in progress. Test your own workload and keep an independent backup. [Inspect the measured results and limits](./db-benchmarks).
+The database and live query bundles meet their size targets. Latency varies by engine and workload. Test your own workload and keep an independent backup. [Inspect the measured results and limits](./db-benchmarks).
+
+## Offline installation
+
+Download the packages you need, verify the SHA-256 digests and install the archives together. Include DB for its adapters and Reactive for UI bindings. Frameworks and third-party dependencies must also be available locally.
+
+<DatabaseLab panel="archives" />
 
 <style>
 .db-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:10px;margin:20px 0}.db-actions a{padding:16px;border:1px solid var(--vp-c-divider);background:var(--vp-c-bg-soft);border-radius:12px;font-weight:600;text-decoration:none!important}.db-actions a:hover{border-color:var(--vp-c-brand-1)}

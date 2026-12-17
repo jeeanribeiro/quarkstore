@@ -2,19 +2,19 @@
 import { withBase } from 'vitepress'
 </script>
 
-# Get started
+# Key-value storage
 
 QuarkStore stores structured-clone values under string keys in a browser's IndexedDB. Each stored value keeps its native representation. Use it for drafts, settings and offline application state.
 
-For the new, separately installable previews, see [Choose a package](./packages).
+For typed tables and indexed queries, [start with DB](./db). For compatibility with an existing library, see [Choose a package](./packages).
 
-## Install the release candidate
-
-<a :href="withBase('/quarkstore-idb-1.0.0-rc.4.tgz')" download>Download the npm package</a> and place it in your application directory. Compare its <a :href="withBase('/quarkstore-idb-1.0.0-rc.4.tgz.sha256')" download>SHA-256 digest</a> before installing. This candidate is distributed directly pending npm publication.
+## Install
 
 ```sh
-npm install ./quarkstore-idb-1.0.0-rc.4.tgz
+npm install quarkstore-idb
 ```
+
+You can also <a :href="withBase('/quarkstore-idb-1.0.0.tgz')" download>download the archive</a> and verify its <a :href="withBase('/quarkstore-idb-1.0.0.tgz.sha256')" download>SHA-256 digest</a>. This is the standalone key-value package. Use `@quarkstore/idb` for the idb API.
 
 For JavaScript, omit the schema and call `createStore({ name: 'notebook' })`. TypeScript can check keys and values before you run the app.
 

@@ -3,9 +3,9 @@ import { withBase } from 'vitepress'
 import DatabaseResults from './.vitepress/theme/DatabaseResults.vue'
 </script>
 
-# Database previews
+# idb and Dexie compatibility
 
-Two local packages target projects that use IndexedDB transactions and versioned schemas. Install the [matching archive](./packages#install-locally) in a test checkout. The idb preview is at `1.0.0-alpha.4` and Dexie is at `1.0.0-alpha.6`. Both ship without runtime dependencies.
+Use the [installation guide](./packages#install) to keep the idb or Dexie API. Both packages ship without runtime dependencies. The size and application results below refer to the tested builds of each adapter.
 
 | Package | API target | Original gzip | Preview gzip |
 | --- | --- | ---: | ---: |
@@ -134,7 +134,7 @@ All four [React hooks tests](https://github.com/dexie/Dexie.js/tree/v4.4.7/libs/
 
 The idb and Dexie previews passed 93 and 317 original tests per engine, respectively. The [Linux stress run](https://github.com/jeeanribeiro/quarkstore/actions/runs/49458484140) retained the upstream 200 ms live-query deadline. All 18 preview sessions passed across isolated and overlapping Firefox and WebKit runs. The Windows import fixture recovered all records from a 20,021,118-byte file in both directions and rolled back a late conflict. These tests cover specific workloads.
 
-In Chromium the tldraw snapshot median increased from 10.3 to 12.0 ms in one job and from 13.2 to 14.2 ms in another. In the 100-pair follow-up, Chromium measured 29.8 vs 29.3 ms for the median snapshot and 81.3 vs 133.0 ms for p95. Reversing the initial seeding order changed the direction of the p95 difference. The first WebKit Vue sort comparison measured 2 vs 3 ms. The 100-pair repeat measured 3 vs 3 ms. See the [qualification report](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/QUALIFICATION.md) before migrating.
+In Chromium the tldraw snapshot median increased from 10.3 to 12.0 ms in one job and from 13.2 to 14.2 ms in another. In the 100-pair follow-up, Chromium measured 29.8 vs 29.3 ms for the median snapshot and 81.3 vs 133.0 ms for p95. Reversing the initial seeding order changed the direction of the p95 difference. The first WebKit Vue sort comparison measured 2 vs 3 ms. The 100-pair repeat measured 3 vs 3 ms. See the [qualification report](https://github.com/jeeanribeiro/quarkstore/blob/main/QUALIFICATION.md) before migrating.
 
 ## Physical device checks
 

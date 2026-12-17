@@ -4,7 +4,7 @@ import { withBase } from 'vitepress'
 
 # Performance lab
 
-Compare three releases of the storage engine on identical synthetic data. The second section shows the compression and serialization experiments from RC2. The five storage packages have no WebAssembly dependency. The [optional codec](#optional-wasm-codec) has its own archive.
+Compare three releases of the storage engine on identical synthetic data. The second section shows the compression and serialization experiments from RC2. The five storage packages have no WebAssembly dependency. The [optional codec](#optional-wasm-codec) ships separately.
 
 <Experiments/>
 
@@ -38,11 +38,11 @@ Startup is one observation per module in a fresh browser context. It separates c
 
 ## Optional Wasm codec
 
-The December 15 [end-to-end benchmark](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/site/public/dec15/wasm-roundtrip-linux.json) compares 175 combinations on Linux, including worker transfers and native Brotli where available. For a 10 MB catalog, native vs inline LZ4 medians were 62.2 vs 120.2 ms in Chromium, 226 vs 234 ms in Firefox and 146 vs 102 ms in WebKit. These include serialization, commit, read and decoding. A 10 MB high-entropy binary took longer through Wasm on every engine. The inline codec retained 44.8 MiB of linear memory at the end of this workload. Native storage remains the default.
+The December 15 [end-to-end benchmark](https://github.com/jeeanribeiro/quarkstore/blob/main/site/public/dec15/wasm-roundtrip-linux.json) compares 175 combinations on Linux, including worker transfers and native Brotli where available. For a 10 MB catalog, native vs inline LZ4 medians were 62.2 vs 120.2 ms in Chromium, 226 vs 234 ms in Firefox and 146 vs 102 ms in WebKit. These include serialization, commit, read and decoding. A 10 MB high-entropy binary took longer through Wasm on every engine. The inline codec retained 44.8 MiB of linear memory at the end of this workload. Native storage remains the default.
 
-The [task dispatch test](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/site/public/dec15/responsiveness.json) measured the delay of an unrelated task during encoding and decoding. In Chromium the 10 MB catalog blocked task dispatch for a median 29.8 ms inline and 3.3 ms through a worker. Workers can improve responsiveness even when the full storage round trip takes longer.
+The [task dispatch test](https://github.com/jeeanribeiro/quarkstore/blob/main/site/public/dec15/responsiveness.json) measured the delay of an unrelated task during encoding and decoding. In Chromium the 10 MB catalog blocked task dispatch for a median 29.8 ms inline and 3.3 ms through a worker. Workers can improve responsiveness even when the full storage round trip takes longer.
 
-`@quarkstore/wasm` is an experimental Rust and LZ4 module for export files and separate caches. It accepts byte arrays and UTF-8 text up to 16 MiB. Reuse one instance across calls to avoid repeated initialization. A worker can transfer buffers off the main thread when the caller no longer needs them.
+`@quarkstore/wasm` is an opt-in Rust and LZ4 module for export files and separate caches. It accepts byte arrays and UTF-8 text up to 16 MiB. Reuse one instance across calls to avoid repeated initialization. A worker can transfer buffers off the main thread when the caller no longer needs them.
 
 ```js
 import { createCodec } from '@quarkstore/wasm'
@@ -52,6 +52,6 @@ const frame = codec.encodeText(JSON.stringify(settings))
 const restored = JSON.parse(codec.decodeText(frame))
 ```
 
-The alpha.2 Linux build adds 11,364 gzip bytes before the JS loader with Binaryen -Oz. The earlier alpha.1 binary used 11,652 bytes. The [variant results](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/site/public/dec15/variants-linux.json) cover 3,000 cross-build round trips and 3,000 corrupted checksums. SIMD remains experimental. It checks a 12-byte header and checksum on decode. Small or poorly compressible inputs can stay raw inside the frame. Keep this format separate from live application records. Replacing an indexed object with bytes would change the values visible to existing readers.
+The alpha.2 Linux build adds 11,364 gzip bytes before the JS loader with Binaryen -Oz. The earlier alpha.1 binary used 11,652 bytes. The [variant results](https://github.com/jeeanribeiro/quarkstore/blob/main/site/public/dec15/variants-linux.json) cover 3,000 cross-build round trips and 3,000 corrupted checksums. SIMD remains experimental. It checks a 12-byte header and checksum on decode. Small or poorly compressible inputs can stay raw inside the frame. Keep this format separate from live application records. Replacing an indexed object with bytes would change the values visible to existing readers.
 
 Use `npm run wasm:verify` to build and test the archive with the Rust `wasm32-unknown-unknown` target installed. Then run `npm run bench:wasm` for full IndexedDB round trips on all three desktop engines. The comparisons above remain snapshots of the earlier RC2 lab.

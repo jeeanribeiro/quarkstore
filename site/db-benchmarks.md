@@ -5,17 +5,27 @@ import DatabaseLab from './.vitepress/theme/DatabaseLab.vue'
 
 # DB performance lab
 
-**Preview evidence** · The data below covers the new database. The [compatibility benchmarks](./benchmarks) have their own versions and workloads.
+## Version 1.0
 
-Our targets are 8 KB gzip for the database, 12 KB including live queries, at least 20% lower geometric mean latency than Dexie and at most 5% regression per browser. The size targets passed with both bundlers. **The performance targets have yet to be demonstrated.** Writes include revision tracking for live queries. Some small transactions took longer than Dexie. Inspect the individual rows before deciding what to use.
+The [DB workload](https://github.com/jeeanribeiro/quarkstore/tree/main/bench/db) compared 1,000 small records on Windows in five browsers, on the page and in a worker. Each of 110 cases contributed 100 paired observations against Dexie. A negative change means less time spent. The DB build measured 6,667 bytes with esbuild and gzip, or 8,045 bytes with live queries. Both are within the 8 KB and 12 KB budgets.
+
+| Scope | Cases | Geometric mean latency vs Dexie |
+| --- | ---: | ---: |
+| All operations | 110 | −24.7% |
+| Excluding timer-floor cases | 96 | −22.0% |
+| Also excluding consecutive reads | 88 | −12.1% |
+
+**19 of 110 cases were more than 5% slower.** Four individual 95% intervals lay entirely above that threshold, all on same-value updates. The broad runs shared machine resources. Timer resolution and dense reads materially affect the headline result. Compare your own distribution of reads and writes before choosing a library.
 
 <DatabaseLab />
 
-## What passed
+## Device checks
 
-The platform unit and integration suite reached **96.00% line coverage and 84.30% branch coverage**. The branch target is 90%. Coverage excludes Playwright and Rust runs. The compatibility code has separate 95% line and 90% branch gates.
+On December 17, Android Chrome and iPhone Safari each passed all ten functional checks, including peer replication and attachment recovery. The main iPhone page lost foreground visibility during the run. Its write timings cannot support a foreground performance claim. The platform suite measured 99.33% line coverage and 95.85% branch coverage. Coverage excludes browser and Rust runs.
 
-The worker comparison used the same 1,000 small records on all five desktop browsers. This table reports the geometric mean of the paired QuarkStore DB / Dexie latency ratios across ten operations. A negative change means less time spent. Differences of a few percent are sensitive to background load.
+## Earlier preview results
+
+Select the preview dataset to inspect these archived results. The worker comparison used the same 1,000 small records on all five desktop browsers. This table reports the geometric mean of the paired QuarkStore DB / Dexie latency ratios across ten operations. A negative change means less time spent. Differences of a few percent are sensitive to background load.
 
 | Browser | 40 pairs | 100 pairs |
 | --- | ---: | ---: |
@@ -46,4 +56,4 @@ Run `npm run build`, then `npm run bench:db -- chromium`. The other browser argu
 
 ## Qualification limits
 
-Only the rows with completed runs appear above. Missing cells are pending. Physical phone evidence for the [compatibility builds](./databases) does not qualify the new DB. The mobile runner exercises ten checks with two contexts, including worker updates, page refill, a staged import, a compressed backup, a simulated failed request and real HTTP replication. Physical Safari and Android remain pending until both phone reports match the tested hash. Network throughput, full offline navigation, background operation and long-running conflict recovery need separate qualification.
+The mobile run does not cover every operating system, long-running conflict recovery, background behavior or full offline navigation. Preview samples cover additional workloads and are kept separate from 1.0.

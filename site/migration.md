@@ -1,6 +1,8 @@
 # Migration guide
 
-This guide covers the string-keyed RC4 core and its compatibility module. For the standalone localForage preview or native idb-keyval keys, see [Choose a package](./packages). Check your data model, transaction boundaries and driver before changing imports.
+Moving to [QuarkStore DB](./db)? Use [the import rehearsal](./db#quarkstore-db) to map an existing store into a separate destination. Keep the original data until you have verified keys, counts, binary values and rollback.
+
+This guide covers the string-keyed `quarkstore-idb` package and its compatibility module. For the standalone localForage adapter or native idb-keyval keys, see [Choose a package](./packages). Check your data model, transaction boundaries and driver before changing imports.
 
 | Library | What carries over | What needs attention |
 | --- | --- | --- |

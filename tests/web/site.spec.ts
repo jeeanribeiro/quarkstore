@@ -38,7 +38,7 @@ test('English demo, JSON validation, cache, tabs and real microbenchmark', async
   const errors: string[] = []
   page.on('pageerror', (err) => errors.push(err.message))
   await page.goto('./')
-  await expect(page.locator('.lead h2')).toContainText('Tiny footprint')
+  await expect(page.locator('.lead h2')).toContainText('IndexedDB')
   await page.getByRole('button', { name: 'set', exact: true }).click()
   await expect(page.locator('.record')).toContainText('midnight')
   await page.getByRole('button', { name: 'get', exact: true }).click()
@@ -83,14 +83,14 @@ test('responsive site, archived results and downloadable tarball', async ({ page
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
   await expect(page.locator('.bar').first()).toBeVisible()
-  const tar = await request.get('./quarkstore-idb-1.0.0-rc.4.tgz')
+  const tar = await request.get('./quarkstore-idb-1.0.0.tgz')
   expect(tar.ok()).toBe(true)
   expect((await tar.body()).readUInt16BE()).toBe(0x1f8b)
-  const sha = await request.get('./quarkstore-idb-1.0.0-rc.4.tgz.sha256')
+  const sha = await request.get('./quarkstore-idb-1.0.0.tgz.sha256')
   expect((await sha.text()).trim()).toBe(
     createHash('sha256')
       .update(await tar.body())
-      .digest('hex') + '  quarkstore-idb-1.0.0-rc.4.tgz',
+      .digest('hex') + '  quarkstore-idb-1.0.0.tgz',
   )
 })
 test('published downloads and benchmark releases work below the site base', async ({
@@ -161,7 +161,7 @@ test('all public pages use English and canonical project URLs', async ({ page })
   }
 })
 
-test('package guide distinguishes the five local archives and their defaults', async ({ page }) => {
+test('package guide distinguishes the five storage APIs and their defaults', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 })
   await page.goto('./guide.html')
   await page.locator('main').getByRole('link', { name: 'Choose a package' }).click()
@@ -182,10 +182,8 @@ test('package guide distinguishes the five local archives and their defaults', a
       .locator('.vp-code-group .tabs label')
       .filter({ hasText: new RegExp('^' + label + '$') })
       .click()
-    const { version } = JSON.parse(readFileSync('packages/' + id + '/package.json', 'utf8'))
-    await expect(page.locator('.vp-code-group .blocks .active')).toContainText(
-      `npm install ./quarkstore-${id}-${version}.tgz`,
-    )
+    const { name } = JSON.parse(readFileSync('packages/' + id + '/package.json', 'utf8'))
+    await expect(page.locator('.vp-code-group .blocks .active')).toContainText(`npm install ${name}`)
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
@@ -372,4 +370,33 @@ test('file comparisons expose each integration, percentile and trial', async ({ 
     }
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('query demo reads the selected index and exposes agent resources', async ({ page, request }) => {
+  await page.goto('./')
+  const result = page.getByTestId('query-results')
+  await page.getByRole('button', { name: 'Run query' }).click()
+  await expect(result).toContainText('2 rows · index on status')
+  await page.getByRole('button', { name: 'done', exact: true }).click()
+  await page.getByRole('button', { name: 'Run query' }).click()
+  await expect(result).toContainText('1 row · index on status')
+  await expect(result).not.toContainText('Test offline mode')
+  await result.locator('summary').click()
+  await expect(result.locator('pre')).toContainText('done')
+  for (const name of ['llms.txt', 'llms-full.txt']) {
+    const response = await request.get('./' + name)
+    expect(await response.text()).toContain('@quarkstore/db')
+  }
+  const catalog = await (await request.get('./platform/packages.json')).json()
+  expect(catalog).toHaveLength(14)
+  expect(new Set(catalog.map((p: { archive: string }) => p.archive)).size).toBe(14)
+  for (const p of catalog) {
+    expect(p.version).toBe('1.0.0')
+    const archive = await request.get('./platform/' + p.archive.split('/').pop())
+    expect(
+      createHash('sha256')
+        .update(await archive.body())
+        .digest('hex'),
+    ).toBe(p.sha256)
+  }
 })

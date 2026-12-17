@@ -679,4 +679,76 @@
   }
 }
 
-.db-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin:32px auto 0;padding:24px;background:var(--vp-c-bg-soft);border:1px solid var(--vp-c-divider);border-radius:16px}.db-banner strong{font-size:22px}.db-banner small{color:var(--vp-c-brand-1);font:11px monospace;letter-spacing:.08em;margin-left:14px}.db-banner p{margin:5px 0}
+.db-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 32px auto 0;
+  padding: 24px;
+  background: var(--vp-c-bg-soft);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 16px;
+}
+.db-banner strong {
+  font-size: 22px;
+}
+.db-banner small {
+  color: var(--vp-c-brand-1);
+  font: 11px monospace;
+  letter-spacing: 0.08em;
+  margin-left: 14px;
+}
+.db-banner p {
+  margin: 5px 0;
+}
+
+.home .lead p {
+  max-width: 480px;
+}
+.home .agent {
+  margin-left: 18px;
+  color: var(--accent);
+}
+.home .install {
+  font-size: clamp(12px, 2.6vw, 14px);
+}
+.home .install button {
+  min-width: 28px;
+  min-height: 28px;
+  display: grid;
+  place-items: center;
+}
+.home section[id] {
+  scroll-margin-top: 80px;
+}
+.home :focus-visible,
+.vp-doc :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.home .lead h2 {
+  font-size: clamp(20px, 2.16vw, 31px);
+}
+.vp-doc h1 {
+  overflow-wrap: anywhere;
+}
+.vp-doc td code {
+  overflow-wrap: anywhere;
+}
+.vp-doc summary {
+  cursor: pointer;
+}
+
+.vp-doc .language-text pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.home .download {
+  font-size: 12px;
+  padding: 4px 0;
+}
+.home .download:hover {
+  text-decoration: underline;
+}

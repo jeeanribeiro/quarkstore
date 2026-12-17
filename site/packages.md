@@ -7,9 +7,9 @@ import Applications from './.vitepress/theme/Applications.vue'
 
 Building a new application? [Explore QuarkStore DB](./db) for typed schemas, committed live queries and optional synchronization.
 
-The five storage packages are local previews. Core is at `1.0.0-alpha.3`, localForage and idb at `1.0.0-alpha.4`, idb-keyval at `1.0.0-alpha.6` and Dexie at `1.0.0-alpha.6`. Both [iPhone Safari and Android Chrome](./databases#physical-device-checks) passed 32/32 checks across the five packages. Install one archive at a time in a test app. The [RC4 download](./guide) remains available separately.
+Choose one storage API based on your keys and your existing data. For a single package with cache and local notifications, use [quarkstore-idb](./guide). For automation, see the [package catalog](./agents).
 
-| Starting point | Preview | Default database and store | Keys |
+| Starting point | Package | Default database and store | Keys |
 | --- | --- | --- | --- |
 | New project or QuarkStore core | `@quarkstore/core` | `quarkstore` / `kv` | Strings |
 | localForage | `@quarkstore/localforage` | `localforage` / `keyvaluepairs` | Strings, with localForage coercion |
@@ -23,30 +23,30 @@ All five packages expose ESM, CommonJS and TypeScript entry points. Each can run
 Make a restorable backup. Keep the original origin, storage partition, database name and object store. An empty result can mean the app opened a different database. Test on a copy before directing any production writes to the new package.
 :::
 
-## Install locally
+## Install
 
-From the [source branch containing the previews](https://github.com/jeeanribeiro/quarkstore/tree/feat/scoped-packages), run `npm ci`, `npm run build` and `npm run test:pack`. Choose the archive in `artifacts/` and check its matching `.sha256` file. Copy it into your test app, then run the corresponding command.
+Install one package in a test checkout. Review the [migration guide](./migration) and verify the same records with both providers.
 
 ::: code-group
 
 ```sh [Core]
-npm install ./quarkstore-core-1.0.0-alpha.3.tgz
+npm install @quarkstore/core
 ```
 
 ```sh [localForage]
-npm install ./quarkstore-localforage-1.0.0-alpha.4.tgz
+npm install @quarkstore/localforage
 ```
 
 ```sh [idb-keyval]
-npm install ./quarkstore-idb-keyval-1.0.0-alpha.6.tgz
+npm install @quarkstore/idb-keyval
 ```
 
 ```sh [idb]
-npm install ./quarkstore-idb-1.0.0-alpha.4.tgz
+npm install @quarkstore/idb
 ```
 
 ```sh [Dexie]
-npm install ./quarkstore-dexie-1.0.0-alpha.6.tgz
+npm install @quarkstore/dexie
 ```
 
 :::
@@ -96,10 +96,10 @@ The scoped package implements the 13 named functions in the [idb-keyval 6.3.0 ma
 
 ```js
 import * as previous from 'idb-keyval'
-import * as preview from '@quarkstore/idb-keyval'
+import * as replacement from '@quarkstore/idb-keyval'
 
 const keys = [7, '7', ['project', 4]]
-console.log(await previous.getMany(keys), await preview.getMany(keys))
+console.log(await previous.getMany(keys), await replacement.getMany(keys))
 ```
 
 `update` resolves to `undefined` after commit. A batch containing an invalid key or an uncloneable value rolls back as a unit. This preview uses modern IndexedDB with `getAll` and `getAllKeys`. It does not implement legacy distribution paths. The [RC4 core migration](./migration#idb-keyval) has different key and return types.
@@ -164,7 +164,7 @@ A synchronous message clone failure leaves the batch on the sending side, where 
 
 ## Excalidraw file batches
 
-The [Linux run](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/site/public/dec15/excalidraw-batch-indexed-linux.json) and [Windows run](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/site/public/dec15/excalidraw-batch-indexed-windows.json) used the same alpha.6 application bundles. Each median covers 40 trials. Each provider saved 47 valid files and preserved the old value of the invalid file. The inputs were synthetic.
+The [Linux run](https://github.com/jeeanribeiro/quarkstore/blob/main/site/public/dec15/excalidraw-batch-indexed-linux.json) and [Windows run](https://github.com/jeeanribeiro/quarkstore/blob/main/site/public/dec15/excalidraw-batch-indexed-windows.json) used the same alpha.6 application bundles. Each median covers 40 trials. Each provider saved 47 valid files and preserved the old value of the invalid file. The inputs were synthetic.
 
 | Save 48 files, median ms | Original | Direct | Explicit batch |
 | --- | ---: | ---: | ---: |
@@ -189,13 +189,13 @@ The historical alpha.5 chart compares the original provider, the previous QuarkS
 The chart shows the alpha.5 baseline. In Playwright WebKit on Windows, its explicit write batch took 730 ms versus 34 ms for independent writes. Loading three times took 139 ms versus 2,247 ms. This write regression exceeds the 5% budget. Keep independent writes and try `getManyDense` by itself on this platform. The iPhone test measures correctness only.
 :::
 
-The alpha.5 batch implementation adds 487 gzip bytes to this integration over the direct replacement. The separate invalid-file trial verifies 47 saved files, one error and preservation of the old record for every provider. Use the direct path when independent transaction visibility matters. For the alpha.5 build, [download the Linux assessment](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/site/public/dec15/assessment-linux.json) for paired bootstrap intervals across the application tests.
+The alpha.5 batch implementation adds 487 gzip bytes to this integration over the direct replacement. The separate invalid-file trial verifies 47 saved files, one error and preservation of the old record for every provider. Use the direct path when independent transaction visibility matters. For the alpha.5 build, [download the Linux assessment](https://github.com/jeeanribeiro/quarkstore/blob/main/site/public/dec15/assessment-linux.json) for paired bootstrap intervals across the application tests.
 
 ## Application results
 
-The [December 15 report](https://github.com/jeeanribeiro/quarkstore/blob/feat/scoped-packages/QUALIFICATION.md) lists the size targets, regressions and test conditions. The December 15 charts use the alpha.5 key-value preview on Linux. The archive uses the earlier alpha.2 previews on Windows. Compare providers within each run. The [optional Wasm codec](./lab#optional-wasm-codec) is a separate experiment.
+The [December 15 report](https://github.com/jeeanribeiro/quarkstore/blob/main/QUALIFICATION.md) lists the size targets, regressions and test conditions. The December 15 charts use the alpha.5 key-value preview on Linux. The archive uses the earlier alpha.2 previews on Windows. Compare providers within each run. The [optional Wasm codec](./lab#optional-wasm-codec) is a separate experiment.
 
-The preview passed 878 checks across the pinned [localForage tests](https://github.com/localForage/localForage/tree/1.10.0/test) and [idb-keyval tests](https://github.com/jakearchibald/idb-keyval/blob/v6.3.0/test/index.ts) in Chromium, Firefox and WebKit. These counts cover the fixtures and drivers exercised on Windows. The [physical device checks](./databases#physical-device-checks) include 17 key-value checks per phone. Both phones passed all 32 checks, including the compact entry and the batch worker. Desktop Safari still needs verification.
+The compatibility build passed 878 checks across the pinned [localForage tests](https://github.com/localForage/localForage/tree/1.10.0/test) and [idb-keyval tests](https://github.com/jakearchibald/idb-keyval/blob/v6.3.0/test/index.ts) in Chromium, Firefox and WebKit. These counts cover the fixtures and drivers exercised on Windows. The [physical device checks](./databases#physical-device-checks) include 17 key-value checks per phone. Both phones passed all 32 checks, including the compact entry and the batch worker. Desktop Safari still needs verification.
 
 <Applications />
 

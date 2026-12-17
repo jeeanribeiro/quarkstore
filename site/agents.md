@@ -1,0 +1,38 @@
+# Integrate with an agent
+
+Start with the package that matches the application's storage model. Give your assistant the [documentation index](./llms.txt), the [complete Markdown reference](./llms-full.txt) or the [machine-readable catalog](./platform/packages.json). The catalog lists every package, export path, version, peer dependency, archive and digest.
+
+## A prompt for a new app
+
+```text
+Use @quarkstore/db 1.0.0 for local storage. Define a typed table with
+a primary key and an index for each filter. Check the query plan with
+explain(). Keep the database handle stable and perform I/O on the client.
+Show the schema, one write, a bounded read and tests for missing keys
+and a failed transaction. Explain when to close the handle.
+```
+
+## Choose the right import
+
+| Goal | Start with |
+| --- | --- |
+| Indexed rows, migrations, backups | [@quarkstore/db](./platform/db) and its `/migrate` entry |
+| Committed query results | [@quarkstore/reactive](./platform/reactive) |
+| Framework bindings | [React](./platform/react), [Vue](./platform/vue), [Svelte](./platform/svelte) |
+| HTTP replication and conflict handling | [@quarkstore/sync](./platform/sync) for clients and `/server` on Node |
+| Local diagnostics | [@quarkstore/devtools](./platform/devtools), loaded during development |
+| Optional export compression | [@quarkstore/wasm](./platform/wasm) and `/frames` |
+| String keys | [@quarkstore/core](./packages) or [quarkstore-idb](./guide) for cache and notifications |
+| Existing storage API | [localForage or idb-keyval](./packages), [idb or Dexie](./databases) |
+
+## Preserve data and behavior
+
+1. Capture the existing origin, storage partition, driver, database version, object store, indexes and key type. Test a backup and restore with synthetic records before touching real data.
+2. Keep independent writes independent. Use explicit transactions for all-or-nothing changes. Enqueue operations synchronously. Do network I/O outside an IndexedDB transaction.
+3. Prefer indexed, bounded queries. Use a cursor from the same query to continue paging. Request a scan only when the workload can tolerate one.
+4. Verify a migration in a separate database. Compare keys, counts and representative values, including binary data and missing keys. Rehearse rollback before switching providers.
+5. Test quota errors, aborted writes and reconnection in the target browser. Keep the original provider available until the switch is verified.
+
+## Source changes
+
+Follow [AGENTS.md](https://github.com/jeeanribeiro/quarkstore/blob/main/AGENTS.md) when contributing. The [public DB contract](https://github.com/jeeanribeiro/quarkstore/blob/main/tests/contracts/db.api.md) documents the type surface. See [performance evidence](./db-benchmarks) for the workloads behind published numbers.

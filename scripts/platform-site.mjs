@@ -1,22 +1,105 @@
-import { readFileSync, copyFileSync, mkdirSync, existsSync, readdirSync, writeFileSync } from 'node:fs'
+import {
+  readFileSync,
+  copyFileSync,
+  mkdirSync,
+  readdirSync,
+  writeFileSync,
+  mkdtempSync,
+  rmSync,
+} from 'node:fs'
 import { createHash } from 'node:crypto'
-import { platform, metadata, npm } from './packages.mjs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { platform, scoped, metadata, npm } from './packages.mjs'
+import assert from 'node:assert/strict'
+
 const dir = 'site/public/platform/'
-mkdirSync('artifacts', { recursive: true })
+const root = 'https://jeanribeiro.dev/quarkstore/'
 mkdirSync(dir, { recursive: true })
 const manifest = []
-for (const name of [...platform, 'wasm']) {
-  const { dir: source, archive, pkg } = metadata(name)
-  if (name === 'wasm' && !existsSync(source + '/dist/codec.wasm'))
-    throw Error('Run npm run wasm:build first')
-  npm(['pack', './' + source, '--json', '--ignore-scripts', '--pack-destination', 'artifacts'])
-  const file = 'artifacts/' + archive,
-    sha = createHash('sha256').update(readFileSync(file)).digest('hex')
-  writeFileSync(file + '.sha256', sha + '  ' + archive + '\n')
-  for (const ext of ['', '.sha256']) copyFileSync(file + ext, dir + archive + ext)
-  manifest.push({ name: pkg.name, archive, sha })
+const packages = []
+const docs = []
+const title =
+  '# QuarkStore\n\n> Typed local storage on IndexedDB for JavaScript and TypeScript. Choose @quarkstore/db for new tables, @quarkstore/core for string keys, or a migration adapter for an existing application.\n'
+const index = [
+  title,
+  '## Getting started',
+  '',
+  '- [Quick start](' + root + 'db): Define a schema, query an index and run the examples.',
+  '- [Integration rules](' + root + 'agents): Transactions, migration and verification.',
+  '- [Package metadata](' +
+    root +
+    'platform/packages.json): Exports, dependencies, peers, versions and hashes.',
+  '- [Complete reference](' + root + 'llms-full.txt): Plain Markdown for all 14 packages.',
+  '- [Measurements](' + root + 'db-benchmarks): Methods, slower cases and raw samples.',
+  '',
+  '## Packages',
+  '',
+]
+const stage = mkdtempSync(join(tmpdir(), 'quark-docs-'))
+try {
+  for (const id of [...platform, 'wasm', ...scoped, 'quarkstore']) {
+    const { dir: source, archive, filename, pkg } = metadata(id)
+    const [info] = JSON.parse(
+      npm(['pack', './' + source, '--json', '--ignore-scripts', '--pack-destination', stage]),
+    )
+    assert.equal(info.filename, filename)
+    assert.equal(info.name, pkg.name)
+    assert(
+      info.files.some((f) => f.path === pkg.main.replace(/^\.\//, '')),
+      'Build ' + pkg.name + ' before generating docs',
+    )
+    if (id === 'wasm')
+      assert(
+        info.files.some((f) => f.path === 'dist/codec.wasm'),
+        'Run npm run wasm:build first',
+      )
+    const file = join(stage, filename)
+    const sha = createHash('sha256').update(readFileSync(file)).digest('hex')
+    copyFileSync(file, dir + archive)
+    writeFileSync(dir + archive + '.sha256', sha + '  ' + archive + '\n')
+    if (id === 'quarkstore')
+      for (const suffix of ['', '.sha256'])
+        copyFileSync(dir + archive + suffix, 'site/public/' + archive + suffix)
+    if (platform.includes(id) || id === 'wasm') manifest.push({ name: pkg.name, archive, sha })
+    const url =
+      root +
+      (platform.includes(id) || id === 'wasm'
+        ? 'platform/' + id
+        : id === 'quarkstore'
+          ? 'guide'
+          : 'packages')
+    packages.push({
+      name: pkg.name,
+      version: pkg.version,
+      description: pkg.description,
+      docs: url,
+      source: 'https://github.com/jeeanribeiro/quarkstore/tree/main/' + source,
+      archive: root + 'platform/' + archive,
+      sha256: sha,
+      integrity: info.integrity,
+      license: pkg.license,
+      exports: Object.keys(pkg.exports),
+      dependencies: pkg.dependencies || {},
+      peers: pkg.peerDependencies || {},
+    })
+    index.push('- [' + pkg.name + '](' + url + '): ' + pkg.description)
+    docs.push(readFileSync(source + '/README.md', 'utf8').trim())
+  }
+} finally {
+  rmSync(stage, { recursive: true, force: true })
 }
+assert.equal(new Set(packages.map((p) => p.archive)).size, 14)
 writeFileSync(dir + 'manifest.json', JSON.stringify(manifest, null, 2))
+writeFileSync(dir + 'packages.json', JSON.stringify(packages, null, 2) + '\n')
+writeFileSync('site/public/llms.txt', index.join('\n') + '\n')
+writeFileSync(
+  'site/public/llms-full.txt',
+  [title, readFileSync('site/agents.md', 'utf8').replace(/\]\(\.\//g, '](' + root), ...docs].join(
+    '\n\n---\n\n',
+  ) + '\n',
+)
 for (const file of readdirSync('bench/db/results').filter((name) => name.endsWith('.json')))
   copyFileSync('bench/db/results/' + file, dir + file)
-for (const file of ['sizes.json', 'summary.json']) copyFileSync('bench/db/' + file, dir + file)
+for (const file of ['sizes.json', 'summary.json', 'stable-summary.json'])
+  copyFileSync('bench/db/' + file, dir + file)

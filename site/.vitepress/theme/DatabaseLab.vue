@@ -1,24 +1,27 @@
 <script setup>
 import { withBase } from 'vitepress'
 import { ref, computed, onMounted } from 'vue'
+const run = ref('stable-summary'),
+  archiveRows = ref([]),
+  stableRows = ref([])
+const samples = computed(() => (run.value === 'stable-summary' ? stableRows.value : archiveRows.value))
 const files = ref([]),
   sizes = ref({}),
-  samples = ref([]),
   engine = ref(''),
   size = ref(''),
   baseline = ref('dexie'),
   context = ref('worker'),
   tool = ref('esbuild')
 function reset() {
-  baseline.value = 'dexie'
-  size.value = ''
-  engine.value = ''
+  if (!options('baseline').includes(baseline.value)) baseline.value = 'dexie'
+  if (!options('size').includes(size.value)) size.value = ''
+  if (!options('name').includes(engine.value)) engine.value = ''
 }
 const link = (name) => withBase('/platform/' + name)
 const read = (name) => fetch(link(name + '.json')).then((r) => r.json())
 onMounted(async () => {
-  ;[files.value, sizes.value, samples.value] = await Promise.all(
-    ['manifest', 'sizes', 'summary'].map(read),
+  ;[files.value, sizes.value, archiveRows.value, stableRows.value] = await Promise.all(
+    ['manifest', 'sizes', 'summary', 'stable-summary'].map(read),
   )
 })
 const options = (key) => [
@@ -81,10 +84,16 @@ defineProps({ panel: String })
       <h3>Paired latency</h3>
       <div class="filters">
         <label
+          >Dataset<select v-model="run" @change="reset">
+            <option value="stable-summary">1.0 · 100 pairs</option>
+            <option value="summary">Preview · volume and apps</option>
+          </select></label
+        >
+        <label
           >Context
           <select v-model="context" @change="reset">
-            <option value="worker">Worker · preview</option>
-            <option value="page">Page · early build</option>
+            <option value="worker">Worker</option>
+            <option value="page">Page</option>
             <option value="">All</option>
           </select></label
         >
@@ -144,7 +153,7 @@ defineProps({ panel: String })
           </tbody>
         </table>
       </div>
-      <a :href="link('summary.json')" download>Download every comparison</a>
+      <a :href="link(run + '.json')" download>Download every comparison</a>
     </template>
   </div>
 </template>

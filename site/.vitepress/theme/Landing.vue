@@ -2,10 +2,11 @@
 import { withBase } from 'vitepress'
 import { ref } from 'vue'
 import Orbit from './Orbit.vue'
-import sizes from '../../data/sizes.json'
+import IndexDemo from './IndexDemo.vue'
+import sizes from '../../../bench/db/sizes.json'
 const copied = ref(false)
 const prefix = withBase('/')
-const install = 'npm install ./quarkstore-idb-1.0.0-rc.4.tgz'
+const install = 'npm install @quarkstore/db'
 async function copy() {
   try {
     await navigator.clipboard.writeText(install)
@@ -21,16 +22,16 @@ async function copy() {
     <div class="space">
       <section class="hero wrap">
         <div class="lead">
-          <span class="chip"><i></i>v1.0.0-rc.4 <b> / </b> RELEASE CANDIDATE</span>
+          <span class="chip"><i></i>v1.0.0 <b> / </b> STABLE</span>
           <h1>Quark<span>Store</span></h1>
-          <h2>Tiny footprint. Atomic batches.</h2>
+          <h2>Typed IndexedDB. Built for offline.</h2>
           <p>
-            Typed IndexedDB for JavaScript and TypeScript. Keep writes independent, opt into batching or
-            bring your localForage data along.
+            Define a schema, query an index and keep your UI in sync. A local database for JavaScript
+            and TypeScript with zero runtime dependencies.
           </p>
           <div class="actions">
-            <a class="action main" :href="prefix + 'guide.html'">Get started <span>→</span></a
-            ><a class="action alt" href="#playground">Try it live <span>↓</span></a>
+            <a class="action main" :href="prefix + 'db.html'">Get started <span>→</span></a
+            ><a class="action alt" href="#query">Run a query <span>↓</span></a>
           </div>
           <div class="install">
             <span>$</span><code>{{ install }}</code
@@ -50,9 +51,10 @@ async function copy() {
               </svg>
             </button>
           </div>
-          <a class="download" :href="withBase('/quarkstore-idb-1.0.0-rc.4.tgz')" download
-            >Download the package first ↘</a
+          <a class="download" :href="withBase('/platform/quarkstore-db-1.0.0.tgz')" download
+            >Download .tgz ↘</a
           >
+          <a class="download agent" :href="prefix + 'agents.html'">Agent guide ↗</a>
         </div>
         <div class="universe">
           <Orbit /><span class="axis a">+</span><span class="axis b">+</span
@@ -61,42 +63,42 @@ async function copy() {
       </section>
     </div>
     <div class="wrap">
-      <section class="db-banner">
-        <div><strong>QuarkStore DB</strong><small>DEVELOPER PREVIEW</small>
-        <p>Starting a new project? Define typed tables, query indexes and keep views up to date.</p></div>
-        <a class="action main" :href="prefix + 'db.html'">Explore DB →</a>
-      </section>
       <section class="metrics">
         <div>
-          <strong>{{ (sizes.index.gzip / 1000).toFixed(2) }} <small>KB</small></strong
-          ><span>Core · min + gzip</span>
+          <strong>{{ (sizes.DB.esbuild.gzip / 1000).toFixed(2) }} <small>KB</small></strong
+          ><span>Database · min + gzip</span>
         </div>
         <div><strong>0</strong><span>Runtime dependencies</span></div>
         <div>
-          <strong>{{ (sizes['core+compat'].gzip / 1000).toFixed(2) }} <small>KB</small></strong
-          ><span>Core + compat · gzip</span>
+          <strong
+            >{{ (Math.round(sizes['DB + live'].esbuild.gzip / 10) / 100).toFixed(2) }}
+            <small>KB</small></strong
+          ><span>DB + live queries · gzip</span>
         </div>
-        <div><strong>MIT</strong><span>Open source license</span></div>
+        <div><strong>MIT</strong><span>Database license</span></div>
       </section>
+      <IndexDemo />
       <section id="playground" class="feature">
-        <div class="eyebrow">01 / PLAYGROUND</div>
-        <h2>Run it in this browser</h2>
+        <div class="eyebrow">02 / KEY-VALUE PLAYGROUND</div>
+        <h2>Explore key-value storage</h2>
         <p>Real transactions in a temporary database. Your records stay on this device.</p>
         <Lab />
       </section>
       <section class="feature more">
-        <div class="eyebrow">02 / EXPLORE</div>
+        <div class="eyebrow">03 / EXPLORE</div>
         <h2>Choose your starting point</h2>
         <p>
-          Five package previews passed 32/32 checks on each phone.
-          <a :href="prefix + 'databases.html#physical-device-checks'">View iPhone and Android results →</a>
+          Explore the <a :href="prefix + 'packages.html'">package guide</a> for existing apps.
+          <a :href="prefix + 'databases.html#physical-device-checks'"
+            >View iPhone and Android results →</a
+          >
         </p>
         <div class="paths">
           <a
             v-for="row in [
               ['migration', 'localForage', 'Check your migration'],
-              ['examples', 'React · Vue · Svelte', 'Adapt an example'],
-              ['benchmarks', 'p50 / p95', 'Explore the evidence'],
+              ['db', 'React · Vue · Svelte', 'Run a sample app'],
+              ['db-benchmarks', 'p50 / p95', 'Explore the evidence'],
             ]"
             :key="row[0]"
             :href="prefix + row[0] + '.html'"

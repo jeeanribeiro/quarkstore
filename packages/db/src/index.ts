@@ -59,6 +59,7 @@ type Config<S extends Spec> = {
   blocked?: (event: IDBVersionChangeEvent) => void
   versionchange?: (event: IDBVersionChangeEvent) => void
   migrations?: Record<number, (tx: IDBTransaction) => void>
+  migrateOnCreate?: boolean
   drop?: string[]
 }
 export type Change = {
@@ -143,8 +144,10 @@ function createStore(db: IDBDatabase, name: string, def: Definition) {
   const store = db.createObjectStore(name, { keyPath: def.key, autoIncrement: def.auto })
   for (const index of def.indexes) addIndex(store, index)
 }
-function schema(db: IDBDatabase, options: Config<any>, upgrade?: IDBTransaction) {
+// With `keep`, leave what the migrations may still read and report whether anything is left to drop.
+function schema(db: IDBDatabase, options: Config<any>, upgrade?: IDBTransaction, keep = false) {
   const { tables, drop } = options
+  let kept = false
   const requireDrop = (name: string) => {
     if (!upgrade || !drop?.includes(name)) throw Error('Declare drop for ' + name + ' and bump version')
   }
@@ -160,12 +163,13 @@ function schema(db: IDBDatabase, options: Config<any>, upgrade?: IDBTransaction)
     for (const name of Array.from(stores)) {
       if (name !== meta && !Object.hasOwn(tables, name)) {
         requireDrop(name)
-        db.deleteObjectStore(name)
+        if (keep) kept = true
+        else db.deleteObjectStore(name)
       }
     }
   // A reopen inspects descriptors only. Do not include the revision store
   // in the readonly transaction or create a transaction for an empty schema.
-  if (!names.length) return
+  if (!names.length) return kept
   // Creating the transaction checks every requested name in one native call.
   const tx = upgrade ?? db.transaction(names)
   for (const name of names) {
@@ -208,9 +212,32 @@ function schema(db: IDBDatabase, options: Config<any>, upgrade?: IDBTransaction)
       for (const key of Array.from(store.indexNames))
         if (!def.indexes.some((i) => i.fields.join('+') === key)) {
           requireDrop(name + '.' + key)
-          store.deleteIndex(key)
+          // An old unique index could reject the rows that a migration writes.
+          if (keep && !store.index(key).unique) kept = true
+          else store.deleteIndex(key)
         }
   }
+  return kept
+}
+// Requests of a migration can issue further requests as they succeed. Keep one read queued
+// behind them. Once it is the only one to complete, continue in the same transaction.
+function settled(tx: IDBTransaction, next: () => void) {
+  let last: IDBRequest | undefined,
+    busy = false
+  const seen = (event: Event) => {
+    if (event.target !== last) busy = true
+  }
+  const wait = () => {
+    busy = false
+    last = tx.objectStore(meta).get('revision')
+    last.onsuccess = () => {
+      if (busy) return wait()
+      for (const type of ['success', 'error']) tx.removeEventListener(type, seen, true)
+      next()
+    }
+  }
+  for (const type of ['success', 'error']) tx.addEventListener(type, seen, true)
+  wait()
 }
 export class Database<S extends Spec = any> {
   private connection: Promise<IDBDatabase> | undefined = undefined
@@ -240,24 +267,47 @@ export class Database<S extends Spec = any> {
         let initialized = false
         const request = indexedDB.open(this.name, this.options.version)
         request.onblocked = (e) => this.options.blocked?.(e)
-        request.onupgradeneeded = (e) => {
+        request.onupgradeneeded = ({ oldVersion }) => {
           const tx = request.transaction!
-          try {
+          const attempt = (work: () => void) => {
+            try {
+              work()
+            } catch (err) {
+              // A migration can abort the upgrade itself. The request then reports that.
+              try {
+                tx.abort()
+                reject(err)
+              } catch {}
+            }
+          }
+          attempt(() => {
             const { result } = request
             const { tables, migrations, version } = this.options
-            // Keep the first creation independent of the schema diff and migration paths.
-            if (!e.oldVersion) {
+            // Preserve 1.0 seed migrations. Upgrade-only copies can explicitly skip creation.
+            if (!oldVersion) {
               result.createObjectStore(meta)
               for (const name of Object.keys(tables)) createStore(result, name, tables[name])
-            } else schema(result, this.options, tx)
-            initialized = !migrations
-            if (migrations)
-              for (const [v, migrate] of Object.entries(migrations))
-                if (+v > e.oldVersion && +v <= version) synchronous(migrate(tx))
-          } catch (err) {
-            tx.abort()
-            reject(err)
-          }
+              if (!migrations || this.options.migrateOnCreate === false) {
+                initialized = true
+                return
+              }
+            }
+            const pending = Object.entries(migrations ?? {}).filter(
+              ([v]) => +v > oldVersion && +v <= version,
+            )
+            initialized = !pending.length
+            const kept = oldVersion && schema(result, this.options, tx, !initialized)
+            // A device can skip releases. Start each migration after the previous one has finished
+            // and drop the old tables last, so that all of them find the data they were written for.
+            const step = () =>
+              attempt(() => {
+                const migration = pending.shift()
+                if (migration) synchronous(migration[1](tx))
+                else if (kept) schema(result, this.options, tx)
+                if (migration && (pending.length || kept)) settled(tx, step)
+              })
+            step()
+          })
         }
         request.onerror = () => reject(request.error)
         request.onsuccess = () => {
@@ -579,6 +629,7 @@ function plan(def: Definition, s: Settings) {
   if (filters.length || (range && range.field !== def.key) || (order && order !== def.key))
     for (const index of def.indexes) candidates.push(index.fields)
   let best = -1,
+    spare = 0,
     fields = primary,
     prefix: Key[] = [],
     bounded = false,
@@ -603,8 +654,12 @@ function plan(def: Definition, s: Settings) {
     if (!ordered && !s.scan) continue
     const score =
       keys.length * 8 + Number(hasRange) * 4 + Number(ordered) * 2 + Number(path[0] === def.key)
-    if (score > best) {
+    // Rows without the rest of the fields are missing from this index. Prefer the one with the
+    // fewest of them, whatever the declaration order.
+    const rest = path.length - keys.length - Number(hasRange)
+    if (score > best || (score === best && rest < spare)) {
       best = score
+      spare = rest
       fields = path
       prefix = keys
       bounded = hasRange
@@ -631,6 +686,8 @@ function plan(def: Definition, s: Settings) {
     direction: s.desc ? ('prev' as const) : ('next' as const),
     strategy: scan ? 'scan' : index ? 'index' : 'primary',
     remaining,
+    // A row needs all of these to be found, although the query does not filter on them.
+    requires: index ? fields.slice(fields.length - spare) : [],
     suggestions,
     sort,
   }

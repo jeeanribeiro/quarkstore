@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { database, table } from '../packages/db/src/index'
 interface Task {
   id: number
@@ -140,6 +140,181 @@ test('model-based random batches, schema changes and migration abort', async () 
   expect(await updated.tasks.has(90)).toBe(true)
   await expect(db.open()).rejects.toMatchObject({ name: 'VersionError' })
   updated.close()
+})
+type Note = { id: number; text: string; done?: boolean }
+const plain = table<Note>().primaryKey('id')
+const notes = [1, 2, 3].map((id) => ({ id, text: 'note ' + id }))
+// Each request of this copy depends on the one before it.
+const copy = (tx: IDBTransaction) => {
+  const request = tx.objectStore('notes').index('text').openCursor()
+  request.onsuccess = () => {
+    const cursor = request.result
+    if (!cursor) return
+    tx.objectStore('docs').put(cursor.value)
+    cursor.continue()
+  }
+}
+async function released() {
+  const first = database(crypto.randomUUID(), { version: 1, tables: { notes: plain.index('text') } })
+  await first.notes.bulkPut(notes)
+  first.close()
+  return first
+}
+test('skipping a release still runs each migration on the data it expects', async () => {
+  const { name } = await released()
+  const latest = database(name, {
+    version: 3,
+    tables: { docs: plain },
+    drop: ['notes'],
+    migrations: {
+      2: copy,
+      3(tx) {
+        const store = tx.objectStore('docs'),
+          request = store.getAll()
+        request.onsuccess = () => {
+          for (const row of request.result) store.put({ ...row, done: false })
+        }
+      },
+    },
+  })
+  expect(await latest.docs.toArray()).toEqual(notes.map((row) => ({ ...row, done: false })))
+  expect(Array.from((await latest.open()).objectStoreNames)).toEqual(['$quark', 'docs'])
+  latest.close()
+})
+test('a failing migration also rolls back the migrations that ran before it', async () => {
+  const { name, options } = await released()
+  const broken = database(name, {
+    version: 3,
+    tables: { docs: plain },
+    drop: ['notes'],
+    migrations: {
+      2: copy,
+      3() {
+        throw Error('stop')
+      },
+    },
+  })
+  await expect(broken.open()).rejects.toThrow('stop')
+  const first = database(name, options)
+  expect(await first.notes.toArray()).toEqual(notes)
+  first.close()
+})
+test('a new database can opt out of migrations that read obsolete stores', async () => {
+  const later = vi.fn()
+  const db = database(crypto.randomUUID(), {
+    version: 3,
+    tables: { docs: plain },
+    drop: ['notes'],
+    migrations: { 2: copy, 3: later },
+    migrateOnCreate: false,
+  })
+  expect(await db.docs.count()).toBe(0)
+  expect(later).not.toHaveBeenCalled()
+  db.close()
+})
+test('fresh installs run all legacy seed migrations once and in version order', async () => {
+  const seed = vi.fn((tx: IDBTransaction) => {
+    tx.objectStore('notes').add(notes[0])
+  })
+  const db = database(crypto.randomUUID(), {
+    version: 3,
+    tables: { notes: plain },
+    migrations: {
+      3(tx) {
+        const store = tx.objectStore('notes')
+        const req = store.get(1)
+        req.onsuccess = () => store.put({ ...req.result, done: true })
+      },
+      1: seed,
+    },
+  })
+  expect(await db.notes.get(1)).toEqual({ ...notes[0], done: true })
+  db.close()
+  expect(await db.notes.count()).toBe(1)
+  expect(seed).toHaveBeenCalledOnce()
+  db.close()
+})
+test('a migration can read a dropped index and write what a dropped constraint would reject', async () => {
+  const name = crypto.randomUUID()
+  const first = database(name, {
+    version: 1,
+    tables: { notes: plain.index('text', { unique: true }).index(['text', 'id']) },
+  })
+  await first.notes.bulkPut(notes)
+  first.close()
+  const latest = database(name, {
+    version: 2,
+    tables: { notes: plain },
+    drop: ['notes.text', 'notes.text+id'],
+    migrations: {
+      2(tx) {
+        const store = tx.objectStore('notes'),
+          request = store.index('text+id').getAll()
+        request.onsuccess = () => {
+          for (const { id } of request.result) store.put({ id, text: 'same' })
+        }
+      },
+    },
+  })
+  expect(await latest.notes.toArray()).toEqual(notes.map(({ id }) => ({ id, text: 'same' })))
+  expect((await latest.open()).transaction('notes').objectStore('notes').indexNames).toHaveLength(0)
+  latest.close()
+})
+test('a migration can handle its own request error or abort the whole upgrade', async () => {
+  const { name, options } = await released()
+  const upgrade = (migrate: (tx: IDBTransaction) => void) =>
+    database(name, { version: 3, tables: { docs: plain }, drop: ['notes'], migrations: { 2: migrate } })
+  await expect(upgrade((tx) => tx.abort()).open()).rejects.toMatchObject({ name: 'AbortError' })
+  const first = database(name, options)
+  expect(await first.notes.count()).toBe(3)
+  first.close()
+  const latest = upgrade((tx) => {
+    const old = tx.objectStore('notes'),
+      repeated = old.add(notes[0])
+    repeated.onerror = (event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      // The old table still has to be there for what follows a failed request.
+      old.get(1).onsuccess = () => {
+        const request = old.get(2)
+        request.onsuccess = () => tx.objectStore('docs').put(request.result)
+      }
+    }
+  })
+  expect(await latest.docs.toArray()).toEqual([notes[1]])
+  expect((await latest.open()).objectStoreNames).not.toContain('notes')
+  latest.close()
+})
+test('an exact index beats a longer one in any order, so no matching row is left out', async () => {
+  type Job = { id: number; status: string; due?: number }
+  const base = table<Job>().primaryKey('id')
+  const rows = [
+    { id: 1, status: 'open' },
+    { id: 2, status: 'open', due: 5 },
+    { id: 3, status: 'done' },
+  ]
+  for (const jobs of [
+    base.index('status').index(['status', 'due']).index('due').index(['due', 'status']),
+    base.index(['due', 'status']).index('due').index(['status', 'due']).index('status'),
+  ]) {
+    const db = database(crypto.randomUUID(), { version: 1, tables: { jobs } })
+    await db.jobs.bulkPut(rows)
+    const open = db.jobs.where({ status: 'open' })
+    expect(open.explain()).toMatchObject({ index: 'status', requires: [] })
+    expect(await open.toArray()).toEqual(rows.slice(0, 2))
+    expect(await open.count()).toBe(2)
+    expect(open.matches(rows[0])).toBe(true)
+    expect(db.jobs.between('due', 1, 9).explain()).toMatchObject({ index: 'due', requires: [] })
+    expect(open.orderBy('due').explain()).toMatchObject({ index: 'status+due', requires: ['due'] })
+    db.close()
+  }
+  // With no exact index the plan names the fields that a row needs to be found.
+  const { jobs } = database(crypto.randomUUID(), {
+    version: 1,
+    tables: { jobs: base.index(['status', 'due']) },
+  })
+  expect(jobs.where({ status: 'open' }).explain().requires).toEqual(['due'])
+  expect(jobs.where({ id: 1 }).explain().requires).toEqual([])
 })
 if (false) {
   const db = define()

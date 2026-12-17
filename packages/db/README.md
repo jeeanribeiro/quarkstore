@@ -122,9 +122,15 @@ Chain equality with `where({ field: value })`, a single interval with `between(f
 
 Use `explain()` to inspect the chosen index, direction, interval, residual fields and suggested index. Equality fields should lead a compound index, followed by the range or order field. A plan without a usable index requires `scan()`. A manually sorted scan cannot return cursor pages. Broad scans can still be expensive.
 
+IndexedDB leaves a row out of a compound index when one of its fields is missing. An index that matches the query exactly takes priority over a longer one, whatever the declaration order, so it also finds those rows. If only a longer index matches, they are not returned. `explain().requires` lists the fields that a row needs to be found. Add an index on the queried fields alone when the others can be missing.
+
 ## Upgrades
 
-Increase the version when the schema changes. Declare destructive operations by exact name, for example `drop: ['archive', 'tasks.status']`. Replacing a primary key recreates the store and discards its rows. Take a backup first. Use `migrations: { 2(tx) { tx.objectStore('tasks').put(row) } }` for native upgrade requests after schema reconciliation. Each pending version runs in ascending order, including during initial creation. A thrown exception aborts the upgrade. Use `blocked(event)` to tell the user another connection is open. The database closes on version changes. Reopen with matching schema and version. Use `close()` to release a connection.
+Increase the version when the schema changes. Declare destructive operations by exact name, for example `drop: ['archive', 'tasks.status']`. Replacing a primary key recreates the store and discards its rows. Take a backup first. Use `migrations: { 2(tx) { tx.objectStore('tasks').put(row) } }` for native upgrade requests. A thrown exception aborts the upgrade. Use `blocked(event)` to tell the user another connection is open. The database closes on version changes. Reopen with matching schema and version. Use `close()` to release a connection.
+
+A device can skip releases, so keep the migrations of earlier versions. Pending versions run in ascending order, and each one starts after the previous one has finished. New tables and indexes exist before the first migration. Dropped tables and indexes stay readable until the last one is done. There are two exceptions before any migration runs. A dropped unique index is removed, because it could reject the new rows. A table with a new primary key is recreated without its rows. To keep them, copy them to a table with a different name.
+
+A new database starts with the final schema. As in 1.0, it runs all configured migrations up to the requested version, including seed inserts. If those functions only copy data from obsolete stores, set `migrateOnCreate: false` and initialize fresh data separately. Existing databases still run pending migrations.
 
 ## Migration and backups
 

@@ -66,6 +66,7 @@ type Config<S extends Spec> = {
     blocked?: (event: IDBVersionChangeEvent) => void;
     versionchange?: (event: IDBVersionChangeEvent) => void;
     migrations?: Record<number, (tx: IDBTransaction) => void>;
+    migrateOnCreate?: boolean;
     drop?: string[];
 };
 export type Change = {
@@ -162,6 +163,7 @@ export declare class Query<T, P extends Field<T>, F extends Field<T>> {
         direction: "prev" | "next";
         strategy: string;
         remaining: string[];
+        requires: string[];
         suggestions: string[][];
         sort: boolean;
     };

@@ -30,7 +30,7 @@ async function copy() {
             and TypeScript with zero runtime dependencies.
           </p>
           <div class="actions">
-            <a class="action main" :href="prefix + 'db.html'">Get started <span>→</span></a
+            <a class="action main" :href="prefix + 'db'">Get started <span>→</span></a
             ><a class="action alt" href="#query">Run a query <span>↓</span></a>
           </div>
           <div class="install">
@@ -54,7 +54,7 @@ async function copy() {
           <a class="download" :href="withBase('/platform/quarkstore-db-1.0.0.tgz')" download
             >Download .tgz ↘</a
           >
-          <a class="download agent" :href="prefix + 'agents.html'">Agent guide ↗</a>
+          <a class="download agent" :href="prefix + 'agents'">Agent guide ↗</a>
         </div>
         <div class="universe">
           <Orbit /><span class="axis a">+</span><span class="axis b">+</span
@@ -88,10 +88,8 @@ async function copy() {
         <div class="eyebrow">03 / EXPLORE</div>
         <h2>Choose your starting point</h2>
         <p>
-          Explore the <a :href="prefix + 'packages.html'">package guide</a> for existing apps.
-          <a :href="prefix + 'databases.html#physical-device-checks'"
-            >View iPhone and Android results →</a
-          >
+          Explore the <a :href="prefix + 'packages'">package guide</a> for existing apps.
+          <a :href="prefix + 'databases#physical-device-checks'">View iPhone and Android results →</a>
         </p>
         <div class="paths">
           <a
@@ -101,10 +99,37 @@ async function copy() {
               ['db-benchmarks', 'p50 / p95', 'Explore the evidence'],
             ]"
             :key="row[0]"
-            :href="prefix + row[0] + '.html'"
+            :href="prefix + row[0]"
             ><span>{{ row[1] }} ↗</span><strong>{{ row[2] }}</strong></a
           >
         </div>
+      </section>
+      <section class="answers" aria-label="Common questions">
+        <h2>Common questions</h2>
+        <details>
+          <summary>What is QuarkStore DB?</summary>
+          <p>
+            QuarkStore DB is a typed local database for JavaScript and TypeScript. It runs directly on
+            IndexedDB and supports indexed queries, atomic transactions and schema migrations.
+          </p>
+        </details>
+        <details>
+          <summary>Can I use it without a server?</summary>
+          <p>
+            Yes. Local reads and writes work offline. Add
+            <a :href="prefix + 'platform/sync'">the sync client and server</a> only when you need to
+            replicate changes across devices.
+          </p>
+        </details>
+        <details>
+          <summary>Can I keep an existing storage API?</summary>
+          <p>
+            Use the <a :href="prefix + 'packages'">compatibility packages</a> for localForage,
+            idb-keyval, idb or Dexie. Test your own drivers, schema and extensions on a copy before
+            switching.
+          </p>
+        </details>
+        <a class="download" :href="prefix + 'answers'">Read all answers →</a>
       </section>
     </div>
   </main>

@@ -1,0 +1,35 @@
+# QuarkStore questions and answers
+
+## What is QuarkStore?
+
+QuarkStore is a family of JavaScript and TypeScript packages for storing data in the browser. Its database, `@quarkstore/db`, runs directly on IndexedDB. It supports typed tables, compound indexes, cursor pagination, schema migrations and atomic transactions.
+
+## Which package should I install?
+
+Use `npm install @quarkstore/db` for a new project with indexed records. For a small string-keyed store, use `@quarkstore/core`. Choose `quarkstore-idb` when you need its cache or notification modules. The separate `@quarkstore/idb` package implements the idb API. [Compare package interfaces](./packages).
+
+## Does it work offline without a server?
+
+Yes. Local reads and writes need only IndexedDB. The browser controls storage quota and eviction. Reloading an entire app offline also requires the application to make its own assets available offline. Keep an independent backup of important records.
+
+For cross-device replication, [@quarkstore/sync](./platform/sync) provides an optional client and a single-instance Node.js and SQLite server. Configure authentication and workspace permissions before using real data. The public conflict demo simulates both devices locally.
+
+## Can QuarkStore replace Dexie, idb, localForage or idb-keyval?
+
+There are separate compatibility packages for all four. The typed DB has its own schema and query API. Review [tested versions and limits](./databases) and [migration steps](./migration). Keep the original database, export WebSQL data first and test add-ons separately. The Dexie adapter targets the Dexie 4.4.7 main API. Dexie Cloud requires separate evaluation.
+
+## Will a failed write roll back other writes?
+
+Independent writes have independent outcomes. An explicit batch or transaction rolls back as a unit. Queue transaction commands synchronously. Keep network requests outside the transaction. [See the transaction API](./platform/db#tables-and-writes).
+
+## Which browsers and frameworks were tested?
+
+The release work included Chromium, Firefox, WebKit, Chrome and Edge on desktop. Physical Android Chrome and iPhone Safari each passed ten functional checks. Specific operating systems, private modes and quotas vary. The optional bindings cover [React 18 and 19](./platform/react), [Vue 3](./platform/vue) and [Svelte 5](./platform/svelte). The DB can also run in a worker. During server rendering, defer storage access to the client.
+
+## How large is QuarkStore DB?
+
+The 1.0 benchmark entry measured 6,667 bytes after esbuild minification and gzip, or 8,045 bytes with live queries. The DB has no runtime dependencies. Wasm, UI adapters, the sync client and DevTools are separate imports. [Compare bundle sizes](./db-benchmarks).
+
+## Is it faster than Dexie?
+
+It depends on the workload. Across 110 desktop comparisons using 1,000 records, geometric mean latency was 24.7% lower. Excluding consecutive reads and timer-floor cases reduced the advantage to 12.1%. In 19 cases latency was more than 5% higher. The [benchmark lab](./db-benchmarks) links to raw timings by browser, execution context and operation.

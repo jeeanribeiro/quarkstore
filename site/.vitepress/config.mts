@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { describe, searchHead } from './search.mts'
 
 const base = process.env.QUARKSTORE_BASE || '/'
 const website = 'https://jeanribeiro.dev/quarkstore/'
@@ -48,31 +49,9 @@ export default defineConfig({
     }`,
     ],
   ],
-  transformHead({ pageData }) {
-    if (pageData.isNotFound) return []
-    const path = pageData.relativePath.replace(/index\.md$/, '').replace(/\.md$/, '')
-    return [
-      ['link', { rel: 'canonical', href: website + path }],
-      ['meta', { property: 'og:url', content: website + path }],
-      [
-        'meta',
-        {
-          property: 'og:title',
-          content: path ? pageData.title + ' | QuarkStore' : 'QuarkStore · Typed IndexedDB',
-        },
-      ],
-      [
-        'meta',
-        {
-          property: 'og:description',
-          content:
-            pageData.description ||
-            'A local database for JavaScript and TypeScript with zero runtime dependencies.',
-        },
-      ],
-      ['meta', { property: 'og:type', content: 'website' }],
-    ]
-  },
+  cleanUrls: true,
+  transformPageData: describe,
+  transformHead: searchHead,
   themeConfig: {
     search: { provider: 'local' },
     nav: [
@@ -94,6 +73,7 @@ export default defineConfig({
         text: 'QuarkStore DB',
         items: [
           { text: 'Get started', link: '/db' },
+          { text: 'Questions and answers', link: '/answers' },
           { text: 'DB performance', link: '/db-benchmarks' },
           ...['db', 'reactive', 'react', 'vue', 'svelte', 'wasm', 'sync', 'devtools'].map((id) => ({
             text: '@quarkstore/' + id,
@@ -111,7 +91,7 @@ export default defineConfig({
     logo: '/mark.svg',
     socialLinks: [{ icon: 'github', link: 'https://github.com/jeeanribeiro/quarkstore' }],
     footer: {
-      message: `QuarkStore 1.0.0 · <a href="${base}agents.html">Agent resources</a> · <a href="${base}third-party.txt">Licenses</a>`,
+      message: `QuarkStore 1.0.0 · <a href="${base}agents">Agent resources</a> · <a href="${base}third-party.txt">Licenses</a>`,
       copyright: '© 2026 QuarkStore contributors',
     },
   },

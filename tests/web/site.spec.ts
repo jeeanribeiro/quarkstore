@@ -148,9 +148,21 @@ test('all public pages use English and canonical project URLs', async ({ page })
     'lab',
     'packages',
     'databases',
+    'answers',
+    'agents',
+    'db',
+    'db-benchmarks',
+    ...['db', 'reactive', 'react', 'vue', 'svelte', 'sync', 'wasm', 'devtools'].map(
+      (id) => 'platform/' + id,
+    ),
   ]) {
     await page.goto(slug ? './' + slug + '.html' : './')
     await expect(page.locator('html')).toHaveAttribute('lang', 'en-US')
+    await expect(page.locator('meta[name=description]')).toHaveAttribute('content', /.{45,}/)
+    const graph = JSON.parse(
+      (await page.locator('script[type="application/ld+json"]').textContent()) || '{}',
+    )['@graph']
+    expect(graph[1].url).toBe('https://jeanribeiro.dev/quarkstore/' + slug)
     await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
       'href',
       'https://jeanribeiro.dev/quarkstore/' + slug,
@@ -278,7 +290,7 @@ test('the physical device table links to both reports under the configured base'
   await page.setViewportSize({ width: 375, height: 760 })
   await page.goto('./')
   await page.getByRole('link', { name: 'View iPhone and Android results' }).click()
-  await expect(page).toHaveURL(/databases\.html#physical-device-checks$/)
+  await expect(page).toHaveURL(/databases#physical-device-checks$/)
   await expect(page.locator('#physical-device-checks')).toBeVisible()
   for (const [device, label, browser] of [
     ['ios', 'iPhone', 'Safari 16.6.2'],

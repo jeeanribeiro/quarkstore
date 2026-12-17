@@ -752,3 +752,28 @@
 .home .download:hover {
   text-decoration: underline;
 }
+
+.home .answers {
+  margin: 10px 0 72px;
+}
+.answers h2 {
+  margin-bottom: 24px;
+}
+.answers details {
+  border-top: 1px solid var(--outline);
+}
+.answers summary {
+  font-weight: 700;
+  padding: 20px 0;
+  cursor: pointer;
+}
+.answers details p {
+  margin: 0 0 22px;
+  max-width: 720px;
+}
+.answers a {
+  color: var(--accent);
+}
+.home .answers .download {
+  padding-block: 15px;
+}

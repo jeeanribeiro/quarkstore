@@ -23,6 +23,8 @@ Query local data, observe committed changes and keep working offline.</p>
   <a href="https://jeanribeiro.dev/quarkstore/agents">For agents</a>
 </p>
 
+QuarkStore DB is a local database for browser apps and workers. It supports typed tables, compound indexes, cursor pagination, migrations and atomic transactions on native IndexedDB. [Find answers about offline use and browser support](https://jeanribeiro.dev/quarkstore/answers).
+
 ## Store your first record
 
 Start with **`@quarkstore/db`** for a new app. The database uses native IndexedDB and has zero runtime dependencies. Framework bindings, live queries, compression and sync are separate imports.

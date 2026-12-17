@@ -24,6 +24,7 @@ const title =
 const index = [
   title,
   '## Getting started',
+  '- [Common questions](' + root + 'answers): Package selection, offline access and benchmark limits.',
   '',
   '- [Quick start](' + root + 'db): Define a schema, query an index and run the examples.',
   '- [Integration rules](' + root + 'agents): Transactions, migration and verification.',
@@ -95,9 +96,12 @@ writeFileSync(dir + 'packages.json', JSON.stringify(packages, null, 2) + '\n')
 writeFileSync('site/public/llms.txt', index.join('\n') + '\n')
 writeFileSync(
   'site/public/llms-full.txt',
-  [title, readFileSync('site/agents.md', 'utf8').replace(/\]\(\.\//g, '](' + root), ...docs].join(
-    '\n\n---\n\n',
-  ) + '\n',
+  [
+    title,
+    readFileSync('site/agents.md', 'utf8').replace(/\]\(\.\//g, '](' + root),
+    readFileSync('site/answers.md', 'utf8').replaceAll('](./', '](' + root),
+    ...docs,
+  ].join('\n\n---\n\n') + '\n',
 )
 for (const file of readdirSync('bench/db/results').filter((name) => name.endsWith('.json')))
   copyFileSync('bench/db/results/' + file, dir + file)

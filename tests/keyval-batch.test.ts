@@ -166,6 +166,36 @@ test('dense integer reads check exact keys before copying values in one transact
   }
 })
 
+test('dense reads preserve leading, interior and trailing gaps without point reads', async () => {
+  const use = store()
+  const keys = Array.from({ length: 32 }, (_, i) => i - 16)
+  await setMany(
+    [
+      [-15, 'start'],
+      [0, 'middle'],
+      [2, undefined],
+      [14, 'end'],
+    ],
+    use,
+  )
+  const get = vi.spyOn(IDBObjectStore.prototype, 'get')
+  try {
+    const values = await getManyDense(keys, use)
+    expect(values).toStrictEqual(
+      keys.map((k) => (k === -15 ? 'start' : k === 0 ? 'middle' : k === 14 ? 'end' : undefined)),
+    )
+    expect(
+      await getManyDense(
+        keys.map((k) => k + 128),
+        use,
+      ),
+    ).toStrictEqual(keys.map(() => undefined))
+    expect(get).not.toHaveBeenCalled()
+  } finally {
+    get.mockRestore()
+  }
+})
+
 test('nonconsecutive keys, holes, providers and unsafe integers keep point-read semantics', async () => {
   const use = store()
   const ids = Array.from({ length: 16 }, (_, i) => i)

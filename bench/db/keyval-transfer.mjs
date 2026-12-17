@@ -104,7 +104,7 @@ const report = {
 }
 console.log(sizes)
 if (reuse && process.argv.includes('--verify')) {
-  const measured = JSON.parse(readFileSync('bench/evidence/2026-12-17/keyval-reuse.json', 'utf8'))
+  const measured = JSON.parse(readFileSync('bench/evidence/2026-12-17/keyval-gaps.json', 'utf8'))
   assert.deepEqual(report.hashes, measured.hashes)
   assert.deepEqual(report.sizes, measured.sizes)
   console.log('Both browser bundles match the original measured bytes')
@@ -179,10 +179,10 @@ for (const engine of [chromium, firefox, webkit]) {
           }
         }
         if (edges) {
-          // The minimum range length, one missing record, a surplus key and a sparse control.
+          // A complete run, one missing record, a surplus key and a sparse control.
           await libs[0].set(75.5, { i: 75.5 })
           Object.assign(groups, {
-            minRange: Array.from({ length: 16 }, (_, i) => 16 + i),
+            minRange: Array.from({ length: 64 }, (_, i) => 256 + i),
             missing: Array.from({ length: 16 }, (_, i) => 4081 + i),
             fraction: Array.from({ length: 16 }, (_, i) => 64 + i),
             spaced: Array.from({ length: 16 }, (_, i) => i * 101),
@@ -239,7 +239,7 @@ for (const engine of [chromium, firefox, webkit]) {
 mkdirSync('artifacts', { recursive: true })
 writeFileSync(
   edges
-    ? 'artifacts/keyval-edges.json'
+    ? 'artifacts/keyval-gaps.json'
     : reuse
       ? 'artifacts/keyval-reuse.json'
       : dense

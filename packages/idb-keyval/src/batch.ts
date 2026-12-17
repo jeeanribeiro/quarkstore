@@ -100,10 +100,19 @@ export async function getManyDense<T = any>(
   const range = IDBKeyRange.bound(sorted[0], sorted[sorted.length - 1])
   return use('readonly', async (store) => {
     const found = await promisifyRequest(store.getAllKeys(range, ids.length + 1))
-    if (found.length !== ids.length || found.some((k, i) => k !== sorted[i]))
+    // An integer within the validated interval must be requested. Fractions must never be cloned.
+    if (
+      index
+        ? found.length !== ids.length || found.some((k, i) => k !== sorted[i])
+        : found.some((k) => !Number.isInteger(k))
+    )
       return Promise.all(ids.map((k) => promisifyRequest<T>(store.get(k))))
     const values = await promisifyRequest<T[]>(store.getAll(range, ids.length))
-    if (!index) return values
+    if (!index) {
+      if (found.length === ids.length) return values
+      let j = 0
+      return ids.map((k) => (found[j] === k ? values[j++] : undefined))
+    }
     const result = new Array<T>(ids.length)
     sorted.forEach((key, i) => {
       result[index.get(key as string)!] = values[i]

@@ -45,7 +45,7 @@ const historicalDexie = readFileSync('packages/dexie/dist/index.js', 'utf8').rep
 assert.equal(createHash('sha256').update(historicalDexie).digest('hex'), alpha6.inputs.dexie)
 // The optional reader shares a source file with the writer. Esbuild also
 // renamed local bindings in the otherwise unchanged, tree-shaken worker.
-const current = JSON.parse(readFileSync('bench/evidence/2026-12-17/integer-ranges-desktop.json'))
+const current = JSON.parse(readFileSync('bench/evidence/2026-12-17/integer-gaps-desktop.json'))
 const changes = Object.keys(current.inputs).filter((key) => current.inputs[key] !== stable.inputs[key])
 assert.deepEqual(changes.sort(), ['keyval-batch', 'keyval-batch-worker'])
 assert.deepEqual(Object.keys(current.inputs).sort(), Object.keys(stable.inputs).sort())

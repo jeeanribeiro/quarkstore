@@ -167,7 +167,20 @@ export function attachDevtools(
     explain(query: { explain(): unknown }) {
       const value = query.explain()
       plan.textContent = json(value)
-      const p = value as { fields: string[]; requires?: string[]; index: string }
+      const p = value as {
+        fields: string[]
+        requires?: string[]
+        index: string
+        interval?: { field?: string; values?: unknown[] }
+        merge?: boolean
+      }
+      if (p?.interval?.values) {
+        plan.textContent += p.interval.values.length
+          ? '\nRead one interval per distinct ' + p.interval.field + ' value in one transaction.'
+          : '\nThe empty value list matches no rows.'
+        if (p.merge && p.interval.values.length)
+          plan.textContent += ' Merge ordered results and return each row once.'
+      }
       if (p?.requires?.length) {
         const exact = p.fields.slice(0, -p.requires.length).join('+')
         plan.textContent +=

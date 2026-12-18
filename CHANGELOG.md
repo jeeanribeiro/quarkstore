@@ -8,6 +8,10 @@
 - Descending reads of a single index key now return the correct first row and pages in Firefox, including on compound indexes.
 - When equality fixes every field of a single or compound index, reads can use primary key order and skip directly to the requested primary key range. Cursor read diagnostics show how many rows were examined and returned.
 - On Node 22.12 or newer, `require()` now loads the same modules as `import` for DB, migrations, Reactive, React, Vue, Svelte, Sync, the Sync server, DevTools and the Wasm JavaScript APIs.
+- DB: Transaction callbacks can await scoped reads and generated keys and return a result after commit. A failed write aborts the transaction even when caught. An idle callback or one that resumes from a timer or other task after the native transaction starts aborts the transaction. Use `mode: 'readonly'` for a multi-table snapshot.
+- DB: Query several values with `anyOf`, match string prefixes with `startsWith` and index array elements with `multi: true`. Invalid filters and prefixes identify their table, field and value kind. Invalid primary keys in reads, updates and deletes identify their table and value kind.
+- DB: Merge a patch with `update` or edit a selection atomically with `updateAll` and `deleteAll`.
+- DB: Internal connection and notification names are available as tables. TypeScript rejects reserved public names. DB migrations, Wasm frames and the sync server include Node10 type mappings.
 - Sync replays an unconfirmed push before sending a newer edit to the same row, including after reload. Even after receipt eviction, fields that match the earlier push keep the newer local edit without a conflict.
 - `start()` and `flush()` now wait for edits committed before the call, including newer edits queued behind a failed push. A successful call can still leave conflicts for review.
 - Continuous edits no longer delay scheduled syncs or keep a cycle from pulling. Each cycle sends a row at most once before pulling. Visible tabs with Web Locks share the 250 ms interval between automatic cycles per database. Explicit calls bypass that interval.

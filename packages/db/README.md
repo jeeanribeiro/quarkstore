@@ -8,7 +8,7 @@ npm install @quarkstore/db
 
 A typed, dependency-free IndexedDB database for browser applications and workers. Importing the module during server rendering is safe. Start a read or a write in the browser to open the database.
 
-On Node 22.12 or newer, `require('@quarkstore/db')` and `require('@quarkstore/db/migrate')` load the same ES modules as `import`.
+On Node 22.12 or newer, `require('@quarkstore/db')` and `require('@quarkstore/db/migrate')` load the same ES modules as `import`. The migration entry also provides types for TypeScript projects using `moduleResolution: "node10"`.
 
 ## Quick start
 
@@ -72,18 +72,60 @@ console.log(query.explain(), firstPage.rows, nextPage?.rows)
 
 Use a single key field. A numeric key accepts `primaryKey('id', { autoIncrement: true })`. Add a uniqueness constraint with `index('email', { unique: true })`. Index only fields with valid IndexedDB key values. Missing values are absent from native indexes. Keep each component of a compound index populated.
 
-| Method                              | Result                                                                 |
-| ----------------------------------- | ---------------------------------------------------------------------- |
-| `get(key)`, `getMany(keys)`         | A row or undefined, or an ordered array including missing keys         |
-| `has(key)`, `count()`               | Boolean membership or a count                                          |
-| `put(row)`, `add(row)`              | Stored key. Add rejects duplicates                                     |
-| `bulkPut(rows)`, `bulkDelete(keys)` | One atomic batch                                                       |
-| `update(key, fn)`                   | Return a row to save it, `undefined` to keep it or `null` to delete it |
-| `delete(key)`, `clear()`            | Delete one key or all rows                                             |
+| Method                                         | Result                                                                 |
+| ---------------------------------------------- | ---------------------------------------------------------------------- |
+| `get(key)`, `getMany(keys)`                    | A row or undefined, or an ordered array including missing keys         |
+| `has(key)`, `count()`                          | Boolean membership or a count                                          |
+| `put(row)`, `add(row)`                         | Stored key. Add rejects duplicates                                     |
+| `bulkPut(rows)`, `bulkDelete(keys)`            | One atomic batch                                                       |
+| `update(key, fn)`                              | Return a row to save it, `undefined` to keep it or `null` to delete it |
+| `update(key, patch)`                           | Shallow merge into an existing row, excluding its primary key          |
+| `query.updateAll(change)`, `query.deleteAll()` | Number of rows written or deleted in one transaction                   |
+| `delete(key)`, `clear()`                       | Delete one key or all rows                                             |
+
+Invalid keys in `get`, `has`, `delete`, `update`, `getMany` and `bulkDelete` reject with the table name and value kind. Check for a missing route parameter before using it as a key.
 
 Independent calls have independent outcomes. For dependent edits that should succeed or fail together, use `db.transaction`. The database queues consecutive puts and deletes in request order, then reads the result of preceding writes for each update. Each transaction with changes publishes one revision. A constraint failure rolls back the full group. Synchronization hooks retain their ordered success callbacks.
 
-Each changed transaction advances a persistent revision in the same IndexedDB transaction as its rows. For direct writes the revision read can start before the browser serializes the payload. On pipelined connections an atomic update queues both reads together. A warm writer starts with the row so the updater can run while the revision is in flight. A new writer or a writer that just missed a prediction starts with the revision so it can avoid a correction. Consecutive writers in the same JavaScript context can share a prediction for the same database. The hint contains no records or connection handles. The stored revision decides the final number. The transaction corrects a stale prediction before committing, including when another tab has written in the meantime. Observers receive only committed revisions. Values use structured clone. Treat submitted values and query options as immutable until completion. Each transaction enqueues synchronous commands in order. The promise settles after commit or rollback. Fetch network data before constructing commands. An async callback rejects.
+Each changed transaction advances a persistent revision in the same IndexedDB transaction as its rows. For direct writes the revision read can start before the browser serializes the payload. On pipelined connections an atomic update queues both reads together. A warm writer starts with the row so the updater can run while the revision is in flight. A new writer or a writer that just missed a prediction starts with the revision so it can avoid a correction. Consecutive writers in the same JavaScript context can share a prediction for the same database. The hint contains no records or connection handles. The stored revision decides the final number. The transaction corrects a stale prediction before committing, including when another tab has written in the meantime. Observers receive only committed revisions. Values use structured clone. Treat submitted values and query options as immutable until completion. The transaction promise resolves with the callback result after commit.
+
+### Reads and generated keys
+
+Queue writes synchronously or await operations on the supplied `tx`. A write returns a `PromiseLike` for its request result. Reads, including `getMany`, `has` and query chains, see preceding writes. Only the named tables are available. The scope ends when the callback returns or its promise settles.
+
+```ts
+const shop = database('orders-demo', {
+  version: 1,
+  tables: {
+    orders: table<{ id: number; total: number }>().primaryKey('id', { autoIncrement: true }),
+    items: table<{ id: number; orderId: number; sku: string }>()
+      .primaryKey('id', { autoIncrement: true })
+      .index('orderId'),
+  },
+})
+const id = await shop.transaction(['orders', 'items'], async (tx) => {
+  const orderId = await tx.orders.add({ total: 10 })
+  await tx.items.add({ orderId, sku: 'x' })
+  return orderId
+})
+const receipt = await shop.transaction(
+  ['orders', 'items'],
+  async (tx) => ({
+    order: await tx.orders.get(id),
+    items: await tx.items.where({ orderId: id }).toArray(),
+  }),
+  { mode: 'readonly' },
+)
+console.log(receipt)
+```
+
+The default mode is `readwrite`. A `readonly` transaction gives a consistent snapshot without blocking other readers or advancing the revision. The exported `Transaction` type describes the callback scope.
+
+A throw, rejection or failed operation aborts the whole transaction. **Catching an operation's error inside the callback cannot save the transaction.** The caller receives the first error.
+
+Keep timers, network requests and calls through the outer database handle outside the callback. Microtask-only waits, including already fulfilled promises, are safe. Once the native transaction starts, resuming from another task or leaving the callback idle aborts the transaction, even if a request is still in flight. A wait that finishes while the database is still opening is indistinguishable from a local wait, so the transaction still runs as a whole. A separate write through the outer handle has its own outcome. Updater functions and native migration callbacks must still be synchronous.
+
+Browsers differ on a few built-in promises such as `crypto.subtle.digest()`, which keeps the transaction active in Chromium and lets it become inactive in Firefox. In WebKit, the outcome can change from one run to the next. Keep these operations outside the transaction callback.
 
 Within an explicit transaction, consecutive updates of the same string or numeric key can reuse a private snapshot of a plain scalar record after the preceding put succeeds. Four increments then need one row read and four writes. Every intermediate constraint still runs. Hooks, observers, complex records, other keys and intervening commands retain the native read path. No row snapshot survives the transaction.
 
@@ -97,7 +139,7 @@ await db.tasks.update(id, (row) => ({ ...row, updatedAt: Date.now() }))
 
 ## Compatibility and notifications
 
-The IndexedDB layout remains compatible with the first DB preview. Names such as `publisher`, `slowPairs` and `releasePublisher` are valid. The `$` prefix, `then` and existing database methods are reserved. New internal state must not take another table name.
+The IndexedDB layout remains compatible with the first DB preview. Internal names including `channel`, `connection`, `pending`, `listeners`, `receive` and `broadcast` are valid table names. The `$` prefix, `then` and existing database methods are reserved. New internal state must not take another table name.
 
 `update` resolves to the stored row. Returning `undefined` discards any edits to the callback argument and skips the write, revision, hooks and notifications. Earlier versions deleted the row in this case. To delete it now, return `null`. A deletion or a missing key resolves to `undefined`, and a missing key skips the callback.
 
@@ -126,13 +168,53 @@ Combine `where({ field: value })` with any number of `between(field, low, high, 
 
 Add `orderBy(field, 'asc' | 'desc')` and an optional positive `limit(n)`. Execute with `first()`, `count()`, `toArray(signal?)` or `page(cursor?)`. Page size defaults to 100. Treat cursors as opaque, reuse only with the original query, and restart pagination when order changes. Pages use a primary key tiebreaker. Separate pages can see separate commits.
 
-Use `explain()` to inspect the chosen index, direction, interval and suggested index. Equality fields should lead a compound index, followed by the range or order field. One interval can drive the read. The database checks the conditions in `remaining` before applying the limit. When equality fixes every field of an index, its entries already follow primary key order. For example, `db.tasks.where({ status: 'open' }).orderBy('id', 'desc')` can read the status index backwards. Adding `between('id', low, high)` lets the cursor jump to the requested range and stop at its end.
+Use `explain()` to inspect the chosen index, direction, interval and suggested index. Equality fields should lead a compound index, followed by the range or order field. One range or one set of exact values can drive the read. The database checks the conditions in `remaining` before applying the limit. When equality fixes every field of an index, its entries already follow primary key order. For example, `db.tasks.where({ status: 'open' }).orderBy('id', 'desc')` can read the status index backwards. Adding `between('id', low, high)` lets the cursor jump to the requested range and stop at its end.
 
 IndexedDB leaves a row out of an index when any component is missing or invalid. An exact index takes priority over a longer one with the same usable prefix. `explain().requires` lists the additional fields that need valid keys for a row to appear. If these can be missing, add an index on the queried fields alone. With a diagnostics listener, the database reports these requirements once per table and index. DevTools also shows which index would find the omitted rows.
 
 `scan()` permits a scan when there is no usable index. The planner can still use an index for ordering and pagination, or choose an index that matches more equality conditions and sort in memory. Only an in-memory sort puts missing or invalid sort keys last in both directions, breaking ties by primary key in the requested direction. In-memory sorts cannot return cursor pages. Cursor read diagnostics show how many rows were examined and returned.
 
 An index on the sort field leaves out rows where that field is missing, `null` or otherwise invalid, even with `scan()`. To include every task, read `await db.tasks.toArray()` without `orderBy()` and sort the returned array in JavaScript.
+
+### Membership, prefixes and query writes
+
+`anyOf(field, values)` matches each row once. Repeated values have no effect and an empty list matches nothing. With equality on the preceding index fields, `explain().interval.values` lists the requested values. The query reads one interval per distinct key in the same transaction. For ordered results it can merge the intervals on the next field or, for fixed index keys, the primary key. Each interval contributes at most the requested limit of matches. A page may look ahead one row per interval. Residual filters can require examining more rows.
+
+`startsWith(field, prefix)` uses a case-sensitive string range. An empty prefix matches every string. The same index and scan rules apply as for `between`. Non-string prefixes, invalid equality values, membership keys and bounds reject the read with the table, field and value kind. IndexedDB cannot index booleans. Store 0 and 1 or a string instead.
+
+```ts
+const recent = db.tasks
+  .where({ projectId: 'work' })
+  .anyOf('status', ['open', 'done'])
+  .orderBy('updatedAt', 'desc')
+  .limit(10)
+console.log(recent.explain(), await recent.page())
+console.log(await db.tasks.startsWith('id', 'a').toArray())
+await db.tasks.update('a', { status: 'done' })
+const changed = await recent.updateAll((row) =>
+  row.status === 'open' ? { ...row, status: 'done' } : undefined,
+)
+const removed = await db.archive.limit(5).deleteAll()
+console.log(changed, removed)
+```
+
+Query writes select the matching rows in order, including any limit, before changing them. Budget memory for that selection. `updateAll` accepts the same shallow patch or synchronous function as `update`. Returning `undefined` skips a row and `null` deletes it. A constraint failure or a changed primary key rolls back every change. Observers receive one commit with the individual changes.
+
+### Array membership
+
+```ts
+const notes = database('notes-demo', {
+  version: 1,
+  tables: {
+    notes: table<{ id: number; tags: string[] }>().primaryKey('id').index('tags', { multi: true }),
+  },
+})
+await notes.notes.put({ id: 1, tags: ['work', 'urgent'] })
+console.log(await notes.notes.where({ tags: 'work' }).first())
+console.log(await notes.notes.anyOf('tags', ['work', 'urgent']).orderBy('id').toArray())
+```
+
+A multi-entry index stores one key per distinct array element. Use element values in `where` and `anyOf`. Ranges, prefix searches, ordering by the array field and compound indexes containing it are unsupported. Order by the primary key instead. When replacing a regular index, bump the version and declare the old index in `drop`, for example `drop: ['notes.tags']`.
 
 ## Upgrades
 

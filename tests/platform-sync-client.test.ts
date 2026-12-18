@@ -1,12 +1,15 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { afterEach, expect, test, vi } from 'vitest'
-import { database, table } from '../packages/db/src/index'
+import { database, table, type Transaction } from '../packages/db/src/index'
 import { live } from '../packages/reactive/src/index'
 import { createSync, type Operation, type Remote } from '../packages/sync/src/index'
 import { createSyncServer } from '../packages/sync/src/server'
 
-type Task = { id: string; title?: string; slug?: string; extra?: unknown }
-const tasks = table<Task>().primaryKey('id').index('slug', { unique: true })
+type Task = { id: string; title?: string; slug?: string; extra?: unknown; tags?: string[] }
+const tasks = table<Task>()
+  .primaryKey('id')
+  .index('slug', { unique: true })
+  .index('tags', { multi: true })
 const clean: (() => unknown)[] = []
 afterEach(async () => {
   for (const close of clean.splice(0).reverse()) await close()
@@ -580,6 +583,110 @@ test.each([
   )
   expect(await db.tasks.get('bad')).toEqual(row('old', 'bad'))
 })
+type TaskStore = Transaction<{ tasks: typeof tasks }, 'tasks'>['tasks']
+const writes: [string, (store: TaskStore, extra: unknown) => PromiseLike<unknown>][] = [
+  ['put', (s, extra) => s.put({ id: 'a', extra })],
+  ['add', (s, extra) => s.add({ id: 'a', extra })],
+  ['bulkPut', (s, extra) => s.bulkPut([row('valid', 'b'), { id: 'a', extra }])],
+  ['update function', (s, extra) => s.update('a', (r) => ({ ...r, extra }))],
+  ['update patch', (s, extra) => s.update('a', { extra })],
+  ['updateAll function', (s, extra) => s.updateAll((r) => ({ ...r, extra }))],
+  ['updateAll patch', (s, extra) => s.updateAll({ extra })],
+]
+for (const [name, write] of writes) {
+  test.each([
+    ['a Date', new Date(0)],
+    ['a Map', new Map()],
+    ['NaN', NaN],
+    ['bigint', 1n],
+    ['function', () => 1],
+    ['symbol', Symbol('x')],
+  ] as const)(name + ' rejects %s directly and rolls back awaited writes', async (kind, extra) => {
+    const db = open()
+    const before = name === 'add' ? [] : [row('original')]
+    await db.tasks.bulkPut(before)
+    const sync = client(db, {})
+    const revision = await db.metadata('revision')
+    const message = new RegExp(
+      '^tasks "a": extra is ' + kind + '\\. Synchronized documents need plain JSON values\\.$',
+    )
+    async function unchanged() {
+      expect(await db.tasks.toArray()).toEqual(before)
+      expect(await db.metadata('revision')).toBe(revision)
+      expect((await sync.stats()).pending).toBe(0)
+    }
+    await expect(write(db.tasks, extra)).rejects.toThrow(message)
+    await unchanged()
+    await expect(
+      db.transaction(['tasks'], async (tx) => {
+        await tx.tasks.put(row('earlier', 'z'))
+        await write(tx.tasks, extra)
+      }),
+    ).rejects.toThrow(message)
+    await unchanged()
+  })
+}
+
+test('hooks receive the stored snapshot of each update even when accessors change', async () => {
+  const endpoint = await serve(),
+    db = open(),
+    peer = open()
+  const sync = client(db, { endpoint })
+  await db.tasks.bulkPut([row('one'), row('two', 'b')])
+  let reads = 0
+  const edit = (r: Task) => ({
+    ...r,
+    get extra() {
+      return ++reads
+    },
+  })
+  await db.tasks.update('a', edit)
+  await db.tasks.where({ id: 'b' }).updateAll(edit)
+  expect(reads).toBe(2)
+  await sync.flush()
+  await client(peer, { endpoint }).start()
+  expect(await peer.tasks.toArray()).toEqual(await db.tasks.toArray())
+})
+
+test('patches, selection writes, awaited edits and multi-entry changes replicate between devices', async () => {
+  const endpoint = await serve(),
+    a = open(),
+    b = open()
+  const first = client(a, { endpoint }),
+    second = client(b, { endpoint })
+  async function replicate() {
+    await first.flush()
+    await second.flush()
+    expect(await b.tasks.toArray()).toEqual(await a.tasks.toArray())
+  }
+  await a.tasks.bulkPut([row('one'), row('two', 'b'), row('three', 'c')])
+  await replicate()
+  await a.tasks.update('a', { title: 'patched' })
+  await replicate()
+  expect(await b.tasks.get('a')).toEqual(row('patched'))
+  await a.tasks.between('id', 'a', 'b').updateAll({ tags: ['shared'] })
+  await replicate()
+  expect(await b.tasks.where({ tags: 'shared' }).count()).toBe(2)
+  await a.tasks.where({ tags: 'shared' }).updateAll((r) => ({ ...r, title: r.title + '!' }))
+  await replicate()
+  await a.transaction(['tasks'], async (tx) => {
+    const task = await tx.tasks.get('a')
+    await tx.tasks.update('c', { title: task!.title, tags: ['old'] })
+    await tx.tasks.add(row('four', 'd'))
+  })
+  await replicate()
+  expect(await b.tasks.get('c')).toEqual({ ...row('patched!', 'c'), tags: ['old'] })
+  await a.tasks.where({ tags: 'shared' }).deleteAll()
+  await replicate()
+  expect(await b.tasks.count()).toBe(2)
+  await b.tasks.update('c', { tags: ['remote', 'shared'] })
+  await second.flush()
+  await first.flush()
+  expect(await a.tasks.toArray()).toEqual(await b.tasks.toArray())
+  expect(await a.tasks.where({ tags: 'old' }).count()).toBe(0)
+  expect(await a.tasks.where({ tags: 'remote' }).first()).toEqual(await b.tasks.get('c'))
+})
+
 test('resolve validates the chosen document and keeps undefined locally only', async () => {
   const endpoint = await serve(),
     a = open(),

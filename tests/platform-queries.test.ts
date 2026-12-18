@@ -97,7 +97,7 @@ test('empty intervals still require a usable plan and indexed pagination', async
     await expect(q.count()).rejects.toThrow('Call scan() or add index score')
     expect(await q.scan().toArray()).toEqual([])
     await expect(q.orderBy('score').scan().page()).rejects.toThrow('indexed ordering')
-    await expect(db.items.between('score', null).first()).rejects.toThrow('Call scan()')
+    await expect(db.items.between('score', null).first()).rejects.toThrow('items.score: invalid null')
   } finally {
     db.close()
   }

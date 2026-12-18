@@ -56,6 +56,7 @@ test('schema and key errors fail without publishing partial rows', async () => {
   const db = make(),
     sample = { team: 'dev', stage: 1, tick: 0, id: 1 }
   expect(() => database('db', { version: 0, tables: { items: schema } })).toThrow()
+  // @ts-expect-error The public close method is reserved at compile time too.
   expect(() => database('db', { version: 1, tables: { close: schema } })).toThrow()
   expect(() => schema.index(['team', 'stage', 'tick'])).toThrow()
   await db.items.bulkPut([])

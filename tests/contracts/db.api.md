@@ -9,7 +9,10 @@ Runtime exports include `Database`, `Query`, `Schema`, `Store`, `database`, `tab
 ```ts
 type Key = IDBValidKey;
 type Field<T> = {
-    [P in keyof T]-?: NonNullable<T[P]> extends Key ? P : never;
+    [P in keyof T]-?: NonNullable<T[P]> extends Key | readonly Key[] ? P : never;
+}[keyof T] & string;
+type ArrayField<T> = {
+    [P in keyof T]-?: NonNullable<T[P]> extends readonly Key[] ? P : never;
 }[keyof T] & string;
 type Definition = {
     key: string;
@@ -17,14 +20,15 @@ type Definition = {
     indexes: {
         fields: string[];
         unique: boolean;
+        multi?: boolean;
     }[];
 };
 export declare function table<T extends object>(): {
     primaryKey<P extends Field<T>, A extends boolean = false>(key: P, options?: {
         autoIncrement: A & (number extends T[P] ? boolean : false);
-    }): Schema<T, P, P, A>;
+    }): Schema<T, P, P, A, never>;
 };
-export declare class Schema<T, P extends Field<T>, F extends Field<T>, A extends boolean> implements Definition {
+export declare class Schema<T, P extends Field<T>, F extends Field<T>, A extends boolean, M extends string = never> implements Definition {
     readonly key: P;
     readonly auto: boolean;
     readonly indexes: Definition['indexes'];
@@ -33,14 +37,25 @@ export declare class Schema<T, P extends Field<T>, F extends Field<T>, A extends
         P,
         F,
         A
-    ];
+    ] & ([
+        M
+    ] extends [
+        never
+    ] ? unknown : {
+        multi: M;
+    });
     constructor(key: P, auto: boolean, indexes?: Definition['indexes']);
-    index<I extends Field<T>>(path: I | readonly [
+    index<I extends Exclude<ArrayField<T>, F>>(path: I, options: {
+        multi: true;
+        unique?: boolean;
+    }): Schema<T, P, F | (I & Field<T>), A, M | I>;
+    index<I extends Exclude<Field<T>, M>>(path: I | readonly [
         I,
         ...I[]
     ], options?: {
         unique?: boolean;
-    }): Schema<T, P, F | I, A>;
+        multi?: false;
+    }): Schema<T, P, F | I, A, M>;
 }
 type Spec = Record<string, Definition & {
     types: [
@@ -50,19 +65,38 @@ type Spec = Record<string, Definition & {
         any
     ];
 }>;
-type StoreOf<S extends Spec[string]> = S['types'] extends [
+type StoreOf<S extends Spec[string], Mode extends Access = 'db'> = S['types'] extends [
     infer T,
     infer P extends string,
     infer F extends string,
     infer A extends boolean
-] ? Store<T, P & Field<T>, F & Field<T>, A> : never;
-type Writer<S extends Spec[string]> = Pick<StoreOf<S>, 'put' | 'add' | 'delete' | 'update' | 'clear' | 'bulkPut' | 'bulkDelete'>;
-type Commands<S extends Spec[string]> = {
-    [K in keyof Writer<S>]: (...args: Parameters<Writer<S>[K]>) => void;
+] ? Store<T, P & Field<T>, F & Field<T>, A, S['types'] extends {
+    multi: infer M extends string;
+} ? M : never, Mode> : never;
+type ModeOption = 'readonly' | 'readwrite';
+type Access = 'db' | ModeOption;
+declare const writers: readonly [
+    "put",
+    "add",
+    "delete",
+    "update",
+    "clear",
+    "bulkPut",
+    "bulkDelete",
+    "updateAll",
+    "deleteAll"
+];
+type Write = (typeof writers)[number];
+type QueryWrite = 'updateAll' | 'deleteAll';
+type WriteResult<R, Mode> = Mode extends 'db' ? Promise<R> : PromiseLike<R>;
+export type Transaction<S extends Spec, N extends keyof S, Mode extends ModeOption = 'readwrite'> = {
+    [K in N]: Omit<StoreOf<S[K], Mode>, 'db' | (Mode extends 'readonly' ? Write : never)>;
 };
 type Config<S extends Spec> = {
     version: number;
-    tables: S;
+    tables: S & {
+        [K in keyof S as K extends keyof Database | 'then' | `$${string}` ? K : never]: 'Reserved table name';
+    };
     blocked?: (event: IDBVersionChangeEvent) => void;
     versionchange?: (event: IDBVersionChangeEvent) => void;
     migrations?: Record<number, (tx: IDBTransaction) => void>;
@@ -83,6 +117,28 @@ export type Commit = {
     external?: boolean;
 };
 type Command = (tx: IDBTransaction, next: (value?: any, pending?: IDBRequest) => void, emit: (change: Change, batch?: Change) => void, fail: (e: unknown) => void, serial: boolean) => unknown;
+type Job = Command & {
+    finished?: Promise<unknown>;
+    request?: IDBRequest;
+    value?: unknown;
+    resolve?: (v: unknown) => void;
+    reject?: (e: unknown) => void;
+    promise?: Promise<unknown>;
+    failed?: {
+        error: unknown;
+    };
+    done?: boolean;
+};
+type Queue = Job[] & {
+    finished?: Promise<unknown>;
+    active?: boolean;
+    readonly?: boolean;
+    result?: unknown;
+    failure?: {
+        error: unknown;
+    };
+    resume?: () => void;
+};
 type Listener = (commit: Commit) => void;
 export declare class Database<S extends Spec = any> {
     readonly name: string;
@@ -104,22 +160,33 @@ export declare class Database<S extends Spec = any> {
     read<R>(name: string, work: (store: IDBObjectStore, done: (value: R, detail?: string) => void, fail: (err: unknown) => void) => void): Promise<R>;
     metadata<R = unknown>(key: Key): Promise<R | undefined>;
     run<R>(names: string[], commands: Command[], remote?: boolean): Promise<R>;
-    transaction<N extends keyof S & string>(names: readonly N[], callback: (tx: {
-        [K in N]: Commands<S[K]>;
-    }) => void): Promise<void>;
+    transaction<N extends keyof S & string, R = void, Mode extends ModeOption = 'readwrite'>(names: readonly N[], callback: (tx: Transaction<S, N, Mode>) => R | PromiseLike<R>, options?: {
+        mode: Mode;
+    }): Promise<R>;
 }
 export declare function database<S extends Spec>(name: string, options: Config<S>): Database<S> & {
     [K in keyof S]: StoreOf<S[K]>;
 };
-type Filters<T, F extends Field<T>> = Partial<Pick<T, F>>;
+type Filter<T, K extends keyof T, M> = K extends M ? NonNullable<T[K]> extends readonly (infer E)[] ? E : never : T[K];
+type Filters<T, F extends Field<T>, M> = {
+    [K in F]?: Filter<T, K, M>;
+};
+type Update<T, P extends keyof T> = ((row: T) => T | null | undefined) | (Partial<Omit<T, P>> & {
+    [K in P]?: never;
+});
 type Bounds = {
     field: string;
+    values?: readonly Key[];
     low?: Key;
     high?: Key;
     openLow?: boolean;
     openHigh?: boolean;
 };
 type Settings = {
+    invalid?: [
+        string,
+        unknown
+    ];
     equal?: Record<string, any>;
     ranges?: Bounds[];
     order?: string;
@@ -135,31 +202,39 @@ export type Page<T> = {
     rows: T[];
     cursor?: Cursor;
 };
-export declare class Query<T, P extends Field<T>, F extends Field<T>> {
+export declare class Query<T, P extends Field<T>, F extends Field<T>, M extends string = never, Mode extends Access = 'db'> {
     readonly db: Database;
     readonly name: string;
     readonly settings: Settings;
+    protected commands?: Queue;
     constructor(db: Database, name: string, settings?: Settings);
     get definition(): Definition;
-    where(equal: Filters<T, F>): Query<T, P, F>;
-    between<K extends F>(field: K, low?: T[K], high?: T[K], options?: {
+    protected bindQueue(q: Queue): void;
+    protected submit<R>(cmd: Job): WriteResult<R, Mode>;
+    protected read<R>(work: (store: IDBObjectStore, done: (value: R, detail?: string) => void, fail: (e: unknown) => void) => void): Promise<R>;
+    where(equal: Filters<T, F, M>): Mode extends "readonly" ? Omit<Query<T, P, F, M, Mode>, "db" | QueryWrite> : Query<T, P, F, M, Mode>;
+    anyOf<K extends F>(field: K, values: readonly Filter<T, K, M>[]): Mode extends "readonly" ? Omit<Query<T, P, F, M, Mode>, "db" | QueryWrite> : Query<T, P, F, M, Mode>;
+    startsWith<K extends Exclude<F, M>>(field: K & (string extends T[K] ? K : Extract<T[K], string> extends never ? never : K), prefix: string): Mode extends "readonly" ? Omit<Query<T, P, F, M, Mode>, "db" | QueryWrite> : Query<T, P, F, M, Mode>;
+    between<K extends Exclude<F, M>>(field: K, low?: T[K], high?: T[K], options?: {
         openLow?: boolean;
         openHigh?: boolean;
-    }): Query<T, P, F>;
-    orderBy(field: F, direction?: 'asc' | 'desc'): Query<T, P, F>;
-    limit(limit: number): Query<T, P, F>;
-    scan(): Query<T, P, F>;
+    }): Mode extends "readonly" ? Omit<Query<T, P, F, M, Mode>, "db" | QueryWrite> : Query<T, P, F, M, Mode>;
+    orderBy(field: Exclude<F, M>, direction?: 'asc' | 'desc'): Mode extends "readonly" ? Omit<Query<T, P, F, M, Mode>, "db" | QueryWrite> : Query<T, P, F, M, Mode>;
+    limit(limit: number): Mode extends "readonly" ? Omit<Query<T, P, F, M, Mode>, "db" | QueryWrite> : Query<T, P, F, M, Mode>;
+    scan(): Mode extends "readonly" ? Omit<Query<T, P, F, M, Mode>, "db" | QueryWrite> : Query<T, P, F, M, Mode>;
     explain(): {
         index: string | null;
         fields: string[];
         interval: {
             field?: string | undefined;
+            values?: readonly Key[];
             low?: Key;
             high?: Key;
             openLow?: boolean;
             openHigh?: boolean;
             prefix: IDBValidKey[];
         };
+        merge: boolean;
         direction: "prev" | "next";
         strategy: string;
         remaining: string[];
@@ -169,24 +244,26 @@ export declare class Query<T, P extends Field<T>, F extends Field<T>> {
     };
     matches(row: T): boolean;
     compare(a: T, b: T): number;
+    updateAll(change: Update<T, P>): WriteResult<number, Mode>;
+    deleteAll(): WriteResult<number, Mode>;
     page(cursor?: Cursor): Promise<Page<T>>;
     toArray(signal?: AbortSignal): Promise<T[]>;
     first(): Promise<T | undefined>;
     count(): Promise<number>;
 }
 type Input<T, P extends keyof T, A extends boolean> = A extends true ? Omit<T, P> & Partial<Pick<T, P>> : T;
-export declare class Store<T, P extends Field<T>, F extends Field<T>, A extends boolean> extends Query<T, P, F> {
-    constructor(db: Database, name: string, commands?: Command[] | undefined);
+export declare class Store<T, P extends Field<T>, F extends Field<T>, A extends boolean, M extends string = never, Mode extends Access = 'db'> extends Query<T, P, F, M, Mode> {
+    constructor(db: Database, name: string, commands?: Command[]);
     get(key: T[P]): Promise<T | undefined>;
     getMany(keys: readonly T[P][]): Promise<(T | undefined)[]>;
     has(key: T[P]): Promise<boolean>;
-    put(value: Input<T, P, A>): Promise<T[P]>;
-    add(value: Input<T, P, A>): Promise<T[P]>;
-    delete(key: T[P]): Promise<void>;
-    clear(): Promise<void>;
-    update(key: T[P], change: (row: T) => T | null | undefined): Promise<T | undefined>;
-    bulkPut(values: readonly Input<T, P, A>[]): Promise<void>;
-    bulkDelete(keys: readonly T[P][]): Promise<void>;
+    put(value: Input<T, P, A>): WriteResult<T[P], Mode>;
+    add(value: Input<T, P, A>): WriteResult<T[P], Mode>;
+    delete(key: T[P]): WriteResult<void, Mode>;
+    clear(): WriteResult<void, Mode>;
+    update(key: T[P], change: Update<T, P>): WriteResult<T | undefined, Mode>;
+    bulkPut(values: readonly Input<T, P, A>[]): WriteResult<void, Mode>;
+    bulkDelete(keys: readonly T[P][]): WriteResult<void, Mode>;
 }
 export {};
 ```

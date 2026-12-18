@@ -71,9 +71,10 @@ test('independent writes, generated keys, structured clone and atomic rollback',
   expect(await db.archive.count()).toBe(0)
   await expect(
     db.transaction(['tasks'], async (tx) => {
-      tx.tasks.clear()
+      await tx.tasks.clear()
+      throw Error('cancel clear')
     }),
-  ).rejects.toThrow('synchronous')
+  ).rejects.toThrow('cancel clear')
   expect(await db.tasks.count()).toBe(3)
   await db.transaction(['tasks', 'archive'], (tx) => {
     tx.archive.put(item(1))

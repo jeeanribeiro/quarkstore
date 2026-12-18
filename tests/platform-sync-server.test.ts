@@ -21,7 +21,7 @@ function connect(file: string) {
   release.push(() => db.close())
   return db
 }
-async function start(options: Partial<ServerOptions> = {}) {
+function setup(options: Partial<ServerOptions> = {}) {
   const server = createSyncServer({
     file: ':memory:',
     authorize: (id) => ({ id, role: 'owner' }),
@@ -33,6 +33,10 @@ async function start(options: Partial<ServerOptions> = {}) {
     open = false
   }
   release.push(close)
+  return { ...server, close }
+}
+async function start(options?: Partial<ServerOptions>) {
+  const server = setup(options)
   const endpoint = await server.listen()
   const request = (action: string, body: unknown = {}, w = 'one', headers = {}) =>
     fetch(endpoint + '/v1?workspace=' + w + '&action=' + action, {
@@ -46,7 +50,7 @@ async function start(options: Partial<ServerOptions> = {}) {
     return response.json()
   }
   const push = (...operations: unknown[]) => call('push', { operations })
-  return { ...server, close, endpoint, call, request, push }
+  return { ...server, endpoint, call, request, push }
 }
 const op = (id: string, key = 1, revision = 0, value: object | null = { id: key }) => ({
   id,
@@ -61,6 +65,56 @@ const upload = (bytes: Buffer, offset = 0, end = true, digest = hash(bytes)) => 
   offset,
   data: bytes.toString('base64'),
   end,
+})
+
+const blocked = { address: '127.0.0.1', family: 'IPv4', port: 6000 }
+
+test('listen retries a blocked automatic port and closes the replacement listener', async () => {
+  const { server, listen, close } = setup()
+  const binds = vi.spyOn(server, 'listen')
+  // Keep the real sockets and substitute only the first port reported by Node.
+  vi.spyOn(server, 'address').mockReturnValueOnce(blocked)
+  const endpoint = await listen()
+  expect(binds.mock.calls.length).toBeGreaterThan(1)
+  expect(new URL(endpoint).port).not.toBe(String(blocked.port))
+  const response = await fetch(endpoint + '/health')
+  expect(response.ok).toBe(true)
+  expect(await response.json()).toEqual({ ok: true })
+  await close()
+  expect(server.listening).toBe(false)
+  expect(server.address()).toBeNull()
+})
+
+test('listen passes through an explicit port and host even when Fetch blocks the port', async () => {
+  const { server, listen } = setup()
+  // Redirect the actual bind so the test does not require port 6000 to be free.
+  const bind = server.listen
+  const binds = vi.spyOn(server, 'listen')
+  binds.mockImplementationOnce((...args) => Reflect.apply(bind, server, [0, ...args.slice(1)]))
+  vi.spyOn(server, 'address').mockReturnValueOnce(blocked)
+  expect(await listen(blocked.port, 'localhost')).toBe('http://localhost:6000')
+  expect(binds).toHaveBeenCalledTimes(1)
+  expect(binds.mock.calls[0].slice(0, 2)).toEqual([blocked.port, 'localhost'])
+})
+
+test('listen(0) gives up after 16 blocked assignments and releases the last socket', async () => {
+  const { server, listen } = setup()
+  const address = vi.spyOn(server, 'address')
+  for (let i = 0; i < 16; i++) address.mockReturnValueOnce(blocked)
+  await expect(listen(0)).rejects.toThrow(/port allowed by Fetch after 16 attempts/)
+  expect(address).toHaveBeenCalledTimes(16)
+  expect(server.listening).toBe(false)
+  expect(server.address()).toBeNull()
+  expect(server.listenerCount('error')).toBe(0)
+})
+
+test('listen rejects a busy port without leaving a listening callback behind', async () => {
+  const { endpoint } = await start()
+  const { server, listen } = setup()
+  const listeners = server.listeners('listening')
+  await expect(listen(Number(new URL(endpoint).port))).rejects.toMatchObject({ code: 'EADDRINUSE' })
+  expect(server.listeners('listening')).toEqual(listeners)
+  expect(server.listenerCount('error')).toBe(0)
 })
 
 test('pushes and repeated refusals reuse the first recount, even when the first write fails', async () => {

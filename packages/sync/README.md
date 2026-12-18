@@ -90,6 +90,8 @@ const server = createSyncServer({
 await server.listen(8787)
 ```
 
+`server.listen()` and `server.listen(0)` pick a free port and skip ports that browsers and `fetch` refuse, while the server uses an explicit nonzero port as given.
+
 Return an id and a role of owner, editor or reader, or undefined to deny access. Readers fetch records and files. Editors can push and upload. Owners also manage compaction, cleanup and metrics. Run one server instance per SQLite file and only expose it to trusted clients.
 
 | Option               | Default | Scope                                                                                            |

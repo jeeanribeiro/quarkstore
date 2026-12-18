@@ -27,6 +27,7 @@
 - The sync server updates usage incrementally and caches counts for up to 10,000 workspaces. Receipts store a digest and expire on compaction. Reusing a retained id with different content returns HTTP 409. Quota pressure reclaims eligible files and oldest receipts before refusing a write.
 - Sync server: uploads and downloads use indexed chunks. Existing files and partial uploads convert automatically. On downgrade, 1.1.0 can read rows and continue writing, but chunk-only files and compact receipts require another upgrade.
 - The sync server allows cross-origin browser clients with `cors` or `QUARK_CORS`. Browsers can cache successful preflights for ten minutes. Idle rate limits expire and logs identify sessions and include the error behind HTTP 500.
+- When you call `listen()` without a port, the sync server now picks a free port and skips ports that browsers and `fetch` refuse.
 - Malformed requests, including a missing or non-array `operations` field, return HTTP 400. A list larger than `maxBatch` still returns HTTP 413.
 - Reactive: `live(db, tables, read)` watches a computed value from one snapshot and suppresses repeated values by identity.
 - React: `useQuery` accepts disabled inputs. Both `useQuery` and `useLive` support `keepPrevious`. `useLive` tracks a computation with a dependency list.

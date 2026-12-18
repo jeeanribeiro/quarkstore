@@ -36,7 +36,9 @@ The local binding protects the workspace and account. The authenticated user mus
 
 ## Offline operations
 
-Updates and their pending intents share one transaction. Unsent edits to a key coalesce. Before sending a request the client records its exact operation. If a reply is lost, it replays the same ID, value and base revision before sending a later edit or merging a pull for the same row. Even if the server has discarded the receipt, a matching document confirms the write. Fields that still match the sent value keep the newer local edit. Overlapping changes to other fields can still conflict.
+Updates and their pending intents share one transaction. Unsent edits to a key coalesce. Before sending a request the client records the exact operation and the latest server revision it knows. If the request or reply is lost, the client replays the same ID, value and base revision before sending a later edit or merging a pull for that row. A matching document confirms the write. Fields that still match the sent value keep any newer local edit. When the server can rule out having accepted the first attempt, disjoint changes merge as usual.
+
+Compaction can expire receipts after the retention period. Quota pressure can evict them immediately. A server rolled back to 1.1.0 also cannot see receipts stored by this version. If a retry then conflicts and the original outcome is uncertain, the client tries the merge twice, once from the original base and once from the sent value. It applies the result only if both merges succeed and agree. Otherwise it keeps the local and remote versions for review. This protects edits that reverted a field, deletions and re-created rows. The conflict lists the disputed field paths or `$` for a whole-document conflict.
 
 Each cycle takes the pending keys once, sends each row at most once and then pulls. Each pull page commits together and produces at most one local notification. Empty pages with an unchanged cursor cause no write. Snapshot pulls advance the cursor only on the final page.
 
@@ -153,5 +155,11 @@ Each entry in histories has an id and a revision. The first one starts at 0. Eve
 An edit on one side and a deletion on the other become an explicit conflict when their histories diverge. A null version in the conflict means the record was deleted. Choosing that version propagates the deletion. If a raw file copy is detected by a cursor moving backwards, the common history is unknown, so review any resulting conflicts before choosing a version.
 
 Revisions are server-assigned. Replay an unacknowledged operation with the same workspace, user, id, table, key and value. While the receipt exists, the server reconstructs the original result from the request even if the base revision differs. Changing the table, key or value returns HTTP 409. After eviction or expiration, the server treats the operation as a new request. A stale base returns a conflict and a matching base can create another revision.
+
+The reference server sets `compactReceipts: true` on session and push responses to indicate that it uses the compact receipt store. A 1.1.0 server omits this flag and retains its own receipts. If a retry goes back to 1.1.0 after an attempt on a server with compact receipts, the client accounts for the missing store.
+
+Only a push conflict without a receipt can include `discardedThrough`. At the time of the lookup, it is the highest revision of any receipt discarded in this workspace by compaction or quota eviction. The server saves this maximum in the same transaction as the deletion and omits it until the first discard. Receipts below the maximum may still exist.
+
+The client records the session revision, falling back to the pull cursor if the server omits it. A discard mark at or below that revision rules out eviction of the first attempt's receipt. Even with a higher mark, a different document at the very next revision rules out acceptance. The original push and a subsequent change would each need a revision.
 
 Pull returns the latest version of each row changed after the cursor, in revision order. A snapshot already in progress can continue at its cursor. Older servers may answer `expired`. In that case read a snapshot from cursor zero and preserve local intents. On every event stream connection, compare the ready id with the local cursor and catch up if behind.

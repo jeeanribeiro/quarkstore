@@ -30,7 +30,7 @@ async function start(options: Partial<ServerOptions> = {}, port = 0) {
 }
 function device(endpoint: string, session = (reply: any) => reply, user = 'user') {
   const db = database(crypto.randomUUID(), { version: 1, tables: { notes: schema } })
-  const traffic = { requests: 0, pushed: [] as number[] }
+  const traffic = { requests: 0, pushed: [] as number[], loseReply: false }
   const sync = createSync(db, {
     endpoint,
     workspace: 'demo',
@@ -43,6 +43,10 @@ function device(endpoint: string, session = (reply: any) => reply, user = 'user'
       const action = new URL(String(url)).searchParams.get('action')
       if (action === 'push') traffic.pushed.push(Buffer.byteLength(String(init!.body)))
       const response = await fetch(url, init)
+      if (action === 'push' && traffic.loseReply) {
+        traffic.loseReply = false
+        throw Error('lost answer')
+      }
       return action === 'session' ? Response.json(session(await response.json())) : response
     },
   })
@@ -244,6 +248,42 @@ async function rewind(restore = restoreBackup, session?: (reply: any) => any) {
   return { a, b, server: second, path }
 }
 const recovered = [{ id: 'added' }, { id: 'edited', title: 'new' }, { id: 'kept' }]
+test('a restored server can reuse the first attempt’s revision even when the row survived', async () => {
+  const path = files()
+  const first = await start({ file: path('live.sqlite') })
+  const a = device(first.endpoint)
+  await a.notes.put({ id: 'a', title: 'open' })
+  await a.sync.flush()
+  first.backup(path('backup.sqlite'))
+  await a.notes.put({ id: 'b', title: 'after backup' })
+  await a.sync.flush()
+  await a.notes.bulkPut([
+    { id: 'a', title: 'review' },
+    { id: 'b', title: 'latest' },
+  ])
+  a.traffic.loseReply = true
+  await expect(a.sync.flush()).rejects.toThrow('lost answer')
+  await first.close()
+
+  restoreBackup(path('backup.sqlite'), path('restored.sqlite'))
+  const second = await start({ file: path('restored.sqlite'), receiptRetentionMs: 0 }, first.port)
+  a.traffic.loseReply = true
+  await expect(a.sync.flush()).rejects.toThrow('lost answer')
+  // The old session saw revision 2. Now that number belongs to the replay of a.
+  for (const id of ['a', 'b'])
+    expect(await a.db.metadata(['base', 'notes', id])).toMatchObject({ sentAt: { revision: 1 } })
+  second.compact('demo')
+  const b = device(second.endpoint)
+  await b.sync.flush()
+  expect(await b.notes.get('a')).toEqual({ id: 'a', title: 'review' })
+  await b.notes.put({ id: 'a', title: 'open' })
+  await settle(b, a)
+  expect(await a.sync.conflicts()).toMatchObject([
+    { fields: ['title'], local: { title: 'review' }, remote: { value: { title: 'open' } } },
+  ])
+  expect(await b.notes.get('b')).toEqual({ id: 'b', title: 'latest' })
+})
+
 test('devices return what a restored server lost and receive what it gained', async () => {
   const { a, b, server } = await rewind()
   // New rows reuse the revision numbers that the devices have already seen.

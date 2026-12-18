@@ -73,14 +73,14 @@
   },
   "Sync client": {
     "esbuild": {
-      "min": 20913,
-      "gzip": 9442,
-      "brotli": 8374
+      "min": 21907,
+      "gzip": 9800,
+      "brotli": 8712
     },
     "rollup": {
-      "min": 20806,
-      "gzip": 9002,
-      "brotli": 7988
+      "min": 21787,
+      "gzip": 9360,
+      "brotli": 8309
     }
   },
   "DevTools": {

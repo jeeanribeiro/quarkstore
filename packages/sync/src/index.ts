@@ -11,9 +11,11 @@ export type Conflict = {
   fields: string[]
   history?: string
 }
+type Attempt = { revision: number; compactReceipts?: boolean }
 // A restored server may have lost this row. Its versions up to `shared` are older than the local one.
-// Keep the exact attempt with its base so local writes can replace the pending edit directly.
-type Known = Remote & { shared?: number; sent?: Operation }
+// Store the first known server revision beside the operation so neither the pending edit
+// nor the operation on the wire changes shape.
+type Known = Remote & { shared?: number; sent?: Operation; sentAt?: Attempt }
 type Intent = Omit<Operation, 'revision'>
 // 1.1.0 can reset the base on restore without clearing fields it does not know.
 const attempt = (edit?: Intent, known?: Known) =>
@@ -22,6 +24,7 @@ type Session = {
   id: string
   role?: string
   revision?: number
+  compactReceipts?: boolean
   histories?: { id: string; revision: number }[]
 }
 export type Status = {
@@ -142,6 +145,18 @@ export function merge(base: Document, local: Document, remote: Document) {
   }
   const value: Document = combine(base, local, remote, '')
   return { value, fields }
+}
+function differences(left: Document, right: Document) {
+  const fields: string[] = []
+  function visit(l: any, r: any, path: string) {
+    if (same(l, r)) return
+    if (record(l) && record(r)) {
+      for (const k of new Set([...Object.keys(l), ...Object.keys(r)]))
+        visit(own(l, k), own(r, k), path ? path + '.' + k : k)
+    } else fields.push(path || '$')
+  }
+  visit(left, right, '')
+  return fields
 }
 const active = new WeakSet<Database>()
 export function createSync<S extends Database>(
@@ -305,7 +320,12 @@ export function createSync<S extends Database>(
     (await read<PendingKey[]>(out, 'getAllKeys')).filter((k) => tables.includes(k[1]))
   // Read the base and reserve exactly the operations going on the wire, under the same
   // lock as the write hook. Another tab can only replay the same batch member.
-  function reserve(keys: PendingKey[], follow: () => void) {
+  function reserve(
+    keys: PendingKey[],
+    follow: () => void,
+    head: Attempt,
+    replays: Map<string, Attempt | undefined>,
+  ) {
     return db.run<[Operation[], number]>(
       [],
       [
@@ -331,7 +351,14 @@ export function createSync<S extends Database>(
               bytes += new TextEncoder().encode(stringify(op)).length
               if (bytes > 1e6 && operations.length) break
               if (op.id !== edit.id) follow()
-              if (!sent) s.put({ ...known, sent: op }, key(base, edit))
+              // Splitting a refused batch can reserve a fresh operation again in this cycle.
+              const previous = sent && (known.sentAt ?? { revision: sent.revision })
+              if (!replays.has(op.id)) replays.set(op.id, previous)
+              if (!previous) s.put({ ...known, sent: op, sentAt: head }, key(base, edit))
+              else if (head.compactReceipts && !previous.compactReceipts) {
+                // A retry after a server upgrade can itself lose its reply before rollback.
+                s.put({ ...known, sentAt: { ...previous, compactReceipts: true } }, key(base, edit))
+              }
               operations.push(op)
             }
             done([operations, used])
@@ -341,7 +368,13 @@ export function createSync<S extends Database>(
     )
   }
   const retry = Symbol()
-  type Receipt = { id: string; remote: Remote; conflict?: boolean }
+  type Receipt = {
+    id: string
+    remote: Remote
+    conflict?: boolean
+    discardedThrough?: number
+    ambiguous?: boolean
+  }
   function apply(
     rows: Remote[],
     follow: () => void,
@@ -394,7 +427,7 @@ export function createSync<S extends Database>(
             try {
               const known: Known | undefined = previous.result
               const pending: Intent | undefined = queued?.result
-              const conflict: Conflict | undefined = open?.result
+              const conflict: (Conflict & { alternative?: Document }) | undefined = open?.result
               if (!known && !pending && !conflict && invalid.has(token)) return next()
               const sent = attempt(pending, known)
               const {
@@ -408,6 +441,7 @@ export function createSync<S extends Database>(
                 if (!receipt.conflict || same(sent.value, value)) {
                   if (refusal) {
                     delete known!.sent
+                    delete known!.sentAt
                     s.put(known, key(base, remote))
                     if (pending.id === receipt.id) refusal()
                   } else {
@@ -438,10 +472,14 @@ export function createSync<S extends Database>(
                 s.delete(key(out, remote))
                 if (same(local, value)) return next()
               }
+              // Keep both possible ancestors for later pulls until the histories agree or
+              // the user resolves the conflict. Either ancestor can be a deletion.
+              const alternative = receipt?.ambiguous && !older ? sent?.value : conflict?.alternative
               const clash = (fields: string[]) => {
                 s.put(
                   {
                     base: prior,
+                    ...(alternative !== undefined && { alternative }),
                     local: local === undefined ? prior : local,
                     remote,
                     history,
@@ -452,6 +490,12 @@ export function createSync<S extends Database>(
                 next()
               }
               if (result.fields.length) return clash(result.fields)
+              if (alternative !== undefined && local !== undefined) {
+                const accepted = merge(alternative, local, value)
+                if (accepted.fields.length) return clash(accepted.fields)
+                const fields = differences(result.value, accepted.value)
+                if (fields.length) return clash(fields)
+              }
               const store = tx.objectStore(table)
               const write = result.value === null ? store.delete(pk) : store.put(result.value)
               const finish = () => {
@@ -524,7 +568,14 @@ export function createSync<S extends Database>(
               }
               const known: Known = row.value
               if (Math.max(known.revision, known.shared ?? 0) > shared) {
-                row.update({ ...known, value: null, revision: 0, shared, sent: undefined })
+                row.update({
+                  ...known,
+                  value: null,
+                  revision: 0,
+                  shared,
+                  sent: undefined,
+                  sentAt: undefined,
+                })
                 const queued = s.get(key(out, known)),
                   open = s.getKey(key(issue, known))
                 open.onsuccess = () => {
@@ -538,6 +589,9 @@ export function createSync<S extends Database>(
                   const { table, key: pk, value } = edit ?? known
                   s.put({ id: uid(), table, key: pk, value }, key(out, known))
                 }
+              } else if (known.sentAt && known.sentAt.revision > shared) {
+                // The row survived, but the next attempt can be assigned a reused revision.
+                row.update({ ...known, sentAt: { ...known.sentAt, revision: shared } })
               }
               row.continue()
             }
@@ -630,18 +684,20 @@ export function createSync<S extends Database>(
     signal.throwIfAborted()
     if (running && automatic && !stream) connect()
     const history = user.histories?.at(-1)?.id
+    const head = { revision: user.revision ?? cursor, compactReceipts: user.compactReceipts }
+    const replays = new Map<string, Attempt | undefined>()
     // Freeze membership, not values. A hot key cannot starve the pull or a later key.
     const keys = await pendingKeys()
     let size = batchSize,
       offset = 0
     while (offset < keys.length) {
       signal.throwIfAborted()
-      const [operations, used] = await reserve(keys.slice(offset, offset + size), follow)
+      const [operations, used] = await reserve(keys.slice(offset, offset + size), follow, head, replays)
       offset += used
       if (!operations.length) continue
-      let results: Receipt[]
+      let reply: { results: Receipt[]; compactReceipts?: boolean }
       try {
-        results = (await call('push', { operations, history }, signal, token)).results
+        reply = await call('push', { operations, history }, signal, token)
       } catch (error) {
         // The server refuses a whole request for one document that is too large or refers to a
         // missing file. Narrow it down, set that document aside and let the others through.
@@ -658,8 +714,9 @@ export function createSync<S extends Database>(
         continue
       }
       size = Math.min(batchSize, size * 2)
+      const { results } = reply
       if (results.length !== operations.length) throw Error('Incomplete receipts')
-      for (const [i, { id, conflict, remote }] of results.entries()) {
+      for (const [i, { id, conflict, remote, discardedThrough = 0 }] of results.entries()) {
         const op = operations[i]
         if (
           op.id !== id ||
@@ -668,6 +725,18 @@ export function createSync<S extends Database>(
           (conflict && remote.revision === op.revision)
         )
           throw Error('Invalid receipt')
+        // A later batch in this cycle can already rule out these revisions.
+        head.revision = Math.max(head.revision, remote.revision)
+        const previous = replays.get(id)
+        replays.delete(id)
+        if (conflict && previous) {
+          // An accepted attempt must be newer than the first session, and a different
+          // document needs another revision after that. 1.1.0 cannot read compact receipts.
+          results[i].ambiguous =
+            remote.revision > previous.revision + 1 &&
+            (discardedThrough > previous.revision ||
+              (!!previous.compactReceipts && !reply.compactReceipts))
+        }
       }
       await apply(
         results.map((r) => r.remote),

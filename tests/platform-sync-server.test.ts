@@ -167,9 +167,76 @@ test('compact expires only old receipts, after which the base revision still pro
   await call('compact')
   expect((await push(first)).results[0]).toMatchObject({
     conflict: true,
+    discardedThrough: 1,
     remote: { revision: 2, value: null },
   })
   expect(await push(next)).toEqual(latest)
+})
+
+test.each(['compact', 'quota'])(
+  '%s persists the highest discarded receipt revision per workspace, only on missing-receipt conflicts',
+  async (mode) => {
+    const file = database()
+    // A 46-byte row and one 65-byte receipt fit, two receipts do not.
+    const server = await start({
+      file,
+      receiptRetentionMs: 0,
+      maxStorage: mode === 'quota' ? 120 : undefined,
+    })
+    const first = op('a')
+    const second = op('b', 1, 1)
+    const third = op('c', 1, 2)
+    await server.push(first)
+    expect((await server.push(op('stale'))).results[0]).not.toHaveProperty('discardedThrough')
+    await server.push(second)
+    if (mode === 'compact') server.compact('one')
+    const accepted = await server.push(third)
+    expect(accepted.results[0]).not.toHaveProperty('discardedThrough')
+    await server.close()
+
+    const again = await start({ file })
+    const { results } = await again.push(first, third, op('d', 1, 3))
+    expect(results[0]).toMatchObject({ conflict: true, discardedThrough: 2, remote: { revision: 3 } })
+    expect(results[1]).toEqual(accepted.results[0])
+    expect(results[2]).not.toHaveProperty('discardedThrough')
+    const other = await again.call('push', { operations: [second] }, 200, 'two')
+    expect(other.results[0]).toMatchObject({ conflict: true })
+    expect(other.results[0]).not.toHaveProperty('discardedThrough')
+  },
+)
+
+test('discarding an older revision later cannot move the receipt mark backwards', async () => {
+  const { compact, push } = await start({ receiptRetentionMs: 100 })
+  const time = vi.spyOn(Date, 'now').mockReturnValue(200)
+  await push(op('first'))
+  time.mockReturnValue(100)
+  await push(op('second', 1, 1))
+  time.mockReturnValue(200)
+  compact('one')
+  expect((await push(op('second', 1, 1))).results[0].discardedThrough).toBe(2)
+  time.mockReturnValue(300)
+  compact('one')
+  expect((await push(op('first'))).results[0].discardedThrough).toBe(2)
+})
+
+test('a failed compaction rolls back the discard mark with the receipts', async () => {
+  const { compact, push } = await start({ receiptRetentionMs: 0 })
+  const first = op('first')
+  const accepted = await push(first)
+  const exec = DatabaseSync.prototype.exec
+  const failure = vi.spyOn(DatabaseSync.prototype, 'exec').mockImplementation(function (
+    this: DatabaseSync,
+    sql,
+  ) {
+    if (sql === 'COMMIT') throw Error('commit failed')
+    return exec.call(this, sql)
+  })
+  expect(() => compact('one')).toThrow('commit failed')
+  failure.mockRestore()
+  expect(await push(first)).toEqual(accepted)
+  expect((await push(op('stale'))).results[0]).not.toHaveProperty('discardedThrough')
+  compact('one')
+  expect((await push(first)).results[0]).toMatchObject({ conflict: true, discardedThrough: 1 })
 })
 
 test('quota pressure retires oldest receipts first, keeps prompt retries and reclaims eligible files', async () => {

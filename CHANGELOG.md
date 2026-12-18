@@ -12,7 +12,7 @@
 - DB: Query several values with `anyOf`, match string prefixes with `startsWith` and index array elements with `multi: true`. Invalid filters and prefixes identify their table, field and value kind. Invalid primary keys in reads, updates and deletes identify their table and value kind.
 - DB: Merge a patch with `update` or edit a selection atomically with `updateAll` and `deleteAll`.
 - DB: Internal connection and notification names are available as tables. TypeScript rejects reserved public names. DB migrations, Wasm frames and the sync server include Node10 type mappings.
-- Sync replays an unconfirmed push before sending a newer edit to the same row, including after reload. Even after receipt eviction, fields that match the earlier push keep the newer local edit without a conflict.
+- Sync replays an unconfirmed push before sending a newer edit to the same row, including after reload. Disjoint edits still merge after a lost request. If receipt eviction or server rollback obscures whether a push succeeded, sync asks for review when the two possible histories disagree.
 - `start()` and `flush()` now wait for edits committed before the call, including newer edits queued behind a failed push. A successful call can still leave conflicts for review.
 - Continuous edits no longer delay scheduled syncs or keep a cycle from pulling. Each cycle sends a row at most once before pulling. Visible tabs with Web Locks share the 250 ms interval between automatic cycles per database. Explicit calls bypass that interval.
 - Sync: background timers no longer stall visible tabs. Edits still sync with every tab hidden. Other tabs refresh their pending counts when a push is acknowledged.

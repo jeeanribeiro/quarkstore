@@ -107,6 +107,11 @@ export function createSyncServer(options: ServerOptions) {
  CREATE TABLE IF NOT EXISTS floors(w TEXT PRIMARY KEY,rev INTEGER);
  CREATE TABLE IF NOT EXISTS acks(w TEXT,u TEXT,id TEXT,digest BLOB,rev INTEGER,created INTEGER,PRIMARY KEY(w,u,id));
  CREATE INDEX IF NOT EXISTS expiry ON acks(w,created);
+ CREATE TABLE IF NOT EXISTS discarded(w TEXT PRIMARY KEY,rev INTEGER);
+ CREATE TRIGGER IF NOT EXISTS discard_ack AFTER DELETE ON acks BEGIN
+   INSERT INTO discarded VALUES(OLD.w,OLD.rev)
+   ON CONFLICT(w) DO UPDATE SET rev=excluded.rev WHERE excluded.rev>discarded.rev;
+ END;
  CREATE TABLE IF NOT EXISTS attachments(w TEXT,h TEXT,size INTEGER,complete INTEGER,modified INTEGER,refs INTEGER DEFAULT 0,PRIMARY KEY(w,h));
  CREATE INDEX IF NOT EXISTS age ON attachments(w,modified) WHERE refs=0;
  CREATE TABLE IF NOT EXISTS chunks(w TEXT,h TEXT,start INTEGER,data BLOB,PRIMARY KEY(w,h,start));
@@ -256,6 +261,8 @@ export function createSyncServer(options: ServerOptions) {
   })
   const find = sql.prepare('SELECT * FROM docs WHERE w=? AND t=? AND k=?')
   const receipt = sql.prepare('SELECT digest,rev FROM acks WHERE w=? AND u=? AND id=?')
+  // Both compaction and quota eviction advance this mark under the deleting transaction.
+  const discarded = sql.prepare('SELECT rev FROM discarded WHERE w=?')
   const stat = sql.prepare('SELECT size,complete FROM attachments WHERE w=? AND h=?')
   const allocate = sql.prepare('INSERT INTO log(w) VALUES(?)')
   const clearLog = sql.prepare('DELETE FROM log WHERE w=?')
@@ -293,6 +300,7 @@ export function createSyncServer(options: ServerOptions) {
       return {
         id,
         conflict: true,
+        discardedThrough: discarded.get(w)?.rev,
         remote: current ? document(current) : { key, table, value: null, revision: 0 },
       }
     if (current && String(current.v).includes('"$attachment"'))
@@ -514,7 +522,13 @@ export function createSyncServer(options: ServerOptions) {
       }
       check(body && typeof body === 'object' && !Array.isArray(body))
       if (action === 'session') {
-        reply({ id: user.id, role: user.role, revision: latest(sql), histories: restores })
+        reply({
+          id: user.id,
+          role: user.role,
+          revision: latest(sql),
+          histories: restores,
+          compactReceipts: true,
+        })
         return
       }
       if (action === 'events') {
@@ -556,7 +570,7 @@ export function createSyncServer(options: ServerOptions) {
           }
           return results
         })
-        reply({ results })
+        reply({ results, compactReceipts: true })
         if (changed)
           for (const [stream, workspace] of streams)
             if (w === workspace) stream.write('id: ' + changed + '\ndata: change\n\n')

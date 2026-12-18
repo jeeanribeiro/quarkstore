@@ -2067,3 +2067,234 @@ test('C12 retry delays use fresh jitter between half and the capped exponential 
     expect(wait).toBe(nominal * (0.5 + sample / 2))
   }
 })
+
+async function replayServer(maxStorage?: number) {
+  const server = createSyncServer({
+    file: ':memory:',
+    receiptRetentionMs: 0,
+    maxStorage,
+    authorize: (id) => ({ id, role: 'owner' }),
+  })
+  clean.push(() => server.close())
+  return { endpoint: await server.listen(), compact: () => server.compact('demo') }
+}
+
+for (const mode of ['compact', 'quota']) {
+  test.each([
+    ['edit', 'open', 'done'],
+    ['edit', 'done', 'open'],
+    ['edit', 'review', 'open'],
+    ['create', 'review', null],
+    ['delete', null, 'open'],
+  ])(
+    `${mode} eviction after a lost %s reply keeps both versions (%s vs %s)`,
+    async (kind, local, remote) => {
+      const server = await replayServer(mode === 'quota' ? 150 : undefined)
+      const { endpoint } = server
+      const a = open(),
+        b = open()
+      const first = client(a, { endpoint, fetch: lost(1) })
+      const other = client(b, { endpoint, token: () => 'bob' })
+      if (kind !== 'create') {
+        await b.tasks.put(row('open'))
+        await other.flush()
+      }
+      await first.start()
+      if (kind === 'delete') await a.tasks.delete('a')
+      else await a.tasks.put(row('review'))
+      await expect(first.flush()).rejects.toThrow('lost answer')
+      if (local && local !== 'review') await a.tasks.put(row(local))
+      await other.flush()
+      expect(await b.tasks.get('a')).toEqual(kind === 'delete' ? undefined : row('review'))
+      if (remote === null) await b.tasks.delete('a')
+      else await b.tasks.put(row(remote))
+      await other.flush()
+      if (mode === 'compact') server.compact()
+      await first.flush()
+      await other.flush()
+      const conflicts = await first.conflicts()
+      const mine = local && row(local)
+      const theirs = remote && row(remote)
+      expect(conflicts).toMatchObject([
+        { local: mine, remote: { value: theirs }, fields: [kind === 'edit' ? 'title' : '$'] },
+      ])
+      expect(await a.tasks.get('a')).toEqual(mine ?? undefined)
+      expect(await b.tasks.get('a')).toEqual(theirs ?? undefined)
+      const keepLocal = local === 'open'
+      await first.resolve(conflicts[0], keepLocal ? 'local' : 'remote')
+      await first.flush()
+      await other.flush()
+      const expected = (keepLocal ? mine : theirs) ?? undefined
+      expect(await a.tasks.get('a')).toEqual(expected)
+      expect(await b.tasks.get('a')).toEqual(expected)
+      expect(await first.stats()).toMatchObject({ pending: 0, conflicts: 0 })
+    },
+  )
+}
+
+test.each([
+  'intact',
+  'later edit',
+  'compacted',
+  'cursor fallback',
+  'later batch',
+  'quota',
+  'no room',
+  '1.1.0',
+])('a lost request merges a colleague’s other field after reload (%s)', async (mode) => {
+  // At 300 bytes the last two receipts fit. At 150 even the newest receipt is evicted,
+  // but the very next revision cannot contain both our edit and a colleague's change.
+  const { endpoint, compact } = await replayServer(
+    mode === 'quota' ? 300 : mode === 'no room' ? 150 : undefined,
+  )
+  const a = open(),
+    b = open()
+  const other = client(b, { endpoint, token: () => 'bob' })
+  await b.tasks.put({ ...row('open'), slug: 'T' })
+  await other.flush()
+  const pushes: Operation[][] = []
+  const network: typeof fetch = async (url, init) => {
+    if (action(url) === 'push') {
+      if (body(init).operations[0].key === '0') {
+        const response = await fetch(url, init)
+        compact()
+        return response
+      }
+      pushes.push(body(init).operations)
+      if (pushes.length === 1) throw Error('lost request')
+    }
+    const response = await fetch(url, init)
+    if (action(url) === 'session' && mode === 'cursor fallback') {
+      const session = await response.json()
+      delete session.revision
+      return Response.json(session)
+    }
+    if (mode === '1.1.0') {
+      // Legacy sessions and pushes have no receipt-store capability or discard mark.
+      if (action(url) === 'session') {
+        const { id, role, revision, histories } = await response.json()
+        return Response.json({ id, role, revision, histories })
+      }
+      if (action(url) === 'push') return Response.json({ results: (await response.json()).results })
+    }
+    return response
+  }
+  const first = client(a, { endpoint, fetch: network, batchSize: 1 })
+  await first.start()
+  if (mode === 'compacted') {
+    // The session knows a later revision than the device's cursor or this row's base.
+    await b.tasks.put(row('unseen', 'b'))
+    await other.flush()
+  }
+  if (mode === 'compacted' || mode === 'cursor fallback') compact()
+  // The first batch returns a revision newer than the session, then loses its receipt.
+  if (mode === 'later batch') await a.tasks.put(row('earlier batch', '0'))
+  await a.tasks.update('a', (r) => ({ ...r, title: 'review' }))
+  await expect(first.flush()).rejects.toThrow('lost request')
+  first.dispose()
+  a.close()
+  const copy = open(a.name)
+  const retry = client(copy, { endpoint, fetch: network })
+  if (mode === 'later edit') await copy.tasks.update('a', (r) => ({ ...r, title: 'blocked' }))
+  for (const slug of mode === 'no room' ? ['T3'] : ['T2', 'T3']) {
+    await b.tasks.update('a', (r) => ({ ...r, slug }))
+    await other.flush()
+  }
+  await retry.flush()
+  await other.flush()
+  expect(pushes[1]).toEqual(pushes[0])
+  expect(pushes[0]).toEqual([{ id: expect.any(String), ...change(1, { ...row('review'), slug: 'T' }) }])
+  const expected = { ...row(mode === 'later edit' ? 'blocked' : 'review'), slug: 'T3' }
+  for (const sync of [retry, other])
+    expect(await sync.stats()).toMatchObject({ pending: 0, conflicts: 0 })
+  for (const db of [copy, b]) expect(await db.tasks.get('a')).toEqual(expected)
+})
+
+test('splitting a rejected batch does not turn a first attempt into an ambiguous replay', async () => {
+  const { endpoint } = await replayServer(180)
+  const a = open(),
+    b = open()
+  const other = client(b, { endpoint, token: () => 'bob' })
+  await b.tasks.put(row('open'))
+  await other.flush()
+  let split = false
+  const first = client(a, {
+    endpoint,
+    fetch: async (url, init) => {
+      if (action(url) === 'push' && !split) {
+        split = true
+        expect(body(init).operations).toHaveLength(2)
+        for (const slug of ['T2', 'T3']) {
+          await b.tasks.put({ ...row('open'), slug })
+          await other.flush()
+        }
+        return new Response(null, { status: 413 })
+      }
+      return fetch(url, init)
+    },
+  })
+  await first.start()
+  await a.tasks.bulkPut([row('review'), row('next', 'b')])
+  await first.flush()
+  await other.flush()
+  expect(await first.stats()).toMatchObject({ pending: 0, conflicts: 0 })
+  expect(await b.tasks.toArray()).toEqual([{ ...row('review'), slug: 'T3' }, row('next', 'b')])
+})
+
+test.each([false, true])(
+  'server rollback after a lost reply preserves disputed fields (upgraded: %s)',
+  async (upgrade) => {
+    const { endpoint } = await replayServer()
+    const a = open(),
+      b = open()
+    let legacy = upgrade
+    const loseReply = lost(1)
+    const first = client(a, {
+      endpoint,
+      fetch: async (url, init) => {
+        if (legacy) {
+          if (action(url) === 'session') return Response.json({ id: 'alice', revision: 1 })
+          if (action(url) === 'push') throw Error('lost request')
+        }
+        return loseReply(url, init)
+      },
+    })
+    const other = client(b, { endpoint, token: () => 'bob' })
+    const original = { ...row('T'), extra: { status: 'open' } }
+    const sent = { ...row('T'), extra: { status: 'review' }, tags: ['draft'] }
+    await b.tasks.put(original)
+    await other.flush()
+    await first.start()
+    await a.tasks.put(sent)
+    if (legacy) {
+      await expect(first.flush()).rejects.toThrow('lost request')
+      legacy = false
+    }
+    await expect(first.flush()).rejects.toThrow('lost answer')
+    first.dispose()
+    await other.flush()
+    await b.tasks.put(original)
+    await other.flush()
+    // 1.1.0 cannot see compact receipts. Its stale-base result has only these three fields.
+    const retry = client(a, {
+      endpoint,
+      fetch: async (url, init) => {
+        if (action(url) === 'session') return Response.json({ id: 'alice', revision: 3 })
+        if (action(url) !== 'push') return fetch(url, init)
+        const [{ id }] = body(init).operations
+        return Response.json({ results: [{ id, conflict: true, remote: change(3, original) }] })
+      },
+    })
+    await retry.flush()
+    expect(await retry.conflicts()).toMatchObject([
+      { fields: ['extra.status', 'tags'], local: sent, remote: { value: original } },
+    ])
+    // A later pull must not silently choose one history on the user's behalf.
+    await b.tasks.put({ ...original, title: 'T2' })
+    await other.flush()
+    await retry.flush()
+    expect(await retry.conflicts()).toMatchObject([
+      { fields: ['extra.status', 'tags'], local: sent, remote: { value: { title: 'T2' } } },
+    ])
+  },
+)

@@ -1,6 +1,7 @@
 import { appendFileSync, readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs'
 import { strict as assert } from 'node:assert'
 import { createHash } from 'node:crypto'
+import { releaseTag } from './release-plan.mjs'
 const args = process.argv.slice(2)
 const archive = args.includes('--archive')
 const primary = args.includes('--primary') || archive
@@ -98,7 +99,7 @@ if (primary) {
   if (process.env.GITHUB_STEP_SUMMARY)
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary.join('\n') + '\n')
   if (archive) {
-    assert.match(current, /^\d+\.\d+\.\d+$/)
+    releaseTag('quarkstore-idb', current)
     assert.ok(['linux', 'win32'].includes(platform), 'Choose a dedicated archive for this platform')
     const dir = 'site/public/benchmarks/' + current + '/' + platform + '/'
     mkdirSync(dir, { recursive: true })

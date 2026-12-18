@@ -108,14 +108,18 @@ test('responsive site, archived results and downloadable tarball', async ({ page
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
   await expect(page.locator('.bar').first()).toBeVisible()
-  const tar = await request.get('./quarkstore-idb-1.0.0.tgz')
+  const { name, version } = JSON.parse(readFileSync('packages/quarkstore/package.json', 'utf8'))
+  const filename = `${name}-${version}.tgz`
+  const tar = await request.get('./' + filename)
   expect(tar.ok()).toBe(true)
   expect((await tar.body()).readUInt16BE()).toBe(0x1f8b)
-  const sha = await request.get('./quarkstore-idb-1.0.0.tgz.sha256')
+  const sha = await request.get('./' + filename + '.sha256')
   expect((await sha.text()).trim()).toBe(
     createHash('sha256')
       .update(await tar.body())
-      .digest('hex') + '  quarkstore-idb-1.0.0.tgz',
+      .digest('hex') +
+      '  ' +
+      filename,
   )
 })
 test('published downloads and benchmark releases work below the site base', async ({
@@ -474,6 +478,7 @@ test('query demo reads the selected index and exposes agent resources', async ({
   expect(catalog.map((p: { name: string }) => p.name).sort()).toEqual([...versions.keys()].sort())
   for (const p of catalog) {
     expect(p.version).toBe(versions.get(p.name))
+    expect(p.archive.endsWith('-' + p.version + '.tgz')).toBe(true)
     const archive = await request.get('./platform/' + p.archive.split('/').pop())
     expect(
       'sha512-' +

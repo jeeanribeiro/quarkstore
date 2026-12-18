@@ -21,7 +21,7 @@
     "bench": "node scripts/bench.mjs",
     "bench:primary": "node scripts/bench.mjs --primary && node scripts/report.mjs --primary",
     "bench:archive": "node scripts/report.mjs --archive",
-    "release:check": "npm run verify && npm run release:artifacts",
+    "release:check": "npm run verify && npm run release:artifacts -- --strict",
     "wasm:build": "node scripts/build-wasm.mjs",
     "wasm:verify": "npm run wasm:build && node scripts/test-frames.mjs && node scripts/pack-wasm.mjs && node bench/advanced/codec.mjs",
     "bench:wasm": "node bench/advanced/codec.mjs --bench",
@@ -63,7 +63,7 @@
     "bench:sync": "node bench/db/sync.mjs",
     "bench:db-report": "node bench/db/report.mjs",
     "size:db": "node scripts/platform-size.mjs",
-    "release:pack": "npm run check && npm run build && npm run coverage && npm run test:pack && npm run release:artifacts",
+    "release:pack": "npm run check && npm run build && npm run coverage && npm run test:pack && npm run release:artifacts -- --strict",
     "release:verify": "node scripts/release-manifest.mjs --registry",
     "release:artifacts": "node scripts/pack-wasm.mjs && node scripts/release-manifest.mjs && node scripts/check-publication.mjs",
     "release:consumer": "node scripts/registry-consumer.mjs"

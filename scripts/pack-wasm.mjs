@@ -91,17 +91,6 @@ try {
     ],
   ])
     execFileSync(process.execPath, args, { cwd: consumer, stdio: 'inherit' })
-  npm([
-    'publish',
-    file,
-    '--dry-run',
-    '--ignore-scripts',
-    '--access',
-    'public',
-    '--tag',
-    'latest',
-    '--registry=https://registry.npmjs.org/',
-  ])
   console.log(archive, digest)
 } finally {
   rmSync(consumer, { recursive: true, force: true })

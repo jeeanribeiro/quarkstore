@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { npm } from './packages.mjs'
+import { registry } from './release-plan.mjs'
 
 const packages = JSON.parse(readFileSync('artifacts/release.json', 'utf8'))
 const cwd = mkdtempSync(join(tmpdir(), 'quarkstore-registry-'))
@@ -16,7 +17,8 @@ try {
       '--no-audit',
       '--no-fund',
       '--prefer-online',
-      '--registry=https://registry.npmjs.org/',
+      '--registry=' + registry,
+      '--@quarkstore:registry=' + registry,
       ...packages.map((p) => p.name + '@' + p.version),
       'fake-indexeddb@6',
       '@types/node@22',
@@ -33,7 +35,7 @@ try {
     const record = lock.packages['node_modules/' + p.name]
     assert.equal(record.version, p.version)
     assert.equal(record.integrity, p.integrity, p.name)
-    assert(record.resolved.startsWith('https://registry.npmjs.org/'))
+    assert(record.resolved.startsWith(registry))
   }
   const code = Array.from(
     readFileSync('README.md', 'utf8')

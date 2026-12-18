@@ -48,7 +48,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           npm run release:artifacts
-          node --test bench/db/check-commits.test.mjs
+          node --test bench/db/check-commits.test.mjs scripts/release-plan.test.mjs
       - if: runner.os == 'Linux'
         run: npm run test:upstream -- --full
       - if: runner.os == 'Linux'

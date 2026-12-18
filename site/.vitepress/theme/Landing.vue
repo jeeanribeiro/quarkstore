@@ -7,7 +7,7 @@ import { version as dbVersion } from '../../../packages/db/package.json'
 import sizes from '../../../bench/db/sizes.json'
 const copied = ref(false)
 const prefix = withBase('/')
-const install = 'npm install @quarkstore/db'
+const install = 'npm install @quarkstore/db' + (dbVersion.includes('-rc.') ? '@next' : '')
 async function copy() {
   try {
     await navigator.clipboard.writeText(install)
@@ -23,7 +23,7 @@ async function copy() {
     <div class="space">
       <section class="hero wrap">
         <div class="lead">
-          <a class="chip" :href="prefix + 'release-1-1'">
+          <a class="chip" :href="prefix + 'release-2-0'">
             <i></i>v{{ dbVersion }} <b>/</b> What’s new <span aria-hidden="true">→</span>
           </a>
           <h1>Quark<span>Store</span></h1>

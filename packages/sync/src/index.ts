@@ -6,6 +6,7 @@ export type Remote = { table: string; key: string | number; revision: number; va
 export type Operation = Remote & { id: string }
 export type Conflict = {
   base: Document
+  alternative?: Document
   local: Document
   remote: Remote
   fields: string[]

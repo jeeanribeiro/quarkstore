@@ -1,6 +1,6 @@
 # QuarkStore roadmap
 
-[Version 1.1.0](VERIFICATION.md) updates seven of the fourteen stable packages. It covers skipped schema versions, live queries during sustained writes and recovery after a server restore. The [upgrade guide](https://jeanribeiro.dev/quarkstore/release-1-1) explains changes in behavior. The [catalog](https://jeanribeiro.dev/quarkstore/platform/packages.json) lists versions, exports, dependencies and downloads.
+The [2.0 release candidate guide](site/release-2-0.md) covers the changes since [stable 1.1.0](VERIFICATION.md). The [1.1.0 upgrade guide](site/release-1-1.md) covers skipped schema versions, live queries during sustained writes and recovery after a server restore. The [public catalog](https://jeanribeiro.dev/quarkstore/platform/packages.json) lists stable versions, exports, dependencies and downloads.
 
 ## Priorities after 1.1
 

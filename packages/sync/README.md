@@ -62,7 +62,9 @@ Failed connections and streams that close in under five seconds retry with rando
 
 Read `getStatus()` or await `stats()` for pending and conflict counts, retries, errors and transfer counters. Resolve a record returned by `await sync.conflicts()` with `await sync.resolve(conflict, 'local')`, `'remote'`, or a complete merged document. A null document represents deletion. Disjoint field edits merge recursively. Arrays and attachments are atomic.
 
-Later edits to a conflicted row update its local version and wait for resolution. Keep the complete conflict object, including its optional `history` field. `resolve` rejects an outdated choice when the history or either version has changed since you read it. Read `conflicts()` again and ask the user to review the latest values.
+When `alternative` is present, the server may have accepted an earlier push. To help the user review the conflict, compare what the push sent (`alternative`, or `null` for a deletion) with the row before the push (`base`, which can include fields already confirmed by the server after a later local edit).
+
+Later edits to a conflicted row update its local version and wait for resolution. Keep the optional `history` field when passing the conflict to `resolve`. You can omit `alternative`. `resolve` rejects an outdated choice when the history or either version has changed since you read it. Read `conflicts()` again and ask the user to review the latest values.
 
 If a table is paused, include it in the sync configuration again before resolving its conflicts.
 
@@ -128,6 +130,8 @@ QUARK_CORS=http://localhost:5173 npx --no-install quarkstore-sync
 Set the client's `endpoint` to `http://127.0.0.1:8787` and use the temporary demo token. The CLI accepts comma-separated origins. In Node, pass `cors: ['http://localhost:5173']` or `cors: origin => allowed.has(origin)`. Include the scheme and port, with no path or trailing slash. Allowed origins receive CORS headers on preflight, replies, errors and event streams. Browsers can cache a successful preflight for 600 seconds. Other origins receive no access grant. The server varies responses by `Origin`. Every sync request still needs a bearer token.
 
 ### Backup and server versions
+
+Before upgrading a 1.1.0 server, use the 1.1.0 CLI to back up the SQLite database. In this version, the `backup` command converts a 1.1.0 database before copying it.
 
 From the project root after building, run `docker build -f packages/sync/Dockerfile -t quark-sync .` and `docker run --rm -p 127.0.0.1:8787:8787 -v quark-data:/data -e QUARK_TOKEN quark-sync`. The CLI accepts `backup snapshot.sqlite` and `restore snapshot.sqlite`. Restore offline to a new destination. Attachments and documents share the same SQLite backup. Test the restored database before switching.
 

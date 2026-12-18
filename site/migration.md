@@ -4,7 +4,7 @@ import { withBase } from 'vitepress'
 
 # Migration guide
 
-Already on QuarkStore DB? [Upgrade from 1.0 to 1.1.0](./release-1-1) to review query ordering, skipped migrations and sync recovery.
+Already on QuarkStore DB? [Upgrade from 1.1.0](./release-2-0.md) to review updates, transactions and Sync. From 1.0, start with the [1.1.0 guide](./release-1-1.md).
 
 First decide whether you want to **keep your existing API** or **move the data into QuarkStore DB**. In both cases, test on a copy and verify that you can restore the original data.
 

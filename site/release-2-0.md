@@ -1,0 +1,144 @@
+# QuarkStore 2.0.0-rc.1
+
+This release candidate changes what happens when an `update()` callback returns `undefined`. It also uploads existing rows when you add Sync. Check both before you run the candidate against an existing database.
+
+Upgrading from 1.0? Start with the [1.1.0 upgrade guide](./release-1-1.md) for indexes, migrations and sync recovery.
+
+## Install the candidate
+
+If you run the Sync server, [back up its database with the current CLI](#upgrade-the-sync-server) before installing the candidate on the server.
+
+While the candidate is on npm’s `next` tag, `npm install @quarkstore/db` still installs 1.1.0. The main branch and public site stay on the stable release. Save your current manifest and lockfile so you can go back.
+
+Upgrade the platform packages you use together. For example, for an app with DB, live queries, React and Sync, pin the exact versions in one install.
+
+```sh
+npm install --save-exact @quarkstore/db@2.0.0-rc.1 @quarkstore/reactive@2.0.0-rc.1 @quarkstore/react@2.0.0-rc.1 @quarkstore/sync@2.0.0-rc.1
+```
+
+Substitute `@quarkstore/vue@2.0.0-rc.1` or `@quarkstore/svelte@2.0.0-rc.1` for React as needed. Include `@quarkstore/devtools@2.0.0-rc.1` if you use it. Keep development dependencies in their existing group.
+
+Wasm has its own version. Its JavaScript entry points now support `require()` on Node 22.12 and newer, and `/frames` has a Node10 type mapping. If you use Wasm, install it alongside the other packages.
+
+```sh
+npm install --save-exact @quarkstore/wasm@1.1.0-rc.1
+```
+
+The key-value packages and compatibility adapters stay at 1.0.0.
+
+## Check every update callback
+
+In 1.1.0, returning `undefined` deleted the row. Forgetting a return on one branch could delete data. Now `undefined` keeps the stored row, discards changes to the callback argument and skips the write, revision and notification. Return `null` to delete.
+
+```js
+// 1.1.0 deleted completed tasks. The candidate keeps them.
+await db.tasks.update(id, (task) => (task.status === 'done' ? undefined : task))
+
+// In the candidate, delete completed tasks explicitly.
+await db.tasks.update(id, (task) => (task.status === 'done' ? null : task))
+```
+
+On 1.1.0, if the callback returns `null`, `update()` rejects with a `TypeError` and leaves the row unchanged. No callback return value deletes a row on both versions, so use `delete(key)` in shared code, for example `await db.tasks.delete(id)`.
+
+Search for `.update(` on tables and transaction handles. Follow callbacks passed by name and check early returns, fallthrough and helpers that mutate the row without returning it. TypeScript accepts `undefined` in the return type, so a clean build cannot tell you which callbacks meant to delete. Temporarily wrap callbacks in development to see which paths return it.
+
+```js
+function traceUpdate(change) {
+  return (row) => {
+    const result = change(row)
+    if (result === undefined) console.trace('update returned undefined')
+    return result
+  }
+}
+
+await db.tasks.update(id, traceUpdate(editTask))
+```
+
+Run this on a test copy. The wrapper passes the result through, so on 1.1.0 it still allows a deletion. For each trace, return the edited row to save it, `null` to delete it or `undefined` to skip it on the candidate.
+
+## Check queries, transactions and table names
+
+- **Range filters.** If you build queries in steps, check every `between()`, including repeated filters on one field. All intervals now apply to reads and live results. Even `between('due', undefined, undefined)` requires a valid IndexedDB key in `due`. Omit the call when an inactive filter should include tasks without a due date. Test empty intersections and counts.
+- **Optional sort fields.** Test ascending and descending results with missing and invalid keys. In-memory sorts put those rows last in both directions. An index on the sort field omits them, even with `scan()`. Check `explain().requires` and the chosen index.
+- **Caught writes.** A failed write aborts the whole transaction even if the callback catches the error. Look for catches that try to continue after a failed insert. Handle failure outside the transaction and test that earlier writes roll back.
+- **Asynchronous callbacks.** Once the native transaction starts, an idle callback or one that resumes from a timer or another task aborts it. Move timers and network requests outside. Await reads, writes and generated keys on the supplied `tx`.
+- **Table names.** TypeScript now rejects names beginning with `$`, the name `then` and names that collide with public database members. Check schema declarations and generated names. If a stored table needs renaming, plan and test a migration on a copy.
+
+## Check the Sync client
+
+Before enabling Sync on an existing database, review `tables` and the contents of each selected table. A writer uploads untracked rows at startup, including rows created before you attached Sync. The first manual flush also checks them. An invalid row stays local while valid changes flow both ways. Fix the reported row and start again.
+
+`start()` and `flush()` wait for edits committed to active tables before the call, including edits behind a failed push. They can succeed with conflicts. Check `await sync.conflicts()` before telling the user every edit was accepted. Edits made during the call can still be pending.
+
+Object properties set to `undefined` stay local and count as absent on the wire. Use a JSON value such as `null` if other devices need an explicit value.
+
+After a lost reply, the client retries the original push before sending a newer edit to that row. If the server has lost the receipt, the client may be unable to tell whether the first push succeeded. It merges from both possible starting points and asks for review unless both merges succeed and agree. Compare `base` with `alternative` when present. See [Offline operations in the Sync README](../packages/sync/README.md#offline-operations).
+
+## Upgrade the Sync server
+
+**Before installing the candidate on the server, back up the SQLite database with the CLI that matches the running server.** For a 1.1.0 server, point `QUARK_DB` at the server file and run `npx --no-install quarkstore-sync backup snapshot.sqlite` from the 1.1.0 installation. Test the backup on a separate database.
+
+The candidate converts receipts and uploads as soon as it opens the file. The candidate’s `backup` command converts the 1.1.0 database before copying it.
+
+You can upgrade the server first and roll out clients in stages, or upgrade clients first.
+
+- Check custom clients for malformed requests. A missing or non-array `operations` field now returns HTTP 400. A batch over `maxBatch` still returns 413.
+- Retry the same operation with the same ID, table, key and value. Reusing a retained ID with different content returns HTTP 409. Give a new edit a new ID.
+- Compaction removes receipts after the retention period (42 days by default). Quota pressure can reclaim the oldest receipts sooner. Keep the conflict review path available even for recent edits.
+
+## Go back to 1.1.0
+
+Restore the previous application code, manifest and lockfile together and run `npm ci`. Check any callbacks you keep. In 1.1.0, `undefined` deletes the row and `null` is invalid. To pin the earlier versions for the example app manually, use the following command.
+
+```sh
+npm install --save-exact @quarkstore/db@1.1.0 @quarkstore/reactive@1.1.0 @quarkstore/react@1.1.0 @quarkstore/sync@1.1.0
+```
+
+Return any other platform packages to 1.1.0 and Wasm to 1.0.0. Use the last saved Sync configuration. The latest edit stays at the queue key used by 1.1.0. After a lost reply and a further edit, that client can ask you to resolve a conflict between your own versions. Review the local version before choosing.
+
+Back up the server again before switching versions. A test on one SQLite file followed 1.1.0 → candidate → 1.1.0 → candidate.
+
+| Data                                     | What happened                                                                                                                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Rows and cursors                         | Rows remained correct at every step. Devices caught up from any cursor.                                                                                                  |
+| Files completed before the first upgrade | The old server could still read them.                                                                                                                                    |
+| Files uploaded on the candidate          | The old server returned 404 until the same bytes were uploaded again or the server was upgraded again.                                                                   |
+| Partial uploads                          | Transfers restarted from zero on 1.1.0.                                                                                                                                  |
+| Repeated uploads                         | Uploading the same bytes on 1.1.0 worked. After the second upgrade each file appeared once and the usage count was exact.                                                |
+| Push receipts                            | The old server could not see the candidate’s receipts. A retry there can leave the original outcome uncertain, as described under [Sync client](#check-the-sync-client). |
+
+## Candidate test coverage
+
+These checks ran on Windows 11 with Node 24.13.
+
+- With coverage enabled, 449 tests passed in the unit suite and 378 in the platform suite.
+- All 216 browser tests passed across Chromium 153, Firefox 155 and WebKit 26.5 as shipped with Playwright 1.62.
+- In those three browsers, 1.1.0 and candidate clients shared one database against both server versions.
+- No edit was silently lost in 505 replay cases with lost requests and lost replies. The five scenarios covered intact receipts, compaction, quota eviction, receipts discarded before the first attempt and a server rollback to 1.1.0.
+- One SQLite file went through 1.1.0 → candidate → 1.1.0 → candidate, as shown in the rollback table above.
+- Release dry runs used the public registry with npm 11.8 and npm 10.5.
+
+The following checks had not yet run when the candidate was prepared.
+
+- **Browsers and devices.** Reports from the Chrome and Edge release channels, Safari itself, and physical Android and iPhone devices would help most. WebKit ran only on Windows. The last physical device checks were for 1.1.0.
+- **CI and Docker.** Linux and macOS CI will run when the branch is pushed. The Docker image has yet to be tested.
+- **Benchmarks.** No new timing benchmarks ran for the candidate. The benchmark pages keep the measurements for the versions they name.
+
+## Bundle sizes
+
+These are bytes after esbuild minification and gzip.
+
+<!-- prettier-ignore -->
+| Bundle | 1.1.0 | 2.0.0-rc.1 |
+| --- | ---: | ---: |
+| DB | 6,921 | 9,299 |
+| DB + live | 8,428 | 10,916 |
+| Sync client | 7,083 | 9,800 |
+| React | 1,956 | 2,280 |
+| Vue | 2,035 | 2,309 |
+| Svelte | 1,981 | 2,255 |
+| DevTools | 1,858 | 2,104 |
+
+Removing one declaration at a time attributed about 1.3 KB of DB to the query engine (`anyOf`, `startsWith`, multi-entry indexes, primary key range seeks, all `between()` conditions, `updateAll` and `deleteAll`). Awaited transactions accounted for about 0.3 KB. The rest went to index options, validation messages and cross-tab notifications.
+
+In the Sync client, replaying the exact operation accounted for about 0.55 KB, uploading existing rows 0.33 KB and document validation 0.38 KB. The automatic cycle took 0.31 KB in place of a 0.23 KB `flush`. Connectivity and the shared event stream added 0.32 KB and configuration changes 0.12 KB. The subsequent handling of uncertain retries added 0.36 KB. These are marginal costs after gzip, so they do not add up exactly.

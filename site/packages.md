@@ -7,7 +7,7 @@ import Applications from './.vitepress/theme/Applications.vue'
 
 Choose one storage API. Most new apps need just **DB** or **Core**.
 
-[QuarkStore 1.1.0](./release-1-1) updates DB, Reactive, React, Vue, Svelte, Sync and DevTools. The key-value packages, compatibility adapters and Wasm remain at 1.0.0.
+[QuarkStore 2.0.0-rc.1](./release-2-0.md) updates DB, Reactive, React, Vue, Svelte, Sync and DevTools. Wasm moves to 1.1.0-rc.1. The key-value packages and compatibility adapters remain at 1.0.0.
 
 <div class="storage-choices">
   <a href="./db"><strong>Find records by a field</strong><span>Show open tasks or sort notes by date.</span><code>@quarkstore/db</code></a>

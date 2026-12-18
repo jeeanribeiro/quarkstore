@@ -9,7 +9,7 @@ Save a task in your browser and find it by status. You only need `@quarkstore/db
 
 [Try the interactive query](./#query) · [Compare storage APIs](./packages) · [Migrate existing data](./migration)
 
-Already using 1.0? [Check your indexes and migrations before upgrading to 1.1.0](./release-1-1).
+Already using 1.1.0? [Check your update callbacks and Sync tables before upgrading](./release-2-0.md). From 1.0, start with the [1.1.0 guide](./release-1-1.md).
 
 ## Install
 

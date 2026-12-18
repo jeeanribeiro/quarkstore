@@ -1,6 +1,7 @@
 <script setup>
 import { withBase } from 'vitepress'
 import { ref, computed, onMounted } from 'vue'
+import { version as dbVersion } from '../../../packages/db/package.json'
 const run = ref('stable-summary'),
   archiveRows = ref([]),
   stableRows = ref([])
@@ -53,7 +54,7 @@ defineProps({ panel: String })
       </div>
     </template>
     <template v-else>
-      <h3>Bundle size in bytes · 1.1.0 release</h3>
+      <h3>Bundle size in bytes · DB {{ dbVersion }}</h3>
       <label
         >Bundler
         <select v-model="tool">

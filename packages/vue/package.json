@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/vue",
-  "version": "1.1.0",
+  "version": "2.0.0-rc.1",
   "description": "Vue 3 composables for live QuarkStore DB queries, mutations and sync status.",
   "license": "MIT",
   "type": "module",
@@ -21,8 +21,8 @@
     "README.md"
   ],
   "dependencies": {
-    "@quarkstore/reactive": "1.1.0",
-    "@quarkstore/db": "1.1.0"
+    "@quarkstore/reactive": "2.0.0-rc.1",
+    "@quarkstore/db": "2.0.0-rc.1"
   },
   "peerDependencies": {
     "vue": "^3.3"
@@ -35,7 +35,7 @@
   "homepage": "https://jeanribeiro.dev/quarkstore/platform/vue",
   "publishConfig": {
     "access": "public",
-    "tag": "latest",
+    "tag": "next",
     "registry": "https://registry.npmjs.org/"
   },
   "bugs": {

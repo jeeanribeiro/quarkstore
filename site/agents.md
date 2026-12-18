@@ -2,10 +2,12 @@
 
 Start with the package that matches the application's storage model. Give your assistant the [documentation index](./llms.txt), the [complete Markdown reference](./llms-full.txt) or the [machine-readable catalog](./platform/packages.json). The catalog lists every package, export path, version, peer dependency, archive and digest.
 
-## Upgrading from 1.0
+## Upgrading from 1.1.0
 
-Use the [1.1.0 upgrade guide](./release-1-1) and check the catalog before editing a lockfile. DB, Reactive, React, Vue, Svelte, Sync and DevTools ship at 1.1.0. The other seven packages remain at 1.0.0.
+Use the [2.0.0-rc.1 upgrade guide](./release-2-0.md) and check the package manifests on this branch. Move DB, Reactive, React, Vue, Svelte, Sync and DevTools to 2.0.0-rc.1 together. Wasm moves to 1.1.0-rc.1. The other six packages remain at 1.0.0. From 1.0, read the [1.1.0 guide](./release-1-1.md) first.
 
+- Audit `update()` callbacks. Return `null` to delete a row. Returning `undefined` now skips the write.
+- Review the Sync table list before startup. Writers upload existing untracked rows. Check conflicts even after a successful `flush()`.
 - Inspect `explain().requires` for fields that can be missing. Test a row without each optional field. Check ordering and restart pagination if the index changes.
 - Keep seed migrations enabled on fresh databases unless the application explicitly opts out. Test upgrades that skip a schema version.
 - Treat `flush()` errors as possible partial success. Preserve the complete conflict object, including `history`, and reread stale conflicts before asking the user to choose again.
@@ -19,7 +21,7 @@ For existing applications, [choose between keeping the original API and copying 
 ## A prompt for a new app
 
 ```text
-Use @quarkstore/db 1.1.0 for local storage. Define a typed table with
+Use @quarkstore/db 2.0.0-rc.1 for local storage. Define a typed table with
 a primary key and an index for each filter. Check the query plan with
 explain(). Keep the database handle stable and perform I/O on the client.
 Show the schema, one write, a bounded read and tests for missing keys

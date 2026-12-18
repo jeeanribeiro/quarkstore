@@ -51,6 +51,14 @@ export default defineConfig({
     ],
   ],
   cleanUrls: true,
+  markdown: {
+    config(md) {
+      // The upgrade guide links to the source README on GitHub and its included page here.
+      const normalize = md.normalizeLink
+      md.normalizeLink = (url) =>
+        normalize(url.replace(/^\.\.\/packages\/sync\/README\.md(?=#|$)/, './platform/sync.md'))
+    },
+  },
   transformPageData: describe,
   transformHead: searchHead,
   themeConfig: {
@@ -74,6 +82,7 @@ export default defineConfig({
         text: 'QuarkStore DB',
         items: [
           { text: 'Get started', link: '/db' },
+          { text: 'What’s new in ' + dbVersion, link: '/release-2-0' },
           { text: 'What’s new in 1.1.0', link: '/release-1-1' },
           { text: 'Questions and answers', link: '/answers' },
           { text: 'DB performance', link: '/db-benchmarks' },
@@ -93,7 +102,7 @@ export default defineConfig({
     logo: '/mark.svg',
     socialLinks: [{ icon: 'github', link: 'https://github.com/jeeanribeiro/quarkstore' }],
     footer: {
-      message: `<a href="${base}release-1-1">QuarkStore ${dbVersion}</a> · <a href="${base}agents">Agent resources</a> · <a href="${base}third-party.txt">Licenses</a>`,
+      message: `<a href="${base}release-2-0">QuarkStore ${dbVersion}</a> · <a href="${base}agents">Agent resources</a> · <a href="${base}third-party.txt">Licenses</a>`,
       copyright: '© 2026 QuarkStore contributors',
     },
   },

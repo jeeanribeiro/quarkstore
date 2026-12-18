@@ -4,9 +4,9 @@
 
 QuarkStore is a family of JavaScript and TypeScript packages for storing data in the browser. Its database, `@quarkstore/db`, runs directly on IndexedDB. It supports typed tables, compound and multi-entry indexes, cursor pagination, schema migrations, read-only snapshots and atomic transactions.
 
-## What changed in 1.1.0?
+## What changed in 2.0.0-rc.1?
 
-DB prefers exact indexes and runs skipped migrations in order. Live queries keep publishing during frequent writes. Sync can recover after a server restore and keep other documents moving when one upload fails. [Try the index comparison and read the upgrade guide](./release-1-1).
+Returning `undefined` from an `update()` callback now keeps the row. Return `null` to delete it. DB applies every range filter. Sync uploads untracked rows at startup and can ask for review after a lost push reply. [Read the upgrade guide from 1.1.0](./release-2-0.md).
 
 ## Which package should I install?
 
@@ -32,11 +32,13 @@ Independent writes have independent outcomes. An explicit batch or transaction r
 
 ## Which browsers and frameworks were tested?
 
-The release work included Chromium, Firefox, WebKit, Chrome and Edge on desktop. Physical Android Chrome and iPhone Safari each passed ten functional checks. Specific operating systems, private modes and quotas vary. The optional bindings cover [React 18 and 19](./platform/react), [Vue 3](./platform/vue) and [Svelte 5](./platform/svelte). The DB can also run in a worker. During server rendering, defer storage access to the client.
+The candidate passed 216 browser tests across Chromium, Firefox and WebKit on Windows 11. See [candidate test coverage](./release-2-0.md#candidate-test-coverage) for the browser versions and where reports would help most.
+
+Earlier releases were tested in Chromium, Firefox, WebKit, Chrome and Edge on desktop. For 1.1.0, physical Android Chrome and iPhone Safari each passed ten functional checks. Specific operating systems, private modes and quotas vary. The optional bindings cover [React 18 and 19](./platform/react), [Vue 3](./platform/vue) and [Svelte 5](./platform/svelte). The DB can also run in a worker. During server rendering, defer storage access to the client.
 
 ## How large is QuarkStore DB?
 
-The 1.1.0 benchmark entry measured 6,921 bytes after esbuild minification and gzip, or 8,428 bytes with live queries. The DB has no runtime dependencies. Wasm, UI adapters, the sync client and DevTools are separate imports. [Compare bundle sizes](./db-benchmarks).
+DB 2.0.0-rc.1 measures 9,299 bytes after esbuild minification and gzip, or 10,916 bytes with live queries. The DB has no runtime dependencies. Wasm, UI adapters, the sync client and DevTools are separate imports. [Compare bundle sizes](./db-benchmarks).
 
 ## Is it faster than Dexie?
 

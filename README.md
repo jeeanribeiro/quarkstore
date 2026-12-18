@@ -10,7 +10,7 @@ Save data in the browser and query it offline with IndexedDB.</p>
 <p align="center">
   <a href="https://www.npmjs.com/package/@quarkstore/db"><img alt="DB on npm" src="https://img.shields.io/npm/v/%40quarkstore%2Fdb?label=npm%20%C2%B7%20db&color=087f68"></a>
   <a href="https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml"><img alt="Linux, Windows and macOS CI" src="https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="https://jeanribeiro.dev/quarkstore/db-benchmarks"><img alt="Measured DB size 6.92 KB minified and gzipped" src="https://img.shields.io/badge/DB%20%C2%B7%20gzip-6.92%20KB-087f68"></a>
+  <a href="bench/db/sizes.json"><img alt="Measured DB size 9.30 KB minified and gzipped" src="https://img.shields.io/badge/DB%20%C2%B7%20gzip-9.30%20KB-087f68"></a>
   <a href="LICENSE"><img alt="DB license MIT" src="https://img.shields.io/badge/DB%20license-MIT-395baa"></a>
 </p>
 
@@ -23,7 +23,9 @@ Save data in the browser and query it offline with IndexedDB.</p>
   <a href="https://jeanribeiro.dev/quarkstore/agents">For agents</a>
 </p>
 
-> **[QuarkStore 1.1.0](https://github.com/jeeanribeiro/quarkstore/releases/tag/v1.1.0)** fixes queries that could miss rows with optional fields. Live views keep updating during writes from another tab, and a failed upload no longer holds up unrelated edits. [Try the index example and upgrade from 1.0](https://jeanribeiro.dev/quarkstore/release-1-1).
+> **QuarkStore 2.0.0-rc.1 is a release candidate.** Try it with `npm install --save-exact @quarkstore/db@2.0.0-rc.1`. The main branch and public site stay on the stable release. While the candidate is out, `npm install @quarkstore/db` still installs 1.1.0.
+>
+> [Upgrade from 1.1.0](site/release-2-0.md) to check your `update()` callbacks and the tables Sync will upload before you switch.
 
 ## Which package do I need?
 
@@ -36,7 +38,7 @@ Save data in the browser and query it offline with IndexedDB.</p>
 Install the database in a web app that bundles npm imports. This example saves one task and looks up open tasks by status. It works offline without a server.
 
 ```sh
-npm install @quarkstore/db
+npm install --save-exact @quarkstore/db@2.0.0-rc.1
 ```
 
 ```ts
@@ -67,7 +69,7 @@ The first line of output contains one task. The second prints `index` because th
 Use this with the `db` and `open` variables above. A subscription updates your UI after a change commits. Syncing devices is a separate feature provided by [`@quarkstore/sync`](packages/sync).
 
 ```sh
-npm install @quarkstore/reactive
+npm install --save-exact @quarkstore/reactive@2.0.0-rc.1
 ```
 
 ```ts
@@ -121,7 +123,7 @@ Back up the original store. Verify records on a copy, test rollback and then swi
 [Release verification](VERIFICATION.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
 - **Sync** in 1.1.0 took a median 113.9 ms to replicate 50 queued rows on Linux, down from 135.5 ms in 1.0.0. On Windows the median fell from 197.3 to 167.6 ms, while conflict handling at p95 rose from 49.5 to 53.7 ms. Each comparison used 100 paired Chromium runs with local SQLite. [See the workloads](https://jeanribeiro.dev/quarkstore/db-benchmarks).
-- **Bundle size** for 1.1.0 was 6,921 bytes for DB and 8,428 bytes including live queries with esbuild, minification and gzip. [Compare bundlers and optional features](bench/db/sizes-1.1.0.json). [Current sizes](bench/db/sizes.json) include unreleased changes.
+- **Bundle size** for the candidate is 9,299 bytes for DB and 10,916 bytes including live queries after esbuild minification and gzip. Compare [current sizes](bench/db/sizes.json) with [1.1.0](bench/db/sizes-1.1.0.json).
 - **Latency** for 1.0.0 was 24.7% lower than Dexie by geometric mean over 110 desktop cases. Excluding timings near the clock’s resolution and reads of consecutive keys reduced the advantage to 12.1%. In 19 cases DB was over 5% slower. [Inspect the measurements](https://jeanribeiro.dev/quarkstore/db-benchmarks) or [download the paired summary](bench/db/stable-summary.json).
 - **Devices** passed ten functional checks each on Android Chrome and iPhone Safari with the 1.1.0 runtime, including a file exchanged through the sync server. The iPhone tab lost foreground visibility during the session, so its timings are inconclusive.
 - **Storage** is subject to browser quota and eviction. Keep backups. The sync server is a single-instance reference with application-supplied authentication. Public demos use local data.

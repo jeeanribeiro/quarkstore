@@ -28,6 +28,7 @@ const title =
 const index = [
   title,
   '## Getting started',
+  `- [Upgrade to ${metadata('db').pkg.version}](${root}release-2-0) covers update callbacks, Sync tables and rollback to 1.1.0.`,
   '- [Upgrade to 1.1.0](' + root + 'release-1-1) covers query plans, migrations and sync recovery.',
   '- [Choose a package](' +
     root +
@@ -117,16 +118,24 @@ assert.equal(new Set(packages.map((p) => p.archive)).size, 14)
 writeFileSync(dir + 'manifest.json', JSON.stringify(manifest, null, 2))
 writeFileSync(dir + 'packages.json', JSON.stringify(packages, null, 2) + '\n')
 writeFileSync('site/public/llms.txt', index.join('\n') + '\n')
+function referencePage(name) {
+  return readFileSync('site/' + name + '.md', 'utf8')
+    .replace(/\]\(\.\/([^)#]+)/g, (_, path) => '](' + root + path.replace(/\.md$/, ''))
+    .replaceAll('](#', '](' + root + name + '#')
+}
 writeFileSync(
   'site/public/llms-full.txt',
   [
     title,
-    readFileSync('site/agents.md', 'utf8').replace(/\]\(\.\//g, '](' + root),
-    readFileSync('site/answers.md', 'utf8').replaceAll('](./', '](' + root),
-    readFileSync('site/release-1-1.md', 'utf8')
+    referencePage('agents'),
+    referencePage('answers'),
+    referencePage('release-2-0').replace(
+      '](../packages/sync/README.md#',
+      '](' + root + 'platform/sync#',
+    ),
+    referencePage('release-1-1')
       .replace(/^<script setup>[\s\S]*?<\/script>\s*/, '')
-      .replace('<IndexComparison />', '[Run the comparison](' + root + 'release-1-1)')
-      .replaceAll('](./', '](' + root),
+      .replace('<IndexComparison />', '[Run the comparison](' + root + 'release-1-1)'),
     ...docs,
   ].join('\n\n---\n\n') + '\n',
 )

@@ -2120,8 +2120,10 @@ for (const mode of ['compact', 'quota']) {
       ])
       expect(await a.tasks.get('a')).toEqual(mine ?? undefined)
       expect(await b.tasks.get('a')).toEqual(theirs ?? undefined)
+      const { alternative, ...conflict } = conflicts[0]
+      expect(alternative).toEqual(kind === 'delete' ? null : row('review'))
       const keepLocal = local === 'open'
-      await first.resolve(conflicts[0], keepLocal ? 'local' : 'remote')
+      await first.resolve(conflict, keepLocal ? 'local' : 'remote')
       await first.flush()
       await other.flush()
       const expected = (keepLocal ? mine : theirs) ?? undefined

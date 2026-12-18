@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/db",
-  "version": "1.1.0",
+  "version": "2.0.0-rc.1",
   "description": "A typed IndexedDB database with indexed queries, cursor pagination, migrations and atomic transactions.",
   "license": "MIT",
   "type": "module",
@@ -42,7 +42,7 @@
   "homepage": "https://jeanribeiro.dev/quarkstore/platform/db",
   "publishConfig": {
     "access": "public",
-    "tag": "latest",
+    "tag": "next",
     "registry": "https://registry.npmjs.org/"
   },
   "bugs": {

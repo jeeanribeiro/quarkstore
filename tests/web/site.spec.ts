@@ -174,7 +174,7 @@ test('published downloads and benchmark releases work below the site base', asyn
   await expect(page.getByLabel('Scenario').locator('option').nth(1)).toBeAttached()
 })
 
-test('the 1.1 upgrade guide compares exact and compound indexes in IndexedDB', async ({
+test('the current upgrade guide links to Sync and the 1.1 index comparison', async ({
   page,
   request,
   baseURL,
@@ -185,6 +185,16 @@ test('the 1.1 upgrade guide compares exact and compound indexes in IndexedDB', a
     .getByRole('link', { name: /What’s new/ })
     .first()
     .click()
+  const { version } = JSON.parse(readFileSync('packages/db/package.json', 'utf8'))
+  await expect(page).toHaveURL(/\/release-2-0(?:\.html)?$/)
+  await expect(page.locator('h1')).toHaveText('QuarkStore ' + version)
+  await expect(page.locator('main')).toContainText('@quarkstore/db@' + version)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.getByRole('link', { name: 'Offline operations in the Sync README' }).click()
+  await expect(page).toHaveURL(/\/platform\/sync(?:\.html)?#offline-operations$/)
+  await expect(page.locator('#offline-operations')).toBeVisible()
+  await page.goBack()
+  await page.getByRole('link', { name: '1.1.0 upgrade guide' }).click()
   await expect(page).toHaveURL(/\/release-1-1(?:\.html)?$/)
   await expect(page.locator('h1')).toHaveText('QuarkStore 1.1.0')
   const demo = page.getByRole('region', { name: 'Index comparison' })
@@ -198,6 +208,12 @@ test('the 1.1 upgrade guide compares exact and compound indexes in IndexedDB', a
   await expect(guide).toHaveJSProperty('href', new URL('studio/conflict.html', baseURL).href)
   for (const file of ['llms.txt', 'llms-full.txt']) {
     const text = await (await request.get('./' + file)).text()
+    expect(text).toContain('https://jeanribeiro.dev/quarkstore/release-2-0')
+    expect(text).toContain(version)
+    if (file === 'llms-full.txt') {
+      expect(text).toContain('# QuarkStore ' + version)
+      expect(text).toContain('https://jeanribeiro.dev/quarkstore/platform/sync#offline-operations')
+    }
     expect(text).toContain('https://jeanribeiro.dev/quarkstore/release-1-1')
     expect(text).not.toContain('<IndexComparison')
   }
@@ -215,6 +231,7 @@ test('all public pages use English and canonical project URLs', async ({ page })
     'packages',
     'databases',
     'answers',
+    'release-2-0',
     'release-1-1',
     'agents',
     'db',

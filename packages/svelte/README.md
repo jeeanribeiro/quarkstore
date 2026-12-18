@@ -23,3 +23,28 @@ Use Svelte 5 stores with direct queries or a readable store of queries.
 ```
 
 The last unsubscribe releases the query. Read loading and error from the query or mutation store. The optional connection store reflects the sync client's status. Server rendering uses the loading snapshot.
+
+## Optional filters and live values
+
+Use a derived store to capture each selected value before the read callback runs. This example uses the database from the DB quick start.
+
+```svelte
+<script>
+  import { derived, writable } from 'svelte/store'
+  import { useQuery, useLive } from '@quarkstore/svelte'
+  import { live } from '@quarkstore/reactive'
+  import { db } from './workspace.js'
+
+  const selected = writable('work')
+  const queries = derived(selected, projectId => projectId ? db.tasks.where({ projectId }) : null)
+  const rows = useQuery(queries, { keepPrevious: true })
+  const count = useLive(derived(selected, projectId =>
+    live(db, ['tasks'], tx => projectId ? tx.tasks.where({ projectId }).count() : 0)
+  ), { keepPrevious: true })
+</script>
+
+<input bind:value={$selected} />
+<p aria-busy={$rows.loading}>{$rows.data.length} shown of {$count.data ?? '…'}</p>
+```
+
+`useQuery` is an alias for `createQuery`. By default changing the query clears the list. With `keepPrevious`, the previous rows remain visible while loading. A query of `false`, `null` or `undefined` is idle with an empty list and no query subscription. `useLive` also accepts a single live computation. Its initial data is `undefined`. When the selection changes, `keepPrevious` retains the last count with `loading: true` until the new count arrives. By default the count resets to `undefined`.

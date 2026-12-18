@@ -21,3 +21,24 @@ A commit affecting up to 64 rows can update the shared result in memory. The que
 A commit does not restart a read that is already running. The query publishes that result and then reads once more. Before the next read it waits for as long as the last one took, because a read blocks writes to the same table. Frequent commits from another tab are combined this way, and the last one is always shown. Call `refresh()` to read immediately.
 
 Use `getSnapshot()`, `getServerSnapshot()` and `listen(notify)` to build bindings. Snapshots contain data, loading and error. For optimistic UI, `await optimistic(() => { showDraft(); return undoDraft }, saveDraft)` rolls back the UI if saving rejects. Optimism never writes an unconfirmed row into the shared query.
+
+## Live values
+
+Use the database and the tables that can affect the answer. With the workspace database from the DB quick start, this example watches two counts in one read-only snapshot.
+
+```ts
+import { live } from '@quarkstore/reactive'
+import { db } from './workspace.js'
+
+const summary = live(db, ['tasks', 'archive'], async (tx) => ({
+  open: await tx.tasks.where({ status: 'open' }).count(),
+  archived: await tx.archive.count(),
+}))
+const subscription = summary.subscribe({ next: console.log, error: console.error })
+await summary.refresh()
+subscription.unsubscribe()
+```
+
+The same `Live` interface supports both forms. A computed value starts with `{ data: undefined, loading: true }`. A list starts with an empty array. A local or remote commit on a named table schedules another snapshot. Only await operations on `tx`. Capture parameters before entering the callback. Failures reach the error handler and the next change retries the read.
+
+Values use `Object.is` for repeat notifications. Equal primitives and the same object reference are suppressed. A newly created object publishes even when its fields are equal. Subscribers to the same computation share a read. Separate calls can capture different parameters, so keep the returned stream to share a computation.

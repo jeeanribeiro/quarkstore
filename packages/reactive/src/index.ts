@@ -1,4 +1,4 @@
-import type { Database, Change, Commit } from '@quarkstore/db'
+import type { Database, Change, Commit, Transaction } from '@quarkstore/db'
 export interface ReadableQuery<T> {
   db: Database
   name: string
@@ -9,10 +9,18 @@ export interface ReadableQuery<T> {
   toArray(signal?: AbortSignal): Promise<T[]>
   explain(): { fields: string[]; sort: boolean }
 }
-export type State<T> = { data: T[]; loading: boolean; error?: unknown }
+type Snapshot<T> = { data: T; loading: boolean; error?: unknown }
+export type State<T> = Snapshot<T[]>
+export interface Live<T, Data = T | undefined> {
+  getSnapshot(): Snapshot<Data>
+  getServerSnapshot(): Snapshot<Data>
+  listen(fn: () => void): () => void
+  refresh(): Promise<void> | undefined
+  subscribe(observer: Observer<T> | ((data: T) => void)): { unsubscribe(): void }
+}
 export type StatusSource<T> = { getStatus(): T; subscribe(listener: (state: T) => void): () => void }
-type Observer<T> = { next: (data: T[]) => void; error?: (error: unknown) => void }
-const groups = new WeakMap<Database, Map<string, Channel<any>>>()
+type Observer<T> = { next: (data: T) => void; error?: (error: unknown) => void }
+const groups = new WeakMap<Database, Map<string | symbol, Channel>>()
 function fingerprint(value: any): string {
   if (value instanceof Date) return 'D' + +value
   if (value instanceof ArrayBuffer || ArrayBuffer.isView(value))
@@ -36,8 +44,15 @@ function fingerprint(value: any): string {
 export function queryKey(q: ReadableQuery<any>) {
   return fingerprint([q.name, q.settings])
 }
-class Channel<T> {
-  state: State<T> = { loading: true, data: [] }
+type Source =
+  | ReadableQuery<unknown>
+  | {
+      db: Database
+      name: string
+      tables: readonly string[]
+      toArray(): Promise<unknown>
+    }
+class Channel {
   listeners = new Set<() => void>()
   private controller?: AbortController
   private timer?: ReturnType<typeof setTimeout>
@@ -45,8 +60,12 @@ class Channel<T> {
   private rest = 0
   private stop?: () => void
   private revision?: number
-  constructor(readonly query: ReadableQuery<T>) {}
-  private publish(state: State<T>) {
+  constructor(
+    readonly query: Source,
+    readonly key: string | symbol,
+    public state: Snapshot<unknown>,
+  ) {}
+  private publish(state: Snapshot<unknown>) {
     this.state = state
     for (const notify of this.listeners) notify()
   }
@@ -62,7 +81,14 @@ class Channel<T> {
       start = performance.now()
     try {
       const data = await this.query.toArray(request.signal)
-      if (!request.signal.aborted) this.publish({ data, loading: false })
+      if (
+        !request.signal.aborted &&
+        (!('tables' in this.query) ||
+          this.state.loading ||
+          'error' in this.state ||
+          !Object.is(data, this.state.data))
+      )
+        this.publish({ data, loading: false })
     } catch (error) {
       if (!request.signal.aborted) this.publish({ data: this.state.data, error, loading: false })
     } finally {
@@ -85,12 +111,11 @@ class Channel<T> {
       else void this.refresh()
     }
   }
-  private patch(changes: Change[]) {
+  private patch(q: ReadableQuery<unknown>, changes: Change[]) {
     if (this.controller || this.timer || this.state.error || this.state.loading) return false
-    const q = this.query,
-      { key } = q.definition,
+    const { key } = q.definition,
       limit = q.settings.limit ?? Infinity
-    const rows = this.state.data
+    const rows = this.state.data as unknown[]
     let data = rows
     for (const change of changes) {
       const id = change.key
@@ -139,6 +164,10 @@ class Channel<T> {
     if (revision && this.revision !== undefined && revision <= this.revision) return
     const gap = this.revision !== undefined && revision > this.revision + 1
     if (revision) this.revision = revision
+    if ('tables' in q) {
+      if (gap || changes.some((c) => q.tables.includes(c.table))) this.invalidate()
+      return
+    }
     const relevant =
       changes.length === 1 && changes[0].table === q.name
         ? changes
@@ -146,7 +175,7 @@ class Channel<T> {
     if (!gap && !relevant.length) return
     if (!gap && !external && relevant.length <= 64) {
       try {
-        if (this.patch(relevant)) {
+        if (this.patch(q, relevant)) {
           q.db.report('patch', q.name)
           return
         }
@@ -161,7 +190,12 @@ class Channel<T> {
   private reconcile = async () => {
     try {
       const current = (await this.query.db.metadata<number>('revision')) ?? 0
-      if (this.listeners.size && (this.revision === undefined || current > this.revision)) {
+      if (
+        this.listeners.size &&
+        (this.revision === undefined ||
+          current > this.revision ||
+          (this.state.loading && !this.controller && !this.timer))
+      ) {
         this.revision = current
         await this.refresh()
       }
@@ -192,21 +226,41 @@ class Channel<T> {
       if (this.listeners.delete(fn) && !this.listeners.size) {
         this.stop?.()
         this.revision = undefined
-        groups.get(q.db)?.delete(queryKey(q))
+        groups.get(q.db)?.delete(this.key)
       }
     }
   }
 }
-export function live<T>(query: ReadableQuery<T>) {
-  const key = queryKey(query)
-  const initial: State<T> = { loading: true, data: [] }
-  const current = () => groups.get(query.db)?.get(key) as Channel<T> | undefined
+export function live<D extends Database, N extends keyof D['options']['tables'] & string, T>(
+  db: D,
+  tables: readonly N[],
+  read: (tx: Transaction<D['options']['tables'], N, 'readonly'>) => T | PromiseLike<T>,
+): Live<T>
+export function live<T>(query: ReadableQuery<T>): Live<T[], T[]>
+export function live(
+  input: Database | ReadableQuery<unknown>,
+  tables?: readonly string[],
+  read?: (tx: never) => unknown,
+): Live<unknown> {
+  const db = input as Database
+  const query: Source = tables
+    ? {
+        db,
+        tables,
+        name: tables.join(','),
+        toArray: () => db.transaction(tables, read as () => unknown, { mode: 'readonly' }),
+      }
+    : (input as ReadableQuery<unknown>)
+  // Separate computations can capture different values for the same tables.
+  const key = 'tables' in query ? Symbol() : queryKey(query)
+  const initial: Snapshot<unknown> = { loading: true, data: tables ? undefined : [] }
+  const current = () => groups.get(query.db)?.get(key)
   const snapshot = () => current()?.state ?? initial
   const listen = (fn: () => void) => {
     let channel = current()
     if (!channel) {
       if (!groups.has(query.db)) groups.set(query.db, new Map())
-      channel = new Channel(query)
+      channel = new Channel(query, key, initial)
       groups.get(query.db)!.set(key, channel)
     }
     return channel.listen(fn)
@@ -216,10 +270,11 @@ export function live<T>(query: ReadableQuery<T>) {
     getServerSnapshot: () => initial,
     listen,
     refresh: () => current()?.refresh(),
-    subscribe(observer: Observer<T> | ((rows: T[]) => void)) {
+    subscribe(observer) {
       const notify = () => {
-        const { data, loading, error } = snapshot()
-        if (error !== undefined) {
+        const state = snapshot()
+        const { data, loading, error } = state
+        if ('error' in state) {
           if (typeof observer !== 'function') observer.error?.(error)
         } else if (!loading) (typeof observer === 'function' ? observer : observer.next)(data)
       }

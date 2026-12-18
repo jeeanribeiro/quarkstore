@@ -28,6 +28,10 @@
 - Sync server: uploads and downloads use indexed chunks. Existing files and partial uploads convert automatically. On downgrade, 1.1.0 can read rows and continue writing, but chunk-only files and compact receipts require another upgrade.
 - The sync server allows cross-origin browser clients with `cors` or `QUARK_CORS`. Browsers can cache successful preflights for ten minutes. Idle rate limits expire and logs identify sessions and include the error behind HTTP 500.
 - Malformed requests, including a missing or non-array `operations` field, return HTTP 400. A list larger than `maxBatch` still returns HTTP 413.
+- Reactive: `live(db, tables, read)` watches a computed value from one snapshot and suppresses repeated values by identity.
+- React: `useQuery` accepts disabled inputs. Both `useQuery` and `useLive` support `keepPrevious`. `useLive` tracks a computation with a dependency list.
+- Vue: `useQuery` accepts disabled inputs. Both `useQuery` and `useLive` support `keepPrevious`. `useLive` tracks a getter returning a computation.
+- Svelte: `createQuery` also exports as `useQuery` and supports disabled inputs. Both `useQuery` and `useLive` support `keepPrevious`. `useLive` accepts a computation or a readable store of computations.
 
 ## 1.1.0 · 2026-12-17
 

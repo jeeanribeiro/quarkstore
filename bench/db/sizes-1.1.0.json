@@ -1,0 +1,141 @@
+{
+  "DB": {
+    "esbuild": {
+      "min": 17252,
+      "gzip": 6921,
+      "brotli": 6330
+    },
+    "rollup": {
+      "min": 17611,
+      "gzip": 6781,
+      "brotli": 6173
+    }
+  },
+  "DB + live": {
+    "esbuild": {
+      "min": 21714,
+      "gzip": 8428,
+      "brotli": 7669
+    },
+    "rollup": {
+      "min": 22110,
+      "gzip": 8245,
+      "brotli": 7507
+    }
+  },
+  "Migration": {
+    "esbuild": {
+      "min": 4910,
+      "gzip": 2168,
+      "brotli": 1988
+    },
+    "rollup": {
+      "min": 4984,
+      "gzip": 2146,
+      "brotli": 1955
+    }
+  },
+  "React": {
+    "esbuild": {
+      "min": 4706,
+      "gzip": 1956,
+      "brotli": 1763
+    },
+    "rollup": {
+      "min": 4757,
+      "gzip": 1926,
+      "brotli": 1735
+    }
+  },
+  "Vue": {
+    "esbuild": {
+      "min": 4955,
+      "gzip": 2035,
+      "brotli": 1840
+    },
+    "rollup": {
+      "min": 5025,
+      "gzip": 2000,
+      "brotli": 1796
+    }
+  },
+  "Svelte": {
+    "esbuild": {
+      "min": 4780,
+      "gzip": 1981,
+      "brotli": 1789
+    },
+    "rollup": {
+      "min": 4856,
+      "gzip": 1941,
+      "brotli": 1739
+    }
+  },
+  "Sync client": {
+    "esbuild": {
+      "min": 15581,
+      "gzip": 7083,
+      "brotli": 6215
+    },
+    "rollup": {
+      "min": 15512,
+      "gzip": 6781,
+      "brotli": 5950
+    }
+  },
+  "DevTools": {
+    "esbuild": {
+      "min": 3428,
+      "gzip": 1858,
+      "brotli": 1575
+    },
+    "rollup": {
+      "min": 3473,
+      "gzip": 1841,
+      "brotli": 1560
+    }
+  },
+  "Wasm JS": {
+    "esbuild": {
+      "min": 4495,
+      "gzip": 1891,
+      "brotli": 1693
+    },
+    "rollup": {
+      "min": 4498,
+      "gzip": 1875,
+      "brotli": 1686
+    }
+  },
+  "Dexie": {
+    "esbuild": {
+      "min": 100320,
+      "gzip": 32764,
+      "brotli": 29249
+    },
+    "rollup": {
+      "min": 98061,
+      "gzip": 30731,
+      "brotli": 27292
+    }
+  },
+  "Dexie adapter": {
+    "esbuild": {
+      "min": 88596,
+      "gzip": 31663,
+      "brotli": 28391
+    },
+    "rollup": {
+      "min": 89542,
+      "gzip": 30285,
+      "brotli": 27084
+    }
+  },
+  "Wasm binary": {
+    "esbuild": {
+      "min": 25345,
+      "gzip": 11375,
+      "brotli": 9548
+    }
+  }
+}

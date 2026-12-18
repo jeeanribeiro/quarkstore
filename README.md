@@ -84,7 +84,7 @@ await db.tasks.update('a', task => ({ ...task, status: 'done' as const }))
 subscription.unsubscribe()
 ```
 
-Individual writes commit independently. Use `bulkPut` or `db.transaction` for all-or-nothing changes. Queue transaction commands synchronously. Fetch network data before starting the transaction. Live queries publish committed results and refill a limited page after a matching record leaves it.
+Individual writes commit independently. Use `bulkPut` or `db.transaction` for all-or-nothing changes. Queue writes or await reads and writes on the supplied `tx`. Keep timers, network requests and calls through the outer database handle outside the callback. Live queries publish committed results and refill a limited page after a matching record leaves it.
 
 ## Choose a package
 
@@ -93,7 +93,7 @@ Start with one storage API. For DB, add only the features your app needs. The fr
 | Use case | Package | Reference |
 | --- | --- | --- |
 | Typed tables, indexes, transactions, migrations | [@quarkstore/db](packages/db) | [API](https://jeanribeiro.dev/quarkstore/platform/db) |
-| Committed live queries | [@quarkstore/reactive](packages/reactive) | [Subscriptions](https://jeanribeiro.dev/quarkstore/platform/reactive) |
+| Committed lists and computed values | [@quarkstore/reactive](packages/reactive) | [Subscriptions](https://jeanribeiro.dev/quarkstore/platform/reactive) |
 | React 18 and 19 | [@quarkstore/react](packages/react) | [Kanban](https://jeanribeiro.dev/quarkstore/studio/react.html) |
 | Vue 3 | [@quarkstore/vue](packages/vue) | [Document library](https://jeanribeiro.dev/quarkstore/studio/vue.html) |
 | Svelte 5 | [@quarkstore/svelte](packages/svelte) | [Tasks](https://jeanribeiro.dev/quarkstore/studio/svelte.html) |
@@ -121,7 +121,7 @@ Back up the original store. Verify records on a copy, test rollback and then swi
 [Release verification](VERIFICATION.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
 - **Sync** in 1.1.0 took a median 113.9 ms to replicate 50 queued rows on Linux, down from 135.5 ms in 1.0.0. On Windows the median fell from 197.3 to 167.6 ms, while conflict handling at p95 rose from 49.5 to 53.7 ms. Each comparison used 100 paired Chromium runs with local SQLite. [See the workloads](https://jeanribeiro.dev/quarkstore/db-benchmarks).
-- **Bundle size** for 1.1.0 was 6,921 bytes for DB and 8,428 bytes including live queries with esbuild, minification and gzip. [Compare bundlers and optional features](bench/db/sizes.json).
+- **Bundle size** for 1.1.0 was 6,921 bytes for DB and 8,428 bytes including live queries with esbuild, minification and gzip. [Compare bundlers and optional features](bench/db/sizes-1.1.0.json). [Current sizes](bench/db/sizes.json) include unreleased changes.
 - **Latency** for 1.0.0 was 24.7% lower than Dexie by geometric mean over 110 desktop cases. Excluding timings near the clock’s resolution and reads of consecutive keys reduced the advantage to 12.1%. In 19 cases DB was over 5% slower. [Inspect the measurements](https://jeanribeiro.dev/quarkstore/db-benchmarks) or [download the paired summary](bench/db/stable-summary.json).
 - **Devices** passed ten functional checks each on Android Chrome and iPhone Safari with the 1.1.0 runtime, including a file exchanged through the sync server. The iPhone tab lost foreground visibility during the session, so its timings are inconclusive.
 - **Storage** is subject to browser quota and eviction. Keep backups. The sync server is a single-instance reference with application-supplied authentication. Public demos use local data.

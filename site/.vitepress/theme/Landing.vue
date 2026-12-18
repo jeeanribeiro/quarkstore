@@ -117,7 +117,8 @@ async function copy() {
           <summary>What is QuarkStore DB?</summary>
           <p>
             QuarkStore DB is a typed local database for JavaScript and TypeScript. It runs directly on
-            IndexedDB and supports indexed queries, atomic transactions and schema migrations.
+            IndexedDB and supports multi-entry indexes, read-only snapshots, atomic writes and schema
+            migrations.
           </p>
         </details>
         <details>

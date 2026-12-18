@@ -17,7 +17,7 @@ Choose one storage API. Most new apps need just **DB** or **Core**.
 
 Already using [localForage](#localforage), [idb-keyval](#idb-keyval), [idb](./databases#idb) or [Dexie](./databases#dexie)? Use the matching adapter below to keep your API, or [import into a new DB schema](./migration#move-to-quarkstore-db).
 
-For live queries, frameworks, sync, compression and debugging, [see the optional DB packages](./db#explore-the-platform). The [agent catalog](./agents) lists all 14 packages.
+The typed DB supports `anyOf`, `startsWith`, multi-entry indexes, patch updates and atomic query writes. Transaction callbacks can await their own reads and generated keys. For live lists, computed snapshots, frameworks, sync, compression and debugging, [see the optional DB packages](./db#explore-the-platform). The [agent catalog](./agents) lists all 14 packages.
 
 ## Key types and storage names
 

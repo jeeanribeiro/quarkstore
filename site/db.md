@@ -70,12 +70,26 @@ The console should show one open task, then `index`. Run it again and you still 
 Continue in the same module. Mark the task as done, then run the same query again.
 
 ```js
-await db.tasks.update('a', task => ({ ...task, status: 'done' }))
+await db.tasks.update('a', { status: 'done' })
 console.log(await open.toArray()) // []
 console.log(await db.tasks.get('a')) // The task is still stored, now with status 'done'.
 ```
 
 The `open` query runs when you call `toArray()`. For automatic UI updates, [subscribe to the query](./platform/reactive) or use a framework binding. Keep one database handle while the app is using it. Call `db.close()` when you finish. Closing the connection preserves the records.
+
+## Work with several rows
+
+```js
+const recent = db.tasks.anyOf('status', ['open', 'done']).orderBy('id').limit(10)
+console.log(await recent.page())
+console.log(await db.tasks.startsWith('id', 'a').toArray())
+await db.transaction(['tasks'], async (tx) => {
+  const task = await tx.tasks.get('a')
+  if (task) await tx.tasks.where({ id: task.id }).updateAll({ status: 'open' })
+})
+```
+
+Use `updateAll` or `deleteAll` on a query to change the selection in one transaction. In a callback, await only operations on `tx`. Use [read-only snapshots and generated keys](./platform/db#reads-and-generated-keys) for dependent reads and writes. The [array membership guide](./platform/db#array-membership) shows how to index tags.
 
 ## Add a UI binding
 
@@ -106,10 +120,10 @@ npm install @quarkstore/db @quarkstore/reactive
 | Package | Guide |
 | --- | --- |
 | [DB](./platform/db) | Tables, typed queries, transactions, migrations and backups |
-| [Reactive](./platform/reactive) | Committed results, shared subscriptions and manual refresh |
-| [React](./platform/react) | Query, mutation and connection hooks |
-| [Vue](./platform/vue) | Parameterized queries with refs |
-| [Svelte](./platform/svelte) | Readable stores and mutations |
+| [Reactive](./platform/reactive) | Live lists, computed snapshots and manual refresh |
+| [React](./platform/react) | Optional queries, live values and mutation hooks |
+| [Vue](./platform/vue) | Queries and live values with refs |
+| [Svelte](./platform/svelte) | Readable queries, live values and mutations |
 | [Wasm](./platform/wasm) | Optional worker compression |
 | [Sync](./platform/sync) | Offline changes, attachments, SQLite and Docker |
 | [DevTools](./platform/devtools) | Inspect queries and export diagnostics |
@@ -141,7 +155,7 @@ Open the Svelte example at [127.0.0.1:4391](http://127.0.0.1:4391/svelte.html) i
 
 ## Performance and storage limits
 
-The database and live query bundles meet their size targets. Latency varies by engine and workload. Test your own workload and keep an independent backup. [Inspect the measured results and limits](./db-benchmarks).
+Latency varies by engine and workload. Test your own workload and keep an independent backup. [Inspect the measured results and limits](./db-benchmarks).
 
 ## Offline installation
 

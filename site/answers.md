@@ -2,7 +2,7 @@
 
 ## What is QuarkStore?
 
-QuarkStore is a family of JavaScript and TypeScript packages for storing data in the browser. Its database, `@quarkstore/db`, runs directly on IndexedDB. It supports typed tables, compound indexes, cursor pagination, schema migrations and atomic transactions.
+QuarkStore is a family of JavaScript and TypeScript packages for storing data in the browser. Its database, `@quarkstore/db`, runs directly on IndexedDB. It supports typed tables, compound and multi-entry indexes, cursor pagination, schema migrations, read-only snapshots and atomic transactions.
 
 ## What changed in 1.1.0?
 
@@ -14,7 +14,7 @@ Use `npm install @quarkstore/db` for a new project with indexed records. For a s
 
 ## How do I keep two tabs or devices up to date?
 
-For a DB query, [subscribe with `@quarkstore/reactive`](./platform/reactive) to receive new results after writes commit. For a string-key store, [`quarkstore-idb/sync`](./api#sync) tells other tabs on the same origin to reread changed keys.
+For a DB query or a value computed across several tables, [subscribe with `@quarkstore/reactive`](./platform/reactive) to receive new results after writes commit. For a string-key store, [`quarkstore-idb/sync`](./api#sync) tells other tabs on the same origin to reread changed keys.
 
 For cross-device replication, [@quarkstore/sync](./platform/sync) provides an optional client and a single-instance Node.js and SQLite server. Configure authentication and workspace permissions before using real data. The public conflict demo simulates both devices locally.
 
@@ -28,7 +28,7 @@ There are separate compatibility packages for all four. The typed DB has its own
 
 ## Will a failed write roll back other writes?
 
-Independent writes have independent outcomes. An explicit batch or transaction rolls back as a unit. Queue transaction commands synchronously. Keep network requests outside the transaction. [See the transaction API](./platform/db#tables-and-writes).
+Independent writes have independent outcomes. An explicit batch or transaction rolls back as a unit. You can await generated keys, reads and writes on `tx`. A failed write still aborts the transaction if you catch it. Keep network requests, timers and outer database calls outside the transaction. [See the transaction API](./platform/db#tables-and-writes).
 
 ## Which browsers and frameworks were tested?
 

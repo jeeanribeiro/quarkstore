@@ -31,7 +31,7 @@ and a failed transaction. Explain when to close the handle.
 | Goal | Start with |
 | --- | --- |
 | Indexed rows, migrations, backups | [@quarkstore/db](./platform/db) and its `/migrate` entry |
-| Committed query results | [@quarkstore/reactive](./platform/reactive) |
+| Committed lists and computed values | [@quarkstore/reactive](./platform/reactive) |
 | Framework bindings | [React](./platform/react), [Vue](./platform/vue), [Svelte](./platform/svelte) |
 | HTTP replication and conflict handling | [@quarkstore/sync](./platform/sync) for clients and `/server` on Node |
 | Local diagnostics | [@quarkstore/devtools](./platform/devtools), loaded during development |
@@ -42,7 +42,7 @@ and a failed transaction. Explain when to close the handle.
 ## Preserve data and behavior
 
 1. Capture the existing origin, storage partition, driver, database version, object store, indexes and key type. Test a backup and restore with synthetic records before touching real data.
-2. Keep independent writes independent. Use explicit transactions for all-or-nothing changes. Enqueue operations synchronously. Do network I/O outside an IndexedDB transaction.
+2. Keep independent writes independent. Use explicit transactions for all-or-nothing changes. Queue writes or await reads and writes on the supplied `tx`. Keep timers, network I/O and outer database calls outside the callback. Use `mode: 'readonly'` for a multi-table snapshot.
 3. Prefer indexed, bounded queries. Use a cursor from the same query to continue paging. Request a scan only when the workload can tolerate one.
 4. Verify a migration in a separate database. Compare keys, counts and representative values, including binary data and missing keys. Rehearse rollback before switching providers.
 5. Test quota errors, aborted writes and reconnection in the target browser. Keep the original provider available until the switch is verified.

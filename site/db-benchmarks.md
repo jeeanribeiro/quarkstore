@@ -38,7 +38,7 @@ The [test code](https://github.com/jeeanribeiro/quarkstore/tree/main/bench/db) u
 
 ## Explore the data
 
-The size table uses the 1.1.0 release catalog. The latency selector covers the 1.0 and preview datasets.
+The size table shows the bundles built for this site. The release figures above describe earlier builds. The latency selector covers the 1.0 and preview datasets.
 
 <DatabaseLab />
 

@@ -4,6 +4,7 @@ const {
   HOST = '127.0.0.1',
   PORT = '8787',
   QUARK_DB = 'quark.sqlite',
+  QUARK_CORS,
   QUARK_TOKEN,
   QUARK_WORKSPACE = 'demo',
 } = process.env
@@ -15,6 +16,9 @@ if (process.argv[2] === 'restore') {
     throw Error('Set QUARK_TOKEN before binding a network interface')
   const service = createSyncServer({
     file: QUARK_DB,
+    cors: QUARK_CORS?.split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
     authorize: QUARK_TOKEN
       ? (token, space) =>
           token === QUARK_TOKEN && space === QUARK_WORKSPACE

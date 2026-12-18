@@ -8,6 +8,11 @@
 - Descending reads of a single index key now return the correct first row and pages in Firefox, including on compound indexes.
 - When equality fixes every field of a single or compound index, reads can use primary key order and skip directly to the requested primary key range. Cursor read diagnostics show how many rows were examined and returned.
 - On Node 22.12 or newer, `require()` now loads the same modules as `import` for DB, migrations, Reactive, React, Vue, Svelte, Sync, the Sync server, DevTools and the Wasm JavaScript APIs.
+- Sync server: pulls return the latest change per row across compaction. Clients can request larger pages with `limit`. Event streams report the workspace revision on connection and after each committed batch.
+- The sync server updates usage incrementally and caches counts for up to 10,000 workspaces. Receipts store a digest and expire on compaction. Reusing a retained id with different content returns HTTP 409. Quota pressure reclaims eligible files and oldest receipts before refusing a write.
+- Sync server: uploads and downloads use indexed chunks. Existing files and partial uploads convert automatically. On downgrade, 1.1.0 can read rows and continue writing, but chunk-only files and compact receipts require another upgrade.
+- The sync server allows cross-origin browser clients with `cors` or `QUARK_CORS`. Browsers can cache successful preflights for ten minutes. Idle rate limits expire and logs identify sessions and include the error behind HTTP 500.
+- Malformed requests, including a missing or non-array `operations` field, return HTTP 400. A list larger than `maxBatch` still returns HTTP 413.
 
 ## 1.1.0 · 2026-12-17
 

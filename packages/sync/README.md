@@ -50,33 +50,71 @@ import { createSyncServer } from '@quarkstore/sync/server'
 
 const server = createSyncServer({
   file: 'team.sqlite',
-  authorize: async (token, workspace) => lookupMembership(token, workspace)
+  authorize: async (token, workspace) => lookupMembership(token, workspace),
 })
 await server.listen(8787)
 ```
 
-Return an id and a role of owner, editor or reader, or undefined to deny access. Readers fetch records and files. Editors can push and upload. Owners also manage compaction, cleanup and metrics. Only expose the reference service to trusted clients. Configure maxRequest, maxBatch, maxStorage, maxAttachment and requestsPerMinute. Storage accounting covers logical payloads. SQLite page, index and WAL overhead require additional space.
+Return an id and a role of owner, editor or reader, or undefined to deny access. Readers fetch records and files. Editors can push and upload. Owners also manage compaction, cleanup and metrics. Run one server instance per SQLite file and only expose it to trusted clients.
+
+| Option               | Default | Scope                                                                                            |
+| -------------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| `maxRequest`         | 2 MiB   | JSON request body in bytes                                                                       |
+| `maxBatch`           | 64      | Operations per push and rows per pull when the client omits `limit`                              |
+| `maxPullRows`        | 1,000   | Maximum rows per pull                                                                            |
+| `maxPullBytes`       | 1 MiB   | UTF-8 response bytes per pull. A larger first row travels alone                                  |
+| `maxAttachment`      | 32 MiB  | Transported bytes per file                                                                       |
+| `maxStorage`         | 512 MiB | Logical bytes per workspace                                                                      |
+| `receiptRetentionMs` | 42 days | Receipt lifetime in milliseconds for explicit compaction                                         |
+| `requestsPerMinute`  | 2,400   | Requests per user, excluding session checks                                                      |
+| `cors`               | Closed  | Exact origins or a function that accepts an origin and returns a boolean or a promise of one     |
+| `log`                | None    | Callback receiving `action`, `status` and `ms`. HTTP 500 events also include the private `error` |
+
+### Storage and retries
+
+The server keeps one current version of each row, including deletion markers, indefinitely. A receipt stores the accepted revision, time and a SHA-256 digest of the table, key and value. Run `compact` to discard receipts that have reached the retention period. This preserves the revision sequence and every pull cursor. Run `cleanup` to remove unreferenced files and unfinished uploads last modified more than 24 hours ago. Only current rows keep files in use.
+
+`metrics.bytes` and `maxStorage` count the same logical data. The server caches usage for up to 10,000 workspaces and recounts evicted entries on demand. Each row costs its JSON value in UTF-8 bytes, the table and serialized key lengths and 32 bytes. Each receipt costs its id length plus 64 bytes. Files count once by uploaded bytes, including unfinished uploads. Budget extra disk space for SQLite pages, indexes, the WAL and legacy file copies.
+
+Under quota pressure the server first cleans up eligible files, then removes receipts oldest first, even within the retention period. A very tight quota can leave no room for a new receipt. HTTP 507 means the live rows, deletion markers and protected file bytes would still exceed the quota. The whole request rolls back. Reduce the payload, free space or raise the quota before retrying.
+
+### Cross-origin development
+
+For an app served from `http://localhost:5173`, start the server on its default port in a second terminal.
+
+```sh
+QUARK_CORS=http://localhost:5173 npx --no-install quarkstore-sync
+```
+
+Set the client's `endpoint` to `http://127.0.0.1:8787` and use the temporary demo token. The CLI accepts comma-separated origins. In Node, pass `cors: ['http://localhost:5173']` or `cors: origin => allowed.has(origin)`. Include the scheme and port, with no path or trailing slash. Allowed origins receive CORS headers on preflight, replies, errors and event streams. Browsers can cache a successful preflight for 600 seconds. Other origins receive no access grant. The server varies responses by `Origin`. Every sync request still needs a bearer token.
+
+### Backup and server versions
 
 From the project root after building, run `docker build -f packages/sync/Dockerfile -t quark-sync .` and `docker run --rm -p 127.0.0.1:8787:8787 -v quark-data:/data -e QUARK_TOKEN quark-sync`. The CLI accepts `backup snapshot.sqlite` and `restore snapshot.sqlite`. Restore offline to a new destination. Attachments and documents share the same SQLite backup. Test the restored database before switching.
 
 The restore command and `restoreBackup` record the restore, and devices notice it on their next synchronization. They send back the rows that the backup does not contain. A row that has also changed on the server since then becomes a conflict. Upload files again if the backup lacks them. Do not copy a database file into place instead. A copy keeps its identity, so devices only notice it while they are ahead of it and can otherwise miss changes.
 
+Opening a 1.1.0 file converts its receipts and uploads automatically. Existing receipts start their retention period at conversion. Completed legacy files retain a copy for 1.1.0. The server stores new uploads and resumed transfers in chunks. If you switch back to 1.1.0, it can read the current rows through a snapshot and continue writing. It cannot see chunk-only files or compact receipts. A retry there goes through the usual revision check. Upgrade again to access the chunks and retained receipts. Take a backup before switching versions.
+
 ## Protocol v1
 
 Use POST on the endpoint followed by `/v1?workspace=team&action=pull` with a Bearer authorization header and JSON body. GET /health is a liveness check.
 
-| Action | Request and response |
-| --- | --- |
-| session | Returns authenticated id, role, last assigned revision and histories |
-| push | operations with id, table, key, value and base revision. Returns ordered results with id, remote and optional conflict |
-| pull | cursor and optional snapshot. Returns changes, cursor, more or expired |
-| events | SSE stream with change hints. Pull authoritative rows after each hint |
-| stat, upload | hash plus offset, base64 data and end on upload. Returns offset and complete |
-| download | hash and offset. Returns base64 data and total size |
-| metrics, compact, cleanup | Owner counters, history compaction or orphan collection |
+| Action                    | Request and response                                                                                                                                                                                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| session                   | Returns authenticated id, role, last assigned revision and histories                                                                                                                                                                                  |
+| push                      | `operations` is an array of entries with id, table, key, value and base revision. A missing or non-array value returns HTTP 400. More than `maxBatch` entries returns HTTP 413. Success returns ordered results with id, remote and optional conflict |
+| pull                      | `cursor`, optional `snapshot` and optional positive safe integer `limit`. Returns `changes`, `cursor` and `more`. Row and byte caps apply, with at least one row when any remain. Omitting `limit` requests at most `maxBatch` rows                   |
+| events on open            | SSE fields `event: ready`, `id: <n>`, `data: ready`. The id is the workspace's latest revision, or zero if empty                                                                                                                                      |
+| events on change          | `id: <n>`, `data: change` after each later committed change. The id is the workspace's latest revision after the batch. Pull authoritative rows to catch up                                                                                           |
+| stat, upload              | Send `hash` and, for uploads, `offset`, base64 `data` and `end`. Returns `offset` and `complete`. A SHA-256 mismatch discards the upload and returns HTTP 422                                                                                         |
+| download                  | Send `hash` and `offset` for a verified file. Returns up to 64 KiB as base64 `data` and the total `size`                                                                                                                                              |
+| metrics, compact, cleanup | Owner counters, expired receipt removal or orphan collection                                                                                                                                                                                          |
 
 Each entry in histories has an id and a revision. The first one starts at 0. Every restore adds one with the last revision it shares with the entry before. New clients echo the latest history ID in push and pull requests. An HTTP 412 means the server changed during a cycle. Retry with a fresh session. Clients that omit the field remain supported. A custom server that omits history cannot reliably signal restores.
 
 An edit on one side and a deletion on the other become an explicit conflict when their histories diverge. A null version in the conflict means the record was deleted. Choosing that version propagates the deletion. If a raw file copy is detected by a cursor moving backwards, the common history is unknown, so review any resulting conflicts before choosing a version.
 
-Revisions are server-assigned. Replay an unacknowledged operation with the same id. On expiration, read the snapshot from cursor zero and preserve local intents. Tombstones remain in the latest document set. Cleanup retains files referenced in current documents and retained history. This server targets one server instance. Keep uploads below the configured file limit and batch bodies below the request limit.
+Revisions are server-assigned. Replay an unacknowledged operation with the same workspace, user, id, table, key and value. While the receipt exists, the server reconstructs the original result from the request even if the base revision differs. Changing the table, key or value returns HTTP 409. After eviction or expiration, the server treats the operation as a new request. A stale base returns a conflict and a matching base can create another revision.
+
+Pull returns the latest version of each row changed after the cursor, in revision order. A snapshot already in progress can continue at its cursor. Older servers may answer `expired`. In that case read a snapshot from cursor zero and preserve local intents. On every event stream connection, compare the ready id with the local cursor and catch up if behind.

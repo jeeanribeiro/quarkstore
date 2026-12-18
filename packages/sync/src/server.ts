@@ -14,13 +14,33 @@ export type ServerOptions = {
   maxStorage?: number
   maxAttachment?: number
   maxBatch?: number
+  maxPullRows?: number
+  maxPullBytes?: number
+  receiptRetentionMs?: number
+  cors?: readonly string[] | ((origin: string) => boolean | Promise<boolean>)
   requestsPerMinute?: number
-  log?: (event: { status: number; action: string; ms: number }) => void
+  log?: (event: { status: number; action: string; ms: number; error?: unknown }) => void
 }
 function check(condition: unknown, status = 400): asserts condition {
   if (!condition) throw Object.assign(Error('Request rejected'), { status })
 }
-const hash = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
+const day = 86400000
+const chunkSize = 65536
+// Object key order and the base revision can change between attempts.
+function fingerprint({ table, key, value }: Remote) {
+  const json = JSON.stringify([table, key, value], (_, v) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(
+          Object.keys(v)
+            .sort()
+            .map((key) => [key, v[key]]),
+        )
+      : v,
+  )
+  return createHash('sha256').update(json).digest()
+}
+
+type Usage = { live: number; receipts: number }
 export function demoCredentials(workspace = 'demo', ttl = 3600000) {
   const token = randomBytes(32).toString('hex'),
     expires = Date.now() + ttl
@@ -33,7 +53,7 @@ export function demoCredentials(workspace = 'demo', ttl = 3600000) {
         : undefined,
   }
 }
-// The last revision ever assigned. Compaction removes log rows but never reuses their numbers.
+// Deleting log rows leaves the AUTOINCREMENT sequence intact for both server versions.
 const latest = (db: DatabaseSync) =>
   Number(db.prepare("SELECT seq FROM sqlite_sequence WHERE name='log'").get()?.seq ?? 0)
 // Revisions only identify a change within one history. A restored copy assigns the same numbers
@@ -75,30 +95,143 @@ export function createSyncServer(options: ServerOptions) {
  CREATE TABLE IF NOT EXISTS receipts(w TEXT,u TEXT,id TEXT,result TEXT,PRIMARY KEY(w,u,id));
  CREATE TABLE IF NOT EXISTS files(w TEXT,h TEXT,data BLOB,complete INTEGER,modified INTEGER,PRIMARY KEY(w,h));
  CREATE TABLE IF NOT EXISTS floors(w TEXT PRIMARY KEY,rev INTEGER);
+ CREATE TABLE IF NOT EXISTS acks(w TEXT,u TEXT,id TEXT,digest BLOB,rev INTEGER,created INTEGER,PRIMARY KEY(w,u,id));
+ CREATE INDEX IF NOT EXISTS expiry ON acks(w,created);
+ CREATE TABLE IF NOT EXISTS attachments(w TEXT,h TEXT,size INTEGER,complete INTEGER,modified INTEGER,refs INTEGER DEFAULT 0,PRIMARY KEY(w,h));
+ CREATE INDEX IF NOT EXISTS age ON attachments(w,modified) WHERE refs=0;
+ CREATE TABLE IF NOT EXISTS chunks(w TEXT,h TEXT,start INTEGER,data BLOB,PRIMARY KEY(w,h,start));
  `)
   // Restores require an offline server. The history is immutable for this instance.
   const restores = histories(sql).all()
   const history = restores.at(-1)!.id
   const batch = options.maxBatch ?? 64,
-    fileLimit = options.maxAttachment ?? 32 * 1024 ** 2
+    pageRows = options.maxPullRows ?? 1000,
+    pageBytes = options.maxPullBytes ?? 1024 ** 2,
+    fileLimit = options.maxAttachment ?? 32 * 1024 ** 2,
+    quota = options.maxStorage ?? 512 * 1024 ** 2,
+    retention = options.receiptRetentionMs ?? 42 * day
   const streams = new Map<ServerResponse, string>(),
     requests = new Map<string, { at: number; count: number }>()
   let served = 0,
     errors = 0
-  const notify = (w: string) => {
-    for (const [res, workspace] of streams) if (w === workspace) res.write('data: change\n\n')
+  const head = sql.prepare('SELECT max(rev) AS rev FROM docs WHERE w=?')
+  const revisionOf = (w: string) => Number(head.get(w)?.rev ?? 0)
+  const saveReceipt = sql.prepare('INSERT OR REPLACE INTO acks VALUES(?,?,?,?,?,?)')
+  const saveFile = sql.prepare(
+    'INSERT OR REPLACE INTO attachments(w,h,size,complete,modified) VALUES(?,?,?,?,?)',
+  )
+  const link = sql.prepare('UPDATE attachments SET refs=refs+? WHERE w=? AND h=? AND complete=1')
+  const append = sql.prepare('INSERT INTO chunks VALUES(?,?,?,?)')
+  const removeChunks = sql.prepare('DELETE FROM chunks WHERE w=? AND h=?')
+
+  // 1.1.0 reads receipts verbatim and inserts without column names. Leave its tables intact.
+  function upgrade() {
+    const changed = new Set<string>()
+    const floors = sql.prepare(
+      'INSERT OR REPLACE INTO floors SELECT w,max(rev) FROM log GROUP BY w RETURNING w',
+    )
+    for (const { w } of floors.iterate()) changed.add(String(w))
+    sql.exec('DELETE FROM log')
+    const now = Date.now()
+    for (const { w, u, id, result } of sql.prepare('SELECT * FROM receipts').iterate()) {
+      changed.add(String(w))
+      const { remote } = JSON.parse(String(result))
+      saveReceipt.run(w, u, id, fingerprint(remote), remote.revision, now)
+    }
+    sql.exec('DELETE FROM receipts')
+    // Keep finished legacy blobs readable on downgrade. A complete copy wins over any
+    // interrupted transfer of the same digest, otherwise resume the longer prefix.
+    const legacy = sql.prepare(`
+      SELECT f.w,f.h,length(data) AS size,f.complete,f.modified
+      FROM files f LEFT JOIN attachments a ON a.w=f.w AND a.h=f.h
+      WHERE a.h IS NULL OR (a.complete=0 AND (f.complete=1 OR length(data)>a.size))
+        OR (f.complete=1 AND f.modified>a.modified)`)
+    const read = sql.prepare('SELECT substr(data,?,1048576) AS part FROM files WHERE w=? AND h=?')
+    for (const { w, h, size, complete, modified } of legacy.all()) {
+      changed.add(String(w))
+      removeChunks.run(w, h)
+      for (let start = 0; start < Number(size); start += 1024 ** 2) {
+        const part = read.get(start + 1, w, h)!.part as Uint8Array
+        for (let i = 0; i < part.length; i += chunkSize)
+          append.run(w, h, start + i, part.subarray(i, i + chunkSize))
+      }
+      saveFile.run(w, h, size, complete, modified)
+    }
+    sql.exec('DELETE FROM files WHERE complete=0')
+    // 1.1.0 does not maintain reference counts. Rebuild only where it wrote.
+    const reset = sql.prepare('UPDATE attachments SET refs=0 WHERE w=?')
+    const docs = sql.prepare('SELECT v FROM docs WHERE w=?')
+    for (const w of changed) {
+      if (!reset.run(w).changes) continue
+      for (const { v } of docs.iterate(w))
+        for (const h of references(JSON.parse(String(v)))) link.run(1, w, h)
+    }
   }
-  const usage = sql.prepare(`SELECT
- (SELECT coalesce(sum(length(data)),0) FROM files WHERE w=?)+
- (SELECT coalesce(sum(length(cast(v AS blob))+length(t)+length(k)+32),0) FROM log WHERE w=?)+
- (SELECT coalesce(sum(length(cast(v AS blob))+length(t)+length(k)+32),0) FROM docs WHERE w=?)+
- (SELECT coalesce(sum(length(cast(result AS blob))+length(id)+32),0) FROM receipts WHERE w=?) AS bytes`)
-  function atomic<T>(w: string, write: () => T) {
-    sql.exec('BEGIN IMMEDIATE')
+
+  const counts = new Map<string, Usage>()
+  const version = sql.prepare('PRAGMA data_version')
+  const dataVersion = () => Number(version.get()!.data_version)
+  let knownVersion: number | undefined
+  // Check under the write lock. Commit conversions separately so a refused first write
+  // cannot roll them back or invalidate the initial recount.
+  function begin() {
+    for (;;) {
+      sql.exec('BEGIN IMMEDIATE')
+      try {
+        const current = dataVersion()
+        if (current === knownVersion) return
+        upgrade()
+        sql.exec('COMMIT')
+        knownVersion = current
+        counts.clear()
+      } catch (error) {
+        sql.exec('ROLLBACK')
+        throw error
+      }
+    }
+  }
+  function refresh() {
+    if (knownVersion === dataVersion()) return
+    begin()
+    sql.exec('COMMIT')
+  }
+  try {
+    refresh()
+  } catch (error) {
+    sql.close()
+    throw error
+  }
+
+  const recount = sql.prepare(`SELECT
+    (SELECT coalesce(sum(size),0) FROM attachments WHERE w=?)+
+    (SELECT coalesce(sum(length(cast(v AS blob))+length(t)+length(k)+32),0) FROM docs WHERE w=?) AS live,
+    (SELECT coalesce(sum(length(digest)+length(id)+32),0) FROM acks WHERE w=?) AS receipts`)
+  const oldest = sql.prepare(`DELETE FROM acks WHERE rowid=(
+    SELECT rowid FROM acks WHERE w=? ORDER BY created,rowid LIMIT 1
+  ) RETURNING length(digest)+length(id)+32 AS bytes`)
+  function atomic<T>(w: string, write: (size: Usage) => T) {
+    begin()
     try {
-      const result = write()
-      check(Number(usage.get(w, w, w, w)?.bytes) <= (options.maxStorage ?? 512 * 1024 ** 2), 507)
+      let previous = counts.get(w)
+      if (!previous) {
+        const row = recount.get(w, w, w)!
+        previous = { live: Number(row.live), receipts: Number(row.receipts) }
+        // Eviction only costs a recount the next time this workspace is used.
+        if (counts.size >= 10000) counts.delete(counts.keys().next().value!)
+        counts.set(w, previous)
+      }
+      const size = { ...previous }
+      const result = write(size)
+      if (
+        size.live + size.receipts > quota &&
+        (size.live > previous.live || size.receipts > previous.receipts)
+      ) {
+        collect(w, size, Date.now() - day)
+        check(size.live <= quota, 507)
+        while (size.live + size.receipts > quota) size.receipts -= Number(oldest.get(w)!.bytes)
+      }
       sql.exec('COMMIT')
+      counts.set(w, size)
       return result
     } catch (err) {
       sql.exec('ROLLBACK')
@@ -112,7 +245,16 @@ export function createSyncServer(options: ServerOptions) {
     revision: row.rev,
   })
   const find = sql.prepare('SELECT * FROM docs WHERE w=? AND t=? AND k=?')
-  function push(w: string, u: string, op: Operation) {
+  const receipt = sql.prepare('SELECT digest,rev FROM acks WHERE w=? AND u=? AND id=?')
+  const stat = sql.prepare('SELECT size,complete FROM attachments WHERE w=? AND h=?')
+  const allocate = sql.prepare('INSERT INTO log(w) VALUES(?)')
+  const clearLog = sql.prepare('DELETE FROM log WHERE w=?')
+  const floor = sql.prepare('INSERT OR REPLACE INTO floors VALUES(?,?)')
+  const put = sql.prepare('INSERT OR REPLACE INTO docs VALUES(?,?,?,?,?)')
+  // SQLite length(TEXT) counts code points up to the first NUL.
+  const length = (s: string) => Array.from(s.split('\0', 1)[0]).length
+  function push(w: string, u: string, op: Operation, size: Usage) {
+    check(op && typeof op === 'object')
     const { id, table, key, value, revision } = op,
       k = JSON.stringify(key)
     check(
@@ -125,14 +267,17 @@ export function createSyncServer(options: ServerOptions) {
         !table.startsWith('$'),
     )
     check(
-      (typeof key === 'string' || typeof key === 'number') &&
+      (typeof key === 'string' || Number.isFinite(key)) &&
         k.length <= 1024 &&
         Number.isSafeInteger(revision) &&
         revision >= 0,
     )
     check(value === null || (value && typeof value === 'object' && !Array.isArray(value)))
-    const receipt = sql.prepare('SELECT result FROM receipts WHERE w=? AND u=? AND id=?').get(w, u, id)
-    if (receipt) return JSON.parse(String(receipt.result))
+    const saved = receipt.get(w, u, id)
+    if (saved) {
+      check(fingerprint(op).equals(saved.digest as Uint8Array), 409)
+      return { id, remote: { table, key, value, revision: Number(saved.rev) } }
+    }
     const current = find.get(w, table, k)
     if ((current?.rev ?? 0) !== revision)
       return {
@@ -140,16 +285,19 @@ export function createSyncServer(options: ServerOptions) {
         conflict: true,
         remote: current ? document(current) : { key, table, value: null, revision: 0 },
       }
-    for (const h of references(value))
-      check(sql.prepare('SELECT 1 FROM files WHERE w=? AND h=? AND complete=1').get(w, h), 409)
+    if (current && String(current.v).includes('"$attachment"'))
+      for (const h of references(JSON.parse(String(current.v)))) link.run(-1, w, h)
+    for (const h of references(value)) check(link.run(1, w, h).changes, 409)
     const v = JSON.stringify(value)
-    const rev = Number(
-      sql.prepare('INSERT INTO log(w,t,k,v) VALUES(?,?,?,?)').run(w, table, k, v).lastInsertRowid,
-    )
-    sql.prepare('INSERT OR REPLACE INTO docs VALUES(?,?,?,?,?)').run(w, table, k, v, rev)
-    const result = { id, remote: { table, key, value, revision: rev } }
-    sql.prepare('INSERT INTO receipts VALUES(?,?,?,?)').run(w, u, id, JSON.stringify(result))
-    return result
+    const rev = Number(allocate.run(w).lastInsertRowid)
+    put.run(w, table, k, v, rev)
+    size.live +=
+      Buffer.byteLength(v) +
+      (current ? -Buffer.byteLength(String(current.v)) : length(table) + length(k) + 32)
+    const digest = fingerprint(op)
+    saveReceipt.run(w, u, id, digest, rev, Date.now())
+    size.receipts += digest.length + length(id) + 32
+    return { id, remote: { table, key, value, revision: rev } }
   }
   function references(value: any, set = new Set<string>()) {
     if (value && typeof value === 'object') {
@@ -162,61 +310,113 @@ export function createSyncServer(options: ServerOptions) {
     return set
   }
   function compact(w: string) {
-    const max = Number(sql.prepare('SELECT max(rev) AS rev FROM docs WHERE w=?').get(w)?.rev ?? 0)
-    sql.prepare('INSERT OR REPLACE INTO floors VALUES(?,?)').run(w, max)
-    sql.prepare('DELETE FROM log WHERE w=? AND rev<=?').run(w, max)
-    return max
+    return atomic(w, (size) => {
+      const removed = sql.prepare(`DELETE FROM acks WHERE w=? AND created<=?
+        RETURNING length(digest)+length(id)+32 AS bytes`)
+      for (const row of removed.iterate(w, Date.now() - retention)) size.receipts -= Number(row.bytes)
+      return revisionOf(w)
+    })
   }
-  function cleanup(w: string, before = Date.now() - 86400000) {
-    const used = new Set<string>()
-    for (const source of ['docs', 'log'])
-      for (const row of sql.prepare('SELECT v AS value FROM ' + source + ' WHERE w=?').iterate(w))
-        references(JSON.parse(String(row.value)), used)
-    let count = 0
-    for (const row of sql.prepare('SELECT h FROM files WHERE w=? AND modified<?').all(w, before)) {
-      const h = String(row.h)
-      if (!used.has(h))
-        count += Number(sql.prepare('DELETE FROM files WHERE w=? AND h=?').run(w, h).changes)
+  function remove(w: string, h: string) {
+    removeChunks.run(w, h)
+    sql.prepare('DELETE FROM attachments WHERE w=? AND h=?').run(w, h)
+    sql.prepare('DELETE FROM files WHERE w=? AND h=?').run(w, h)
+  }
+  function collect(w: string, size: Usage, before: number) {
+    const candidates = sql
+      .prepare('SELECT h,size FROM attachments WHERE w=? AND refs=0 AND modified<?')
+      .all(w, before)
+    for (const row of candidates) {
+      remove(w, String(row.h))
+      size.live -= Number(row.size)
     }
-    return count
+    return candidates.length
   }
-  function file(w: string, action: string, b: any) {
+  function cleanup(w: string, before = Date.now() - day) {
+    return atomic(w, (size) => collect(w, size, before))
+  }
+
+  const parts = sql.prepare(
+    'SELECT start,data FROM chunks WHERE w=? AND h=? AND start>=? ORDER BY start',
+  )
+  const containing = sql.prepare(
+    'SELECT max(start) AS start FROM chunks WHERE w=? AND h=? AND start<=?',
+  )
+  function file(w: string, action: string, b: any, usage?: Usage) {
     const h = b.hash
     check(typeof h === 'string' && /^[0-9a-f]{64}$/.test(h))
-    const row = sql
-      .prepare('SELECT length(data) AS size,complete FROM files WHERE w=? AND h=?')
-      .get(w, h)
+    const row = stat.get(w, h)
     const offset = Number(row?.size ?? 0)
     if (action === 'stat') return { offset, complete: !!row?.complete }
     if (action === 'download') {
       check(row?.complete, 404)
       check(Number.isSafeInteger(b.offset) && b.offset >= 0 && b.offset <= offset)
-      const part = sql
-        .prepare('SELECT substr(data,?,65536) AS part FROM files WHERE w=? AND h=?')
-        .get(b.offset + 1, w, h)!
-      return { data: Buffer.from(part.part as Uint8Array).toString('base64'), size: offset }
+      const data = Buffer.alloc(Math.min(chunkSize, offset - b.offset))
+      let written = 0
+      if (data.length) {
+        const start = containing.get(w, h, b.offset)!.start
+        for (const part of parts.iterate(w, h, start)) {
+          const bytes = part.data as Uint8Array
+          const from = Math.max(0, b.offset - Number(part.start))
+          const slice = bytes.subarray(from, from + data.length - written)
+          data.set(slice, written)
+          written += slice.length
+          if (written === data.length) break
+        }
+      }
+      check(written === data.length, 500)
+      return { data: data.toString('base64'), size: offset }
     }
-    check(action === 'upload' && typeof b.data === 'string' && b.data.length <= 87384)
+    check(usage && typeof b.data === 'string' && b.data.length <= 87384)
     if (row?.complete || b.offset !== offset) return { offset, complete: !!row?.complete }
     const chunk = Buffer.from(b.data, 'base64'),
       size = offset + chunk.length
     check(size <= fileLimit, 413)
     check(chunk.length || b.end)
-    sql
-      .prepare(
-        'INSERT INTO files VALUES(?,?,?,0,?) ON CONFLICT(w,h) DO UPDATE SET data=CAST(data||excluded.data AS BLOB),modified=excluded.modified',
-      )
-      .run(w, h, chunk, Date.now())
+    if (chunk.length) append.run(w, h, offset, chunk)
     if (b.end) {
-      const data = sql.prepare('SELECT data FROM files WHERE w=? AND h=?').get(w, h)!.data as Uint8Array
-      if (hash(data) !== h) {
-        sql.prepare('DELETE FROM files WHERE w=? AND h=?').run(w, h)
+      const digest = createHash('sha256')
+      for (const part of parts.iterate(w, h, 0)) digest.update(part.data as Uint8Array)
+      if (digest.digest('hex') !== h) {
+        remove(w, h)
+        usage.live -= offset
         return { corrupt: true }
       }
-      sql.prepare('UPDATE files SET complete=1 WHERE w=? AND h=?').run(w, h)
     }
+    saveFile.run(w, h, size, Number(!!b.end), Date.now())
+    usage.live += chunk.length
     return { offset: size, complete: !!b.end }
   }
+  const rows = sql.prepare('SELECT * FROM docs WHERE w=? AND rev>? ORDER BY rev')
+  function pull(w: string, cursor: number, limit?: number) {
+    check(Number.isSafeInteger(cursor) && cursor >= 0)
+    check(limit === undefined || (Number.isSafeInteger(limit) && limit > 0))
+    const count = Math.min(limit ?? batch, pageRows)
+    const changes: Remote[] = []
+    let bytes = 0,
+      more = false
+    for (const row of rows.iterate(w, cursor)) {
+      const next = document(row)
+      bytes += Buffer.byteLength(JSON.stringify(next)) + Number(changes.length > 0)
+      const envelope = JSON.stringify({ changes: [], cursor: next.revision, more: false }).length
+      if (changes.length && bytes + envelope > pageBytes) {
+        more = true
+        break
+      }
+      changes.push(next)
+      cursor = next.revision
+      if (changes.length >= count || bytes + envelope >= pageBytes) {
+        more = revisionOf(w) > cursor
+        break
+      }
+    }
+    return { changes, cursor, more }
+  }
+  const sweep = setInterval(() => {
+    const cutoff = Date.now() - 60000
+    for (const [id, rate] of requests) if (rate.at <= cutoff) requests.delete(id)
+  }, 60000)
+  sweep.unref()
   async function handle(req: IncomingMessage, res: ServerResponse) {
     // Anyone can send a target such as // that is not a URL. Answer it like any bad request.
     const url = URL.parse(req.url ?? '/', 'http://localhost')
@@ -227,12 +427,15 @@ export function createSyncServer(options: ServerOptions) {
       res.end(JSON.stringify(data))
     }
     const start = Date.now()
+    let error: unknown
     served++
     res.once('finish', () =>
       options.log?.({
         ms: Date.now() - start,
         status: res.statusCode,
+        ...(res.statusCode === 500 && { error }),
         action: [
+          'session',
           'pull',
           'push',
           'stat',
@@ -248,6 +451,22 @@ export function createSyncServer(options: ServerOptions) {
       }),
     )
     try {
+      const { origin } = req.headers
+      const { cors } = options
+      res.setHeader('Vary', 'Origin')
+      if (
+        origin &&
+        (typeof cors === 'function' ? await cors(origin) : Array.isArray(cors) && cors.includes(origin))
+      ) {
+        res.setHeader('Access-Control-Allow-Origin', origin)
+        if (req.method === 'OPTIONS') {
+          res.setHeader('Access-Control-Allow-Methods', 'POST, GET')
+          res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type')
+          res.setHeader('Access-Control-Max-Age', '600')
+          res.writeHead(204).end()
+          return
+        }
+      }
       check(url)
       if (url.pathname === '/health') {
         reply({ ok: !!sql.prepare('SELECT 1').get() })
@@ -258,27 +477,14 @@ export function createSyncServer(options: ServerOptions) {
       check(header?.startsWith('Bearer '), 401)
       const user = await options.authorize(header!.slice(7), w)
       check(user?.id && ['reader', 'editor', 'owner'].includes(user.role), 403)
-      if (action === 'session') {
-        reply({ id: user.id, role: user.role, revision: latest(sql), histories: restores })
-        return
-      }
-      const now = Date.now()
-      let rate = requests.get(user.id)
-      if (!rate || now - rate.at >= 60000) {
-        rate = { at: now, count: 0 }
-        requests.set(user.id, rate)
-      }
-      check(++rate.count <= (options.requestsPerMinute ?? 2400), 429)
-      if (action === 'events') {
-        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
-        res.write(': ready\n\n')
-        streams.set(res, w)
-        const timer = setTimeout(() => res.end(), 25000)
-        res.on('close', () => {
-          clearTimeout(timer)
-          streams.delete(res)
-        })
-        return
+      if (action !== 'session') {
+        const now = Date.now()
+        let rate = requests.get(user.id)
+        if (!rate || now - rate.at >= 60000) {
+          rate = { at: now, count: 0 }
+          requests.set(user.id, rate)
+        }
+        check(++rate.count <= (options.requestsPerMinute ?? 2400), 429)
       }
       const parts: Buffer[] = [],
         limit = options.maxRequest ?? 2 * 1024 ** 2
@@ -290,44 +496,64 @@ export function createSyncServer(options: ServerOptions) {
         if (length <= limit) parts.push(chunk)
       }
       check(length <= limit, 413)
-      const body = JSON.parse(Buffer.concat(parts).toString() || '{}')
+      let body
+      try {
+        body = JSON.parse(Buffer.concat(parts).toString() || '{}')
+      } catch {
+        check(false)
+      }
+      check(body && typeof body === 'object' && !Array.isArray(body))
+      if (action === 'session') {
+        reply({ id: user.id, role: user.role, revision: latest(sql), histories: restores })
+        return
+      }
+      if (action === 'events') {
+        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
+        streams.set(res, w)
+        res.write('event: ready\nid: ' + revisionOf(w) + '\ndata: ready\n\n')
+        const timer = setTimeout(() => res.end(), 25000)
+        res.on('close', () => {
+          clearTimeout(timer)
+          streams.delete(res)
+        })
+        return
+      }
       // An in-flight cycle may reconnect to a restored instance with reused revisions.
       // Legacy clients omit history. New clients restart from session on the next flush.
       if (action === 'pull' || action === 'push')
         check(body.history === undefined || body.history === history, 412)
       if (action === 'pull') {
-        const cursor = body.cursor ?? 0
-        check(Number.isSafeInteger(cursor) && cursor >= 0)
-        const floor = Number(sql.prepare('SELECT rev FROM floors WHERE w=?').get(w)?.rev ?? 0)
-        if (cursor < floor && !body.snapshot) {
-          reply({ expired: true })
-          return
-        }
-        const rows = sql
-          .prepare(
-            'SELECT * FROM ' +
-              (body.snapshot ? 'docs' : 'log') +
-              ' WHERE w=? AND rev>? ORDER BY rev LIMIT ?',
-          )
-          .all(w, cursor, batch + 1)
-        const changes = rows.slice(0, batch).map(document)
-        reply({ changes, cursor: changes.at(-1)?.revision ?? cursor, more: rows.length > batch })
+        reply(pull(w, body.cursor ?? 0, body.limit))
         return
       }
       if (action === 'stat' || action === 'download') {
+        refresh()
         reply(file(w, action, body))
         return
       }
       check(user.role !== 'reader', 403)
       if (action === 'push') {
-        check(Array.isArray(body.operations) && body.operations.length <= batch, 413)
-        const results = atomic(w, () => body.operations.map((op: Operation) => push(w, user.id, op)))
+        check(Array.isArray(body.operations))
+        check(body.operations.length <= batch, 413)
+        let changed = 0
+        const results = atomic(w, (size) => {
+          const results = body.operations.map((op: Operation) => push(w, user.id, op, size))
+          // Use the same AUTOINCREMENT counter as 1.1.0. Its pull needs a snapshot
+          // below this floor because these revisions only live in docs.
+          if (clearLog.run(w).changes) {
+            changed = revisionOf(w)
+            floor.run(w, changed)
+          }
+          return results
+        })
         reply({ results })
-        if (results.some((r: any) => !r.conflict)) notify(w)
+        if (changed)
+          for (const [stream, workspace] of streams)
+            if (w === workspace) stream.write('id: ' + changed + '\ndata: change\n\n')
         return
       }
       if (action === 'upload') {
-        const result = atomic(w, () => file(w, action, body))
+        const result = atomic(w, (size) => file(w, action, body, size))
         check(!result.corrupt, 422)
         reply(result)
         return
@@ -336,11 +562,12 @@ export function createSyncServer(options: ServerOptions) {
       if (action === 'compact') reply({ cursor: compact(w) })
       else if (action === 'cleanup') reply({ removed: cleanup(w) })
       else if (action === 'metrics')
-        reply({ requests: served, errors, bytes: usage.get(w, w, w, w)?.bytes })
+        reply({ requests: served, errors, bytes: atomic(w, (size) => size.live + size.receipts) })
       else reply({}, 404)
     } catch (e) {
       errors++
-      const status = (e as any)?.status ?? (e instanceof SyntaxError ? 400 : 500)
+      const status = (e as any)?.status ?? 500
+      error = e
       if (!res.headersSent) reply({ error: status }, status)
     }
   }
@@ -365,6 +592,7 @@ export function createSyncServer(options: ServerOptions) {
       })
     },
     async close() {
+      clearInterval(sweep)
       for (const res of streams.keys()) res.end()
       if (server.listening) await new Promise<void>((resolve) => server.close(() => resolve()))
       sql.close()

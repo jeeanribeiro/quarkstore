@@ -135,6 +135,20 @@ function synchronous(value: any) {
     throw TypeError('Use a synchronous transaction callback')
   }
 }
+// A hook may be able to diagnose a bad field even when cloning fails before its first call.
+function snapshot(db: Database, table: string, values: readonly unknown[]) {
+  try {
+    return structuredClone(values)
+  } catch (error) {
+    if ((error as DOMException)?.name === 'DataCloneError')
+      for (const hook of db.hooks)
+        (hook as { cloneError?: (table: string, values: readonly unknown[]) => void }).cloneError?.(
+          table,
+          values,
+        )
+    throw error
+  }
+}
 function addIndex(store: IDBObjectStore, index: Definition['indexes'][number]) {
   const { fields, unique } = index
   store.createIndex(fields.join('+'), fields.length === 1 ? fields[0] : fields, { unique })
@@ -1123,7 +1137,7 @@ export class Store<T, P extends Field<T>, F extends Field<T>, A extends boolean>
         values =
           method === 'delete'
             ? values.map((key) => IDBKeyRange.only(key).lower)
-            : structuredClone(values)
+            : snapshot(this.db, table, values)
       }
       // Native requests are ordered. Only hooks and deferred windows need
       // to wait for success before issuing the next group of requests.
@@ -1196,9 +1210,10 @@ export class Store<T, P extends Field<T>, F extends Field<T>, A extends boolean>
           // The callback may have mutated its input. Recover the stored value in this transaction.
           if (changed === undefined)
             return next(old, observed || this.commands ? undefined : store.get(key as Key))
-          const value = changed ?? undefined
+          let value: T | undefined = changed ?? undefined
           synchronous(value)
           if (value !== undefined) {
+            if (this.db.hooks.size) value = snapshot(this.db, this.name, [value])[0] as T
             const id = (value as any)[this.definition.key]
             if (id !== key && cmp(id, key as Key)) throw Error('Cannot change primary key')
           }

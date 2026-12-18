@@ -6,28 +6,63 @@
 npm install @quarkstore/sync @quarkstore/db
 ```
 
-Install replication before the first local write. Each device needs its own IndexedDB database, with a distinct name for each account and workspace. Register the same configuration in every writing tab or worker. Direct IndexedDB writes bypass the queue. Existing rows need to be explicitly submitted with put or bulkPut. Use immutable JSON documents with string or finite numeric primary keys. Write timestamps as numbers. Use attachment references for files.
+Use a separate IndexedDB database for each account and workspace on a device. Call `createSync` on every writing handle, including workers. It installs the local write hook immediately. The application can render local data and accept edits while the first connection is still pending.
 
 ```ts
 import { createSync } from '@quarkstore/sync'
 
 const sync = createSync(db, {
-  endpoint: '/api/sync', workspace: 'team', userId: 'alice',
-  token: async () => getAccessToken(), tables: ['tasks']
+  endpoint: '/api/sync',
+  workspace: 'team',
+  userId: 'alice',
+  token: async () => getAccessToken(),
+  tables: ['tasks'],
 })
-const unsubscribe = sync.subscribe(status => console.log(status.state))
-await sync.start()
+const unsubscribe = sync.subscribe((status) => console.log(status.state))
+void sync.start().catch((error) => console.warn('Initial sync failed', error))
 ```
 
-The authenticated user must match userId when supplied. The server checks workspace membership for each request. A persisted local binding rejects account or workspace switches. This is a guard against accidental reuse. Browser storage remains accessible to scripts on the same origin.
+`start()` and `flush()` resolve with `undefined` once the server has acknowledged the edits committed to active tables before the call or the client has recorded conflicts for review. This can take another cycle after a lost answer, a reload or a merge. Edits made during the call can remain pending. A failed connection, rejected request, invalid local row or storage error rejects the promise. Automatic retries continue after a failure. Keep the application startup independent of this promise so people can work offline.
+
+## Adding sync and changing configuration
+
+On startup, a writer compares local keys with saved bases, pending edits and conflicts in a read-only transaction per table. It queues untracked rows in small batches. Each write transaction reads the batch's key range again to check that the rows still exist and are still untracked. This picks up rows created before sync was installed or through a handle without a hook. A reader skips this step. An equal server document settles silently. Other versions merge or become conflicts.
+
+An invalid existing row stays local. The client sends the valid rows and pulls other changes before `start()` rejects with the table, key and field path. Later cycles continue syncing the other rows. Fix the row through a synchronized handle to queue it immediately. The next `start()` checks untracked rows again.
+
+This check also runs on the first manual flush. It does not run on every poll. Direct IndexedDB writes and handles without the hook cannot record changes to previously synchronized rows or deletions. Make those edits through a synchronized handle.
+
+The local binding protects the workspace and account. The authenticated user must match the saved principal and any supplied `userId`. You can start supplying a matching `userId`, move the endpoint or change `tables`. Dispose the old client before creating another on the same handle. Tabs with different table lists can overlap during an update. Adding a table rewinds the pull cursor to include earlier changes. Saved revisions prevent rewriting current rows. Removing a table pauses its queued edits until it returns. The pending count includes paused edits. Browser storage remains accessible to scripts on the same origin.
 
 ## Offline operations
 
-Updates and their latest pending intent share one transaction. Pending changes to the same key coalesce. Use bulkDelete instead of clear on replicated tables. Use `automatic: false` for manual replication. Invoke `flush()` to retry. The automatic client uses fetch-based server-sent events, polling and delayed retries. Web Locks serialize flushes when available. `stop()` pauses scheduled work. `dispose()` also removes the write hook. Keep the hook installed while editing offline.
+Updates and their pending intents share one transaction. Unsent edits to a key coalesce. Before sending a request the client records its exact operation. If a reply is lost, it replays the same ID, value and base revision before sending a later edit or merging a pull for the same row. Even if the server has discarded the receipt, a matching document confirms the write. Fields that still match the sent value keep the newer local edit. Overlapping changes to other fields can still conflict.
+
+Each cycle takes the pending keys once, sends each row at most once and then pulls. Each pull page commits together and produces at most one local notification. Empty pages with an unchanged cursor cause no write. Snapshot pulls advance the cursor only on the final page.
+
+The queue keeps the latest edit at the key used by 1.1.0. If you go back to that client, use the last saved configuration. After a lost reply followed by another edit, 1.1.0 can still ask you to resolve a conflict between your own versions. Review the local version before choosing.
+
+Use immutable plain JSON documents with string or finite numeric primary keys. Object properties set to `undefined` stay local and count as absent in replication. Arrays must have a JSON value at every position. Errors identify the table, key, field path and unsupported value. The same rules apply to documents passed to `resolve()`. Store timestamps as numbers and files as attachment references. Use `bulkDelete` instead of `clear` on replicated tables.
+
+Automatic cycles start at least 250 ms apart. Time spent syncing counts toward that interval. Local writes and server hints can bring a poll forward without postponing an earlier cycle. After a failure the retry limit starts at 500 ms and doubles up to one minute. Each attempt waits a random time between half the current limit and the full limit. Writes and hints cannot shorten that delay.
+
+Calling `start()` or `flush()` bypasses both waits. Calling `flush()` during a cycle waits for one more full cycle. Coming back online or returning to a visible page bypasses the retry delay and requests a single automatic cycle. Set `automatic: false` for manual replication and call `flush()` to send later edits or retry. `stop()` cancels the current cycle and pauses scheduled work. `dispose()` also removes the write hook. Keep the hook installed while editing offline.
+
+### Several tabs
+
+With Web Locks, visible tabs on the same origin share the 250 ms interval per database and one event stream. A tab that becomes hidden releases its turn immediately. Hidden tabs defer automatic work while a visible client syncs the same tables. When all tabs are hidden, the writing tab can send its edits on its next background wake-up. Browser timer limits can delay that wake-up. Explicit calls in any tab can run as soon as the current cycle finishes.
+
+Tabs see committed changes through the database. When a push is acknowledged, the client uses `BroadcastChannel` where available to tell other tabs to refresh their pending and conflict counts. Without Web Locks each tab keeps its own interval and opens its own stream.
+
+Failed connections and streams that close in under five seconds retry with randomized exponential delays of up to a minute. After a stream stays open for at least five seconds, the client resets the delay and reconnects immediately when it ends. On connection and on change events, the client compares the server revision with the stored cursor. It checks for changes when the server omits the revision.
+
+### Status and conflicts
 
 Read `getStatus()` or await `stats()` for pending and conflict counts, retries, errors and transfer counters. Resolve a record returned by `await sync.conflicts()` with `await sync.resolve(conflict, 'local')`, `'remote'`, or a complete merged document. A null document represents deletion. Disjoint field edits merge recursively. Arrays and attachments are atomic.
 
 Later edits to a conflicted row update its local version and wait for resolution. Keep the complete conflict object, including its optional `history` field. `resolve` rejects an outdated choice when the history or either version has changed since you read it. Read `conflicts()` again and ask the user to review the latest values.
+
+If a table is paused, include it in the sync configuration again before resolving its conflicts.
 
 A remote row can repeat a value that a unique index already holds for another row on this device. Both stay as they are, and the remote row becomes a conflict whose `fields` name the unique index. Its `local` version is null if the device does not have that row, so choosing `'local'` deletes it everywhere. Resolve it with a document that has another value, or change the other row first and choose `'remote'`.
 

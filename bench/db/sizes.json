@@ -1,26 +1,26 @@
 {
   "DB": {
     "esbuild": {
-      "min": 18363,
-      "gzip": 7326,
-      "brotli": 6683
+      "min": 18551,
+      "gzip": 7400,
+      "brotli": 6750
     },
     "rollup": {
-      "min": 18728,
-      "gzip": 7155,
-      "brotli": 6529
+      "min": 18913,
+      "gzip": 7225,
+      "brotli": 6580
     }
   },
   "DB + live": {
     "esbuild": {
-      "min": 22826,
-      "gzip": 8822,
-      "brotli": 8041
+      "min": 23014,
+      "gzip": 8892,
+      "brotli": 8154
     },
     "rollup": {
-      "min": 23227,
-      "gzip": 8605,
-      "brotli": 7839
+      "min": 23412,
+      "gzip": 8672,
+      "brotli": 7895
     }
   },
   "Migration": {
@@ -73,14 +73,14 @@
   },
   "Sync client": {
     "esbuild": {
-      "min": 15581,
-      "gzip": 7083,
-      "brotli": 6215
+      "min": 20913,
+      "gzip": 9442,
+      "brotli": 8374
     },
     "rollup": {
-      "min": 15512,
-      "gzip": 6781,
-      "brotli": 5950
+      "min": 20806,
+      "gzip": 9002,
+      "brotli": 7988
     }
   },
   "DevTools": {

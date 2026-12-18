@@ -8,6 +8,17 @@
 - Descending reads of a single index key now return the correct first row and pages in Firefox, including on compound indexes.
 - When equality fixes every field of a single or compound index, reads can use primary key order and skip directly to the requested primary key range. Cursor read diagnostics show how many rows were examined and returned.
 - On Node 22.12 or newer, `require()` now loads the same modules as `import` for DB, migrations, Reactive, React, Vue, Svelte, Sync, the Sync server, DevTools and the Wasm JavaScript APIs.
+- Sync replays an unconfirmed push before sending a newer edit to the same row, including after reload. Even after receipt eviction, fields that match the earlier push keep the newer local edit without a conflict.
+- `start()` and `flush()` now wait for edits committed before the call, including newer edits queued behind a failed push. A successful call can still leave conflicts for review.
+- Continuous edits no longer delay scheduled syncs or keep a cycle from pulling. Each cycle sends a row at most once before pulling. Visible tabs with Web Locks share the 250 ms interval between automatic cycles per database. Explicit calls bypass that interval.
+- Sync: background timers no longer stall visible tabs. Edits still sync with every tab hidden. Other tabs refresh their pending counts when a push is acknowledged.
+- Sync retries use randomized exponential delays. Edits and server hints respect the delay. Explicit sync requests, coming online and returning to a visible page bypass it.
+- Sync commits a pull page and its cursor together. Live queries receive at most one notification per page. Empty pages with an unchanged cursor skip the write.
+- Visible tabs share an event stream with Web Locks and catch up on reconnect and resume. The client backs off after connection failures and when a stream lasts less than five seconds.
+- Sync: omit undefined object properties from replication while preserving them locally. Invalid values now identify the table, key and field.
+- Sync checks for unsynchronized rows in read-only transactions at startup and rechecks them by key range while queuing small batches. Invalid existing rows stay local while valid changes flow both ways. Startup reports the error after the cycle and checks those rows again on the next start.
+- Sync clients can change endpoints, add a matching user ID or adjust the table list while keeping queued edits and account isolation.
+- Sync: isolate status listener errors, return to idle on cancellation and identify configuration mistakes individually.
 - Sync server: pulls return the latest change per row across compaction. Clients can request larger pages with `limit`. Event streams report the workspace revision on connection and after each committed batch.
 - The sync server updates usage incrementally and caches counts for up to 10,000 workspaces. Receipts store a digest and expire on compaction. Reusing a retained id with different content returns HTTP 409. Quota pressure reclaims eligible files and oldest receipts before refusing a write.
 - Sync server: uploads and downloads use indexed chunks. Existing files and partial uploads convert automatically. On downgrade, 1.1.0 can read rows and continue writing, but chunk-only files and compact receipts require another upgrade.

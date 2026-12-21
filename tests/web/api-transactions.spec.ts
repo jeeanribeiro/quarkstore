@@ -106,14 +106,39 @@ for (const source of ['timer', 'message', 'digest', 'fetch'] as const) {
         nextId = 1
       const stop = db.observe(() => commits++)
       try {
-        await db.open()
+        const connection = await db.open()
+        const begin = connection.transaction.bind(connection)
+        let store: IDBObjectStore | undefined
+        connection.transaction = (...args) => {
+          const native = begin(...args)
+          if (native.objectStoreNames.contains('t')) store = native.objectStore('t')
+          return native
+        }
+        // Probe the transaction at the exact continuation, without adding a request.
+        // IndexedDB checks activity before validating the deliberately invalid key.
+        function activity() {
+          // A digest may already be fulfilled before db.run creates a transaction.
+          if (!store) return 'opening'
+          try {
+            store.getKey(NaN)
+          } catch (e) {
+            if (e instanceof DOMException && e.name === 'TransactionInactiveError') return 'inactive'
+            if (e instanceof DOMException && e.name === 'DataError') return 'active'
+            throw e
+          }
+          throw Error('IndexedDB accepted NaN as a key')
+        }
+        const inactive: Record<string, number> = {}
         for (const phase of ['after write', 'in flight', 'before write', 'return', 'readonly']) {
+          inactive[phase] = 0
           for (let i = 0; i < 60; i++) {
             const first = nextId++,
               second = nextId++
             let pending: Promise<unknown> | undefined
             const other = () => (pending = waits[source]())
-            let success = false,
+            store = undefined
+            let resumed: ReturnType<typeof activity> | undefined,
+              success = false,
               value: unknown
             try {
               if (phase === 'readonly') {
@@ -122,6 +147,7 @@ for (const source of ['timer', 'message', 'digest', 'fetch'] as const) {
                   async (tx) => {
                     const row = await tx.t.get(first)
                     await other()
+                    resumed = activity()
                     return row?.id ?? 0
                   },
                   { mode: 'readonly' },
@@ -131,6 +157,7 @@ for (const source of ['timer', 'message', 'digest', 'fetch'] as const) {
                   if (phase === 'in flight') tx.t.put({ id: first })
                   else if (phase !== 'before write') await tx.t.put({ id: first })
                   await other()
+                  resumed = activity()
                   if (phase !== 'return') await tx.t.put({ id: second })
                   return 1
                 })
@@ -143,8 +170,12 @@ for (const source of ['timer', 'message', 'digest', 'fetch'] as const) {
             await pending
             const label = `${source}, ${phase}, attempt ${i}`
             if (!pending) throw Error(`${label}: wait never started`)
-            // A digest can finish before or after IndexedDB goes idle, even in the same browser.
-            if (success && source !== 'digest') throw Error(`${label}: unexpected commit`)
+            if (!resumed || (resumed === 'opening' && source !== 'digest'))
+              throw Error(`${label}: missing native transaction`)
+            if (resumed === 'inactive') inactive[phase]++
+            // A built-in promise can resume while IndexedDB still accepts requests.
+            if (success && (resumed === 'inactive' || source === 'timer' || source === 'message'))
+              throw Error(`${label}: unexpected commit (${resumed})`)
             const wrote = success && phase !== 'readonly'
             if (success && value !== (wrote ? 1 : 0)) throw Error(`${label}: wrong callback result`)
             const [a, b] = await db.t.getMany([first, second])
@@ -153,7 +184,7 @@ for (const source of ['timer', 'message', 'digest', 'fetch'] as const) {
             if (wrote) expectedCommits++
           }
         }
-        return { expectedCommits, commits, revision: (await db.metadata('revision')) ?? 0 }
+        return { expectedCommits, commits, inactive, revision: (await db.metadata('revision')) ?? 0 }
       } finally {
         channel.port1.close()
         channel.port2.close()
@@ -162,10 +193,62 @@ for (const source of ['timer', 'message', 'digest', 'fetch'] as const) {
         indexedDB.deleteDatabase(db.name)
       }
     }, source)
+    if (source === 'fetch') {
+      for (const [phase, count] of Object.entries(result.inactive))
+        expect(count, `no inactive fetch during ${phase}`).toBeGreaterThan(0)
+      if (result.expectedCommits) console.log('Fetch resumed in an active transaction', result)
+    }
     expect(result.commits).toBe(result.expectedCommits)
     expect(result.revision).toBe(result.expectedCommits)
   })
 }
+
+test('a foreign request cannot resume a transaction with a write still in flight', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const { database, table } = (window as Browser).Api
+    const db = database(crypto.randomUUID(), {
+      version: 1,
+      tables: { t: table<{ id: number }>().primaryKey('id') },
+    })
+    let commits = 0
+    const stop = db.observe(() => commits++)
+    try {
+      // Hold the store until this request returns. The tested transaction has started,
+      // but none of its own requests can deliver an event in the meantime.
+      const connection = await db.open()
+      const blocker = connection.transaction('t', 'readwrite').objectStore('t').getKey(0)
+      let resumed = false
+      const error = await db
+        .transaction(['t'], async (tx) => {
+          tx.t.put({ id: 1 })
+          await new Promise<void>((resolve) => {
+            blocker.onsuccess = () => resolve()
+          })
+          resumed = true
+          await tx.t.put({ id: 2 })
+        })
+        .then(() => 'committed', String)
+      return {
+        error,
+        resumed,
+        commits,
+        count: await db.t.count(),
+        revision: await db.metadata('revision'),
+      }
+    } finally {
+      stop()
+      db.close()
+      indexedDB.deleteDatabase(db.name)
+    }
+  })
+  expect(result).toEqual({
+    error: expect.stringMatching(/idle.*await tx/),
+    resumed: true,
+    commits: 0,
+    count: 0,
+    revision: undefined,
+  })
+})
 
 // A page that delivers one result per frame is checked before its requests are chained. That
 // check holds the first request of the next operation back while the callback already runs.

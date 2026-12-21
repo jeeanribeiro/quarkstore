@@ -114,7 +114,7 @@ Back up the server again before switching versions. A test on one SQLite file fo
 These checks ran on Windows 11 with Node 24.13.
 
 - With coverage enabled, 493 tests passed in the unit suite, including 422 in the platform suite.
-- All 219 browser tests passed across Chromium 151, Firefox 153 and WebKit 26.5 as shipped with Playwright 1.62.1.
+- All 222 browser tests passed across Chromium 151, Firefox 153 and WebKit 26.5 as shipped with Playwright 1.62.1.
 - The [Sync reliability tests](https://github.com/jeeanribeiro/quarkstore/tree/feat/safer-queries-and-sync/bench/db#sync-reliability) check concurrent writers, interrupted transfers, quota errors and recovery. Each run compares replicas against the expected edits and checks SQLite integrity.
 - In those three browsers, 1.1.0 and candidate clients shared one database against both server versions.
 - No edit was silently lost in 505 replay cases with lost requests and lost replies. The five scenarios covered intact receipts, compaction, quota eviction, receipts discarded before the first attempt and a server rollback to 1.1.0.

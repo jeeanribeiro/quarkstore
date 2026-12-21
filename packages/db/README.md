@@ -125,7 +125,7 @@ A throw, rejection or failed operation aborts the whole transaction. **Catching 
 
 Keep timers, network requests and calls through the outer database handle outside the callback. Microtask-only waits, including already fulfilled promises, are safe. Once the native transaction starts, resuming from another task or leaving the callback idle aborts the transaction, even if a request is still in flight. A wait that finishes while the database is still opening is indistinguishable from a local wait, so the transaction still runs as a whole. A separate write through the outer handle has its own outcome. Updater functions and native migration callbacks must still be synchronous.
 
-Browsers differ on a few built-in promises such as `crypto.subtle.digest()`, which keeps the transaction active in Chromium and lets it become inactive in Firefox. In WebKit, the outcome can change from one run to the next. Keep these operations outside the transaction callback.
+Browsers differ on built-in promises such as `crypto.subtle.digest()`. In WebKit, even reading a fetch response body can resume during an IndexedDB request event while the transaction is active. The same wait can abort on the next run. Finish this work before entering the transaction callback.
 
 Within an explicit transaction, consecutive updates of the same string or numeric key can reuse a private snapshot of a plain scalar record after the preceding put succeeds. Four increments then need one row read and four writes. Every intermediate constraint still runs. Hooks, observers, complex records, other keys and intervening commands retain the native read path. No row snapshot survives the transaction.
 

@@ -32,7 +32,7 @@ Independent writes have independent outcomes. An explicit batch or transaction r
 
 ## Which browsers and frameworks were tested?
 
-The candidate passed 219 browser tests across Chromium, Firefox and WebKit on Windows 11. See [candidate test coverage](./release-2-0.md#candidate-test-coverage) for the browser versions and where reports would help most.
+The candidate passed 222 browser tests across Chromium, Firefox and WebKit on Windows 11. See [candidate test coverage](./release-2-0.md#candidate-test-coverage) for the browser versions and where reports would help most.
 
 Earlier releases were tested in Chromium, Firefox, WebKit, Chrome and Edge on desktop. For 1.1.0, physical Android Chrome and iPhone Safari each passed ten functional checks. Specific operating systems, private modes and quotas vary. The optional bindings cover [React 18 and 19](./platform/react), [Vue 3](./platform/vue) and [Svelte 5](./platform/svelte). The DB can also run in a worker. During server rendering, defer storage access to the client.
 

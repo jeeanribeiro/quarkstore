@@ -194,6 +194,124 @@ test('keeping the local version of a clash keeps a row that has no edit of its o
   expect(await b.notes.get('a')).toEqual({ id: 'a', slug: 'one' })
 })
 
+// A writer that does not use this library can store a document under a key the document contradicts.
+async function stray(endpoint: string, key: string, value: Note, revision = 0) {
+  const response = await fetch(endpoint + '/v1?workspace=demo&action=push', {
+    method: 'POST',
+    headers: { authorization: 'Bearer integration', 'content-type': 'application/json' },
+    body: JSON.stringify({
+      operations: [{ id: crypto.randomUUID(), table: 'notes', key, value, revision }],
+    }),
+  })
+  expect(response.status).toBe(200)
+  const [result] = (await response.json()).results
+  return result as { conflict?: boolean; remote: { revision: number } }
+}
+test('a document that names another key becomes a conflict on every device and other rows keep syncing', async () => {
+  const { endpoint } = await start()
+  const a = device(endpoint),
+    b = device(endpoint)
+  await a.notes.put({ id: 'a', title: 'kept' })
+  await settle(a, b)
+  expect((await stray(endpoint, 'p', { id: 'a', title: 'stray' })).conflict).toBeUndefined()
+  await a.notes.put({ id: 'z', title: 'later' })
+  await settle(a, b)
+  const late = device(endpoint)
+  await late.sync.start()
+  for (const d of [a, b, late]) {
+    // Row a keeps its own document. Nothing is stored under the stray key either.
+    expect(await all(d)).toEqual([
+      { id: 'a', title: 'kept' },
+      { id: 'z', title: 'later' },
+    ])
+    expect(await d.sync.conflicts()).toMatchObject([
+      { local: null, fields: ['id'], remote: { key: 'p', value: { id: 'a', title: 'stray' } } },
+    ])
+    expect(d.sync.getStatus()).toMatchObject({ state: 'ready', pending: 0, conflicts: 1 })
+  }
+  const [conflict] = await a.sync.conflicts()
+  await expect(a.sync.resolve(conflict, 'remote')).rejects.toThrow('Primary key mismatch')
+  await a.sync.resolve(conflict, { id: 'p', title: 'repaired' })
+  await settle(a, b, late)
+  for (const d of [a, b, late]) {
+    expect(await all(d)).toEqual([
+      { id: 'a', title: 'kept' },
+      { id: 'p', title: 'repaired' },
+      { id: 'z', title: 'later' },
+    ])
+    expect(await d.sync.stats()).toMatchObject({ pending: 0, conflicts: 0 })
+  }
+})
+test('choosing the local side of such a conflict removes the stray document for everyone', async () => {
+  const { endpoint } = await start()
+  const a = device(endpoint),
+    b = device(endpoint)
+  await stray(endpoint, 'p', { id: 'elsewhere' })
+  await settle(a, b)
+  const [conflict] = await a.sync.conflicts()
+  expect(conflict).toMatchObject({ base: null, local: null, fields: ['id'] })
+  await a.sync.resolve(conflict, 'local')
+  await settle(a, b)
+  for (const d of [a, b]) {
+    expect(await all(d)).toEqual([])
+    expect(await d.sync.stats()).toMatchObject({ pending: 0, conflicts: 0 })
+  }
+  const late = device(endpoint)
+  await late.sync.start()
+  expect(await late.sync.stats()).toMatchObject({ pending: 0, conflicts: 0 })
+})
+test('an edit never adopts the key of a stray document, even when every other field merges', async () => {
+  const { endpoint } = await start()
+  const a = device(endpoint),
+    b = device(endpoint)
+  await a.notes.put({ id: 'p', title: 'shared', n: 1 })
+  await settle(a, b)
+  const { remote } = await stray(endpoint, 'p', { id: 'p' }, 99)
+  await stray(endpoint, 'p', { id: 'moved', title: 'shared', n: 1 }, remote.revision)
+  // Only n changed here and only the key changed there, so the fields alone would merge.
+  await a.notes.put({ id: 'p', title: 'shared', n: 2 })
+  await a.sync.flush()
+  expect(await all(a)).toEqual([{ id: 'p', title: 'shared', n: 2 }])
+  const [conflict] = await a.sync.conflicts()
+  expect(conflict).toMatchObject({
+    local: { id: 'p', title: 'shared', n: 2 },
+    remote: { key: 'p', value: { id: 'moved' } },
+    fields: ['id'],
+  })
+  expect(await a.sync.stats()).toMatchObject({ state: 'ready', pending: 0, conflicts: 1 })
+  // A device without an edit keeps the last good version beside the conflict.
+  await b.sync.flush()
+  expect(await all(b)).toEqual([{ id: 'p', title: 'shared', n: 1 }])
+  expect(await b.sync.conflicts()).toMatchObject([
+    { local: { id: 'p', title: 'shared', n: 1 }, fields: ['id'] },
+  ])
+  await a.sync.resolve(conflict, 'local')
+  await settle(a, b)
+  for (const d of [a, b]) {
+    expect(await all(d)).toEqual([{ id: 'p', title: 'shared', n: 2 }])
+    expect(await d.sync.stats()).toMatchObject({ pending: 0, conflicts: 0 })
+  }
+})
+test('a new row that meets a stray document under its key waits as a conflict', async () => {
+  const { endpoint } = await start()
+  const a = device(endpoint),
+    b = device(endpoint)
+  await stray(endpoint, 'p', { id: 'elsewhere', title: 'stray' })
+  await a.notes.put({ id: 'p', title: 'mine' })
+  await a.sync.flush()
+  const [conflict] = await a.sync.conflicts()
+  expect(conflict).toMatchObject({
+    local: { id: 'p', title: 'mine' },
+    remote: { value: { id: 'elsewhere', title: 'stray' } },
+    fields: ['id', 'title'],
+  })
+  expect(await all(a)).toEqual([{ id: 'p', title: 'mine' }])
+  await a.sync.resolve(conflict, 'local')
+  await settle(a, b)
+  expect(await all(b)).toEqual([{ id: 'p', title: 'mine' }])
+  expect(await b.sync.conflicts()).toEqual([])
+})
+
 test('large documents are split across requests at the default limits', async () => {
   const { endpoint } = await start()
   const a = device(endpoint),

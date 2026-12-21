@@ -40,6 +40,7 @@ DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0-rc.1 together.
 - Background timers no longer stall visible tabs. Edits still sync with every tab hidden. Other tabs refresh their pending counts when a push is acknowledged.
 - Retries use randomized exponential delays. Edits and server hints respect the delay. Explicit sync requests, coming online and returning to a visible page bypass it.
 - Sync commits a pull page and its cursor together. Live queries receive at most one notification per page. Empty pages with an unchanged cursor skip the write.
+- A remote document that names another primary key becomes a conflict whose `fields` include the primary key. It used to fail every pull with `Remote primary key mismatch`. Other rows keep syncing. Resolve it with `'local'` or a document that carries the key of its row.
 - Visible tabs share an event stream with Web Locks and catch up on reconnect and resume. The client backs off after connection failures and when a stream lasts less than five seconds.
 - Clients can change endpoints, add a matching user ID or adjust the table list while keeping queued edits and account isolation.
 - Sync isolates status listener errors, returns to idle on cancellation and identifies configuration mistakes individually.

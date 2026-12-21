@@ -342,14 +342,30 @@ test('one commit per page includes the cursor, repeated rows, a unique clash and
   expect(limits.every((n) => n > 64)).toBe(true)
   expect(await db.metadata('cursor')).toBe(6)
 })
-test('a bad row aborts the entire page, leaving its cursor and first row untouched', async () => {
+test('a document that names another key becomes a conflict and the page still commits', async () => {
   const db = open()
   const sync = client(db, {
-    fetch: mock(() => page([change(1, row('new')), change(2, row('wrong'), 'bad')])),
+    fetch: mock(() =>
+      page([change(1, row('new')), change(2, row('wrong'), 'bad'), change(3, row('last', 'c'))]),
+    ),
   })
-  await expect(sync.flush()).rejects.toThrow('primary key')
-  expect(await db.tasks.count()).toBe(0)
-  expect(await db.metadata('cursor')).toBeUndefined()
+  await sync.flush()
+  // The stray document names row a. It must not replace that row or appear under its own key.
+  expect(await db.tasks.toArray()).toEqual([row('new'), row('last', 'c')])
+  expect(await db.metadata('cursor')).toBe(3)
+  const [conflict] = await sync.conflicts()
+  expect(conflict).toMatchObject({
+    base: null,
+    local: null,
+    remote: { key: 'bad', revision: 2, value: row('wrong') },
+    fields: ['id'],
+  })
+  expect(sync.getStatus()).toMatchObject({ state: 'ready', conflicts: 1 })
+  await expect(sync.resolve(conflict, 'remote')).rejects.toThrow('Primary key mismatch')
+  // Seeing the same revisions again changes nothing.
+  await sync.flush()
+  expect(await db.tasks.toArray()).toEqual([row('new'), row('last', 'c')])
+  expect(await sync.conflicts()).toEqual([conflict])
 })
 test('only the final snapshot page advances the stored cursor, with one notification per page', async () => {
   const db = open(),

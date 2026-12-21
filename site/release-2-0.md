@@ -74,6 +74,8 @@ Object properties set to `undefined` stay local and count as absent on the wire.
 
 After a lost reply, the client retries the original push before sending a newer edit to that row. If the server has lost the receipt, the client may be unable to tell whether the first push succeeded. It merges from both possible starting points and asks for review unless both merges succeed and agree. Compare `base` with `alternative` when present. See [Offline operations in the Sync README](../packages/sync/README.md#offline-operations).
 
+In 1.1.0 a remote document whose primary key field differed from the key of its row stopped every pull with `Remote primary key mismatch`. The candidate keeps the device’s own row, records a conflict whose `fields` include the primary key and syncs everything else. Choose `'local'` or pass a document that carries the key of its row. 1.1.0 clients on the same workspace still stop at such a row.
+
 ## Upgrade the Sync server
 
 **Before installing the candidate on the server, back up the SQLite database with the CLI that matches the running server.** For a 1.1.0 server, point `QUARK_DB` at the server file and run `npx --no-install quarkstore-sync backup snapshot.sqlite` from the 1.1.0 installation. Test the backup on a separate database.
@@ -111,7 +113,7 @@ Back up the server again before switching versions. A test on one SQLite file fo
 
 These checks ran on Windows 11 with Node 24.13.
 
-- With coverage enabled, 449 tests passed in the unit suite and 378 in the platform suite.
+- With coverage enabled, 453 tests passed in the unit suite and 382 in the platform suite.
 - All 216 browser tests passed across Chromium 153, Firefox 155 and WebKit 26.5 as shipped with Playwright 1.62.
 - In those three browsers, 1.1.0 and candidate clients shared one database against both server versions.
 - No edit was silently lost in 505 replay cases with lost requests and lost replies. The five scenarios covered intact receipts, compaction, quota eviction, receipts discarded before the first attempt and a server rollback to 1.1.0.
@@ -133,7 +135,7 @@ These are bytes after esbuild minification and gzip.
 | --- | ---: | ---: |
 | DB | 6,921 | 9,299 |
 | DB + live | 8,428 | 10,916 |
-| Sync client | 7,083 | 9,800 |
+| Sync client | 7,083 | 9,809 |
 | React | 1,956 | 2,280 |
 | Vue | 2,035 | 2,309 |
 | Svelte | 1,981 | 2,255 |

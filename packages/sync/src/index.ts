@@ -436,7 +436,6 @@ export function createSync<S extends Database>(
                 indexes,
               }: { key: string; indexes: { fields: string[]; unique: boolean }[] } =
                 db.options.tables[table]
-              if (value !== null && value[field] !== pk) throw Error('Remote primary key mismatch')
               if (receipt) {
                 if (!pending || sent?.id !== receipt.id) return next()
                 if (!receipt.conflict || same(sent.value, value)) {
@@ -490,6 +489,11 @@ export function createSync<S extends Database>(
                 )
                 next()
               }
+              // A document that names another primary key would be stored as a different row.
+              // Keep it for review like a unique clash so one row cannot stop the whole page.
+              const merged = result.value
+              if (merged !== null && merged[field] !== pk)
+                return clash([...new Set([field, ...result.fields])])
               if (result.fields.length) return clash(result.fields)
               if (alternative !== undefined && local !== undefined) {
                 const accepted = merge(alternative, local, value)

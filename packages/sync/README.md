@@ -70,6 +70,8 @@ If a table is paused, include it in the sync configuration again before resolvin
 
 A remote row can repeat a value that a unique index already holds for another row on this device. Both stay as they are, and the remote row becomes a conflict whose `fields` name the unique index. Its `local` version is null if the device does not have that row, so choosing `'local'` deletes it everywhere. Resolve it with a document that has another value, or change the other row first and choose `'remote'`.
 
+A remote document can also name a primary key other than the key of its row. The reference server stores documents as received, so a writer that bypasses this client can create one. The device keeps what it has under that key and records a conflict whose `fields` include the primary key. Every other row keeps syncing. `resolve` refuses `'remote'` for such a conflict. Choose `'local'`, which deletes the row everywhere when `local` is null, or pass a document that carries the key of its row.
+
 Pushes are split to stay below 1 MB, and further when the server answers 413. A document that is too large by itself or refers to a missing attachment stays in the queue. All other changes go through, and `flush()` rejects with an error whose `status` is 413 or 409.
 
 ```ts

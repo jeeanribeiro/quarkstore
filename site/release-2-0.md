@@ -113,7 +113,7 @@ Back up the server again before switching versions. A test on one SQLite file fo
 
 These checks ran on Windows 11 with Node 24.13.
 
-- With coverage enabled, 453 tests passed in the unit suite and 382 in the platform suite.
+- With coverage enabled, 480 tests passed in the unit suite and 409 in the platform suite.
 - All 216 browser tests passed across Chromium 153, Firefox 155 and WebKit 26.5 as shipped with Playwright 1.62.
 - In those three browsers, 1.1.0 and candidate clients shared one database against both server versions.
 - No edit was silently lost in 505 replay cases with lost requests and lost replies. The five scenarios covered intact receipts, compaction, quota eviction, receipts discarded before the first attempt and a server rollback to 1.1.0.
@@ -133,14 +133,14 @@ These are bytes after esbuild minification and gzip.
 <!-- prettier-ignore -->
 | Bundle | 1.1.0 | 2.0.0-rc.1 |
 | --- | ---: | ---: |
-| DB | 6,921 | 9,299 |
-| DB + live | 8,428 | 10,916 |
+| DB | 6,921 | 9,628 |
+| DB + live | 8,428 | 11,245 |
 | Sync client | 7,083 | 9,809 |
 | React | 1,956 | 2,280 |
 | Vue | 2,035 | 2,309 |
 | Svelte | 1,981 | 2,255 |
 | DevTools | 1,858 | 2,104 |
 
-Removing one declaration at a time attributed about 1.3 KB of DB to the query engine (`anyOf`, `startsWith`, multi-entry indexes, primary key range seeks, all `between()` conditions, `updateAll` and `deleteAll`). Awaited transactions accounted for about 0.3 KB. The rest went to index options, validation messages and cross-tab notifications.
+Removing one declaration at a time attributed about 1.3 KB of DB to the query engine (`anyOf`, `startsWith`, multi-entry indexes, primary key range seeks, all `between()` conditions, `updateAll` and `deleteAll`). Awaited transactions accounted for about 0.3 KB. Checking a page before chaining its requests, with the `serial` option and its diagnostic, took another 0.33 KB. The rest went to index options, validation messages and cross-tab notifications.
 
 In the Sync client, replaying the exact operation accounted for about 0.55 KB, uploading existing rows 0.33 KB and document validation 0.38 KB. The automatic cycle took 0.31 KB in place of a 0.23 KB `flush`. Connectivity and the shared event stream added 0.32 KB and configuration changes 0.12 KB. The subsequent handling of uncertain retries added 0.36 KB. These are marginal costs after gzip, so they do not add up exactly.

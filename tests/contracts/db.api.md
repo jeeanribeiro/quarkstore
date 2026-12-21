@@ -102,6 +102,7 @@ type Config<S extends Spec> = {
     migrations?: Record<number, (tx: IDBTransaction) => void>;
     migrateOnCreate?: boolean;
     drop?: string[];
+    serial?: boolean;
 };
 export type Change = {
     table: string;

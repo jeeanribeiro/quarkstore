@@ -112,6 +112,8 @@ type Config<S extends Spec> = {
   migrations?: Record<number, (tx: IDBTransaction) => void>
   migrateOnCreate?: boolean
   drop?: string[]
+  // Chain requests always or never instead of timing the page.
+  serial?: boolean
 }
 export type Change = {
   table: string
@@ -192,30 +194,83 @@ type UpdateCommand<T> = Job & {
   following?: UpdateCommand<T>
   row?: T
 }
-// Event dispatch is a property of the page. Reuse the observed gaps across
+// Event dispatch is a property of the page. Reuse the observed gaps and the answer across
 // databases in that page without carrying timing state to a different document.
-const dispatchers = new WeakMap<Document, { remaining: number; streak: number }>()
-function schedule(tx?: IDBTransaction, gaps = 0) {
-  if (typeof document === 'undefined') return
+type Dispatch = { remaining: number; slow: number; serial: boolean; due: number; pause: number }
+const dispatchers = new WeakMap<Document, Dispatch>()
+function schedule(db: Database, tx?: IDBTransaction, gaps = 0) {
+  if (typeof document === 'undefined' || db.options.serial !== undefined) return
   let probe = dispatchers.get(document)
-  if (!probe) dispatchers.set(document, (probe = { remaining: 6, streak: 0 }))
-  // Measure only the first few gaps. Require two frame-sized delays.
-  if (!tx || !probe.remaining || !gaps || probe.streak === 2) return probe
+  if (!probe)
+    dispatchers.set(document, (probe = { remaining: 6, slow: 0, serial: false, due: 0, pause: 0 }))
+  // Watch only the first few gaps. Two frame-sized delays among them ask for a check.
+  // A check that is due comes first, so that its own requests are not watched.
+  if (!tx || !probe.remaining || !gaps || unsettled(probe)) return probe
   let first: number | undefined
   const measure = () => {
     const now = performance.now()
     if (first !== undefined) {
-      if (probe.remaining && probe.streak < 2) {
+      if (probe.remaining) {
         probe.remaining--
-        probe.streak = now - first >= 8 ? probe.streak + 1 : 0
+        if (now - first >= 8 && ++probe.slow > 1) {
+          probe.remaining = probe.slow = 0
+          probe.due = -1
+        }
       }
-      if (!--gaps || !probe.remaining || probe.streak === 2)
-        tx.removeEventListener('success', measure, true)
+      if (!--gaps || !probe.remaining) tx.removeEventListener('success', measure, true)
     }
     first = now
   }
   tx.addEventListener('success', measure, true)
   return probe
+}
+// Those gaps also include large values, hooks and other work on the page. Chain requests only
+// while requests that carry no value and run no handler of ours still arrive a frame apart.
+const unsettled = (probe?: Dispatch) => !!probe?.due && performance.now() >= probe.due
+function calibrate(
+  probe: Dispatch,
+  store: IDBObjectStore,
+  then: () => void,
+  fail: (e: unknown) => void,
+) {
+  const done = () => {
+    try {
+      then()
+    } catch (e) {
+      fail(e)
+    }
+  }
+  // A transaction queued behind another check gets that answer for this one request.
+  store.getKey(0).onsuccess = () => {
+    if (!unsettled(probe)) return done()
+    const ask = () => {
+      let last = performance.now(),
+        slow = 0
+      for (let i = 0; i < 3; i++)
+        store.getKey(0).onsuccess = () => {
+          const now = performance.now()
+          // A late first result counts 1 and each later gap 2. A page that hands out one
+          // result per frame reaches 4 and a page that answers at once stays at 0.
+          if (now - last >= 8) slow += i ? 2 : 1
+          last = now
+          if (i < 2) return
+          const serial = slow > 3
+          // Anything in between is no answer: the page was busy, or two results of a
+          // frame-limited page arrived together. The first check of a page asks once more.
+          if (slow && !serial && !probe.pause) return ((probe.pause = 500), ask())
+          // No answer is final. Chaining is confirmed every ten seconds. Anything else is asked
+          // again after a second, then half as often.
+          probe.due = now + (probe.pause = serial ? 1e4 : Math.min(2 * probe.pause || 1e3, 1e4))
+          if (serial || !slow) {
+            // The gaps right after chaining stops show at once whether that was a mistake.
+            probe.remaining = probe.serial && !slow ? 6 : 0
+            probe.serial = serial
+          }
+          done()
+        }
+    }
+    ask()
+  }
 }
 let sender: number | string | undefined
 function originId() {
@@ -361,6 +416,7 @@ export class Database<S extends Spec = any> {
   // A scheduling hint only. The persisted value inside each transaction wins.
   private [revisionHint]: ClockHint
   private $listeners?: Map<Listener, boolean>
+  private $serial = false
   readonly hooks = new Set<(tx: IDBTransaction, change: Change, fail: (e: unknown) => void) => void>()
   readonly diagnostics = new Set<(event: { type: string; detail: string; ms?: number }) => void>()
   constructor(
@@ -588,7 +644,7 @@ export class Database<S extends Spec = any> {
       const tx = q.readonly ? db.transaction(names) : db.transaction([...names, meta], 'readwrite')
       const internal = tx.objectStore(q.readonly ? names[0] : meta),
         changes: Change[] = []
-      const serial = schedule()?.streak === 2
+      const probe = schedule(this)
       const warm = recent === this[revisionHint]
       if (!warm && recent?.name === this.name) {
         this[releasePublisher]()
@@ -596,13 +652,10 @@ export class Database<S extends Spec = any> {
       }
       const hint = this[revisionHint]
       if (this.$connection) recent = hint
-      // After a handoff or a missed prediction, read the stored revision
-      // first. A warm updater can overlap the row and revision requests.
-      const pipeline = !q.readonly && !serial && commands.length
-      const predict = pipeline && !hint.stale
-      const rowFirst =
-        predict && warm && hint.value && (commands[0] as UpdateCommand<unknown>)[updating]
-      let clock = pipeline && !rowFirst ? internal.get('revision') : undefined
+      let serial = false,
+        predict: unknown,
+        rowFirst: unknown,
+        clock: IDBRequest | undefined
       let prediction = 0,
         index = 0,
         revision = 0,
@@ -729,8 +782,17 @@ export class Database<S extends Spec = any> {
           requestFailed(e)
         }
       }
-      if (q.failure) fail(q.failure.error)
-      else {
+      const begin = () => {
+        serial = this.options.serial ?? !!probe?.serial
+        if (serial !== this.$serial)
+          this.report('schedule', (this.$serial = serial) ? 'serial' : 'pipelined')
+        // After a handoff or a missed prediction, read the stored revision
+        // first. A warm updater can overlap the row and revision requests.
+        const pipeline = !q.readonly && !serial && commands.length
+        predict = pipeline && !hint.stale
+        rowFirst = predict && warm && hint.value && (commands[0] as UpdateCommand<unknown>)[updating]
+        if (pipeline && !rowFirst) clock = internal.get('revision')
+        if (q.failure) return fail(q.failure.error)
         if (q.active)
           q.resume = () => {
             if (!current && q.active) next()
@@ -742,6 +804,9 @@ export class Database<S extends Spec = any> {
           }
         next()
       }
+      // A pending check holds the first request back for its answer.
+      if (unsettled(probe)) calibrate(probe!, internal, begin, fail)
+      else begin()
     })
   }
   transaction<N extends keyof S & string, R = void, Mode extends ModeOption = 'readwrite'>(
@@ -1461,7 +1526,9 @@ export class Store<
         // Frame-limited pages need to issue one request per success. Convert
         // mutable keys once before yielding, with the native validation rules.
         const result: any[] = list
-        if (schedule(store.transaction, list.length - 1)?.streak === 2) {
+        const probe = schedule(this.db, store.transaction, list.length - 1)
+        if (unsettled(probe)) return calibrate(probe!, store, direct, fail)
+        if (this.db.options.serial ?? probe?.serial) {
           const keys = list.map((key) => exactKey(this.name, key))
           let i = 0
           const next = () => {
@@ -1557,7 +1624,7 @@ export class Store<
       // Across contexts only table names are published, irrespective of batch size.
       const hooks = this.db.hooks.size
       const detailed = hooks || (count <= 64 && peers.has(this.db.name))
-      const probe = this.commands ? undefined : schedule(tx, count)
+      const probe = this.commands ? undefined : schedule(this.db, tx, count)
       if (!detailed) emit({ table })
       const group = batch && !hooks && detailed ? { table } : undefined
       const deleted = method === 'delete' || method === 'clear'
@@ -1605,11 +1672,15 @@ export class Store<
                 if (hooks) emit(entry)
               }
               if (!resume) return
-              if (end === count) next(batch ? undefined : req.result)
-              else {
-                if (split === end) serial = probe!.streak === 2
+              if (end === count) return next(batch ? undefined : req.result)
+              if (split !== end) return send(end)
+              const rest = () => {
+                serial = probe!.serial
                 send(end)
               }
+              // The first requests looked slow. Find out why before sending the rest.
+              if (unsettled(probe)) calibrate(probe!, store, rest, fail)
+              else rest()
             } catch (error) {
               fail(error)
             }
@@ -1706,7 +1777,7 @@ export class Store<
       }
       try {
         const req = serial && key != null ? store.openCursor(key as Key) : store.get(key as Key)
-        if (!this.commands) schedule(tx, 1)
+        if (!this.commands) schedule(this.db, tx, 1)
         req.onsuccess = () => (serial ? apply(req.result?.value, req.result) : apply(req.result))
       } catch (e) {
         keyError(e, this.name, key)

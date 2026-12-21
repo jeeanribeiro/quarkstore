@@ -23,6 +23,7 @@ DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0-rc.1 together.
 - Empty intervals return no rows and a count of zero once index and pagination requirements are met. `scan()` still allows indexed ordering and pagination.
 - Descending reads of a single index key now return the correct first row and pages in Firefox, including on compound indexes.
 - When equality fixes every field of a single or compound index, reads can use primary key order and skip directly to the requested primary key range. Cursor read diagnostics show how many rows were examined and returned.
+- Batch scheduling no longer chains requests for the rest of a page’s life after two slow gaps. It checks the suspicion with requests that carry no value, confirms chaining every ten seconds and returns to queued requests when the page allows it. Large values, hooks and busy pages keep queued requests. Set `serial` to choose a mode yourself. The `schedule` diagnostic reports each change.
 - Internal connection and notification names are available as tables.
 - On Node 22.12 or newer, `require()` loads the same modules as `import` for DB, migrations, Reactive, React, Vue, Svelte, Sync, the Sync server, DevTools and the Wasm JavaScript APIs. DB migrations, Wasm frames and the Sync server include Node10 type mappings.
 

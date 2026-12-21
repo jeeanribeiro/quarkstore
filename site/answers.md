@@ -38,7 +38,7 @@ Earlier releases were tested in Chromium, Firefox, WebKit, Chrome and Edge on de
 
 ## How large is QuarkStore DB?
 
-DB 2.0.0-rc.1 measures 9,299 bytes after esbuild minification and gzip, or 10,916 bytes with live queries. The DB has no runtime dependencies. Wasm, UI adapters, the sync client and DevTools are separate imports. [Compare bundle sizes](./db-benchmarks).
+DB 2.0.0-rc.1 measures 9,628 bytes after esbuild minification and gzip, or 11,245 bytes with live queries. The DB has no runtime dependencies. Wasm, UI adapters, the sync client and DevTools are separate imports. [Compare bundle sizes](./db-benchmarks).
 
 ## Is it faster than Dexie?
 

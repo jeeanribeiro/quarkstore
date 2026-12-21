@@ -3,6 +3,7 @@ import { build } from 'esbuild'
 import type { Cursor } from '@quarkstore/db'
 
 type Browser = Window & typeof globalThis & { Api: typeof import('@quarkstore/db') }
+let script = ''
 test.beforeEach(async ({ page }) => {
   const bundle = await build({
     stdin: { contents: 'export * from "@quarkstore/db"', resolveDir: process.cwd() },
@@ -12,8 +13,9 @@ test.beforeEach(async ({ page }) => {
     write: false,
     tsconfigRaw: {},
   })
+  script = bundle.outputFiles[0].text
   await page.goto('./studio/vanilla.html')
-  await page.addScriptTag({ content: bundle.outputFiles[0].text })
+  await page.addScriptTag({ content: script })
 })
 
 test('interactive writes, caught failures and a timer roll back before the next read', async ({
@@ -162,6 +164,91 @@ for (const source of ['timer', 'message', 'digest', 'fetch'] as const) {
     expect(result.revision).toBe(result.expectedCommits)
   })
 }
+
+// A page that delivers one result per frame is checked before its requests are chained. That
+// check holds the first request of the next operation back while the callback already runs.
+test('a callback that waits elsewhere while its page is checked still aborts', async ({ page }) => {
+  for (const phase of ['in flight', 'before write', 'unawaited'])
+    for (const source of ['timer', 'message'] as const) {
+      // The answer belongs to the document. Each case needs a page that has none yet.
+      await page.goto('./studio/vanilla.html')
+      await page.addScriptTag({ content: script })
+      const result = await page.evaluate(
+        async ([phase, source]) => {
+          const { database, table } = (window as Browser).Api
+          const db = database(crypto.randomUUID(), {
+            version: 1,
+            tables: { t: table<{ id: number }>().primaryKey('id') },
+          })
+          // Deliver read results a frame apart in every engine, as WebKit does on Windows.
+          const proto = IDBObjectStore.prototype
+          let first = ''
+          for (const name of ['get', 'getKey', 'put'] as const) {
+            const native = proto[name] as (...args: unknown[]) => IDBRequest
+            proto[name] = function (this: IDBObjectStore, ...args: unknown[]) {
+              const request = native.apply(this, args)
+              first ||= name
+              if (name !== 'put')
+                request.addEventListener('success', () => {
+                  const end = performance.now() + 9
+                  while (performance.now() < end);
+                })
+              return request
+            } as never
+          }
+          const channel = new MessageChannel()
+          const waits = {
+            timer: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+            message: () =>
+              new Promise<void>((resolve) => {
+                channel.port1.onmessage = () => resolve()
+                channel.port2.postMessage(1)
+              }),
+          }
+          let commits = 0
+          const stop = db.observe(() => commits++)
+          try {
+            await db.open()
+            // Two gaps of a frame make the next operation check the page.
+            await db.t.getMany([1, 2])
+            await db.t.getMany([3, 4])
+            first = ''
+            let pending: Promise<unknown> | undefined,
+              error = 'committed'
+            try {
+              await db.transaction(['t'], async (tx) => {
+                if (phase !== 'before write') tx.t.put({ id: 1 })
+                await (pending = waits[source as keyof typeof waits]())
+                if (phase !== 'unawaited') await tx.t.put({ id: 2 })
+              })
+            } catch (e) {
+              error = String(e)
+            }
+            await pending
+            const held = first
+            // The check ended with the transaction. The next write still waits for the answer.
+            await db.t.put({ id: 9 })
+            const rows = (await db.t.getMany([1, 2, 9])).map(Boolean)
+            return { error, held, commits, rows, revision: await db.metadata('revision') }
+          } finally {
+            channel.port1.close()
+            channel.port2.close()
+            stop()
+            db.close()
+            indexedDB.deleteDatabase(db.name)
+          }
+        },
+        [phase, source],
+      )
+      expect(result, `${source}, ${phase}`).toEqual({
+        error: expect.stringMatching(/idle.*await tx/),
+        held: 'getKey',
+        commits: 1,
+        rows: [false, false, true],
+        revision: 1,
+      })
+    }
+})
 
 test('microtasks, parallel requests, helper functions and queued bursts commit together', async ({
   page,

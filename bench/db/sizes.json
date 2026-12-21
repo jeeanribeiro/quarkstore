@@ -1,26 +1,26 @@
 {
   "DB": {
     "esbuild": {
-      "min": 24247,
-      "gzip": 9628,
-      "brotli": 8820
+      "min": 24258,
+      "gzip": 9634,
+      "brotli": 8840
     },
     "rollup": {
-      "min": 24625,
-      "gzip": 9330,
+      "min": 24636,
+      "gzip": 9335,
       "brotli": 8541
     }
   },
   "DB + live": {
     "esbuild": {
-      "min": 29077,
-      "gzip": 11245,
-      "brotli": 10293
+      "min": 29088,
+      "gzip": 11250,
+      "brotli": 10327
     },
     "rollup": {
-      "min": 29492,
-      "gzip": 10904,
-      "brotli": 9960
+      "min": 29503,
+      "gzip": 10908,
+      "brotli": 9965
     }
   },
   "Migration": {

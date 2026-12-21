@@ -32,13 +32,13 @@ Independent writes have independent outcomes. An explicit batch or transaction r
 
 ## Which browsers and frameworks were tested?
 
-The candidate passed 216 browser tests across Chromium, Firefox and WebKit on Windows 11. See [candidate test coverage](./release-2-0.md#candidate-test-coverage) for the browser versions and where reports would help most.
+The candidate passed 219 browser tests across Chromium, Firefox and WebKit on Windows 11. See [candidate test coverage](./release-2-0.md#candidate-test-coverage) for the browser versions and where reports would help most.
 
 Earlier releases were tested in Chromium, Firefox, WebKit, Chrome and Edge on desktop. For 1.1.0, physical Android Chrome and iPhone Safari each passed ten functional checks. Specific operating systems, private modes and quotas vary. The optional bindings cover [React 18 and 19](./platform/react), [Vue 3](./platform/vue) and [Svelte 5](./platform/svelte). The DB can also run in a worker. During server rendering, defer storage access to the client.
 
 ## How large is QuarkStore DB?
 
-DB 2.0.0-rc.1 measures 9,628 bytes after esbuild minification and gzip, or 11,245 bytes with live queries. The DB has no runtime dependencies. Wasm, UI adapters, the sync client and DevTools are separate imports. [Compare bundle sizes](./db-benchmarks).
+DB 2.0.0-rc.1 measures 9,634 bytes after esbuild minification and gzip, or 11,250 bytes with live queries. The DB has no runtime dependencies. Wasm, UI adapters, the sync client and DevTools are separate imports. [Compare bundle sizes](./db-benchmarks).
 
 ## Is it faster than Dexie?
 

@@ -793,19 +793,22 @@ export class Database<S extends Spec = any> {
         rowFirst = predict && warm && hint.value && (commands[0] as UpdateCommand<unknown>)[updating]
         if (pipeline && !rowFirst) clock = internal.get('revision')
         if (q.failure) return fail(q.failure.error)
-        if (q.active)
-          q.resume = () => {
-            if (!current && q.active) next()
-            else if (!checking) {
-              // One activity check covers a synchronous burst or callback settlement.
-              checking = true
-              queueMicrotask(check)
-            }
-          }
+        current = undefined
         next()
       }
-      // A pending check holds the first request back for its answer.
-      if (unsettled(probe)) calibrate(probe!, internal, begin, fail)
+      if (q.active)
+        q.resume = () => {
+          if (!current && q.active) next()
+          else if (!checking) {
+            // One activity check covers a synchronous burst or callback settlement.
+            checking = true
+            queueMicrotask(check)
+          }
+        }
+      // A pending check holds the first request back for its answer. The callback is already
+      // running, so the check counts as its request in flight: a call made meanwhile still has
+      // to prove that it comes from this transaction.
+      if (unsettled(probe)) calibrate(probe!, internal, (current = begin), fail)
       else begin()
     })
   }

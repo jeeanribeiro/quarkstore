@@ -550,6 +550,127 @@ test('transactions queued behind a check wait for its answer with one request ea
   }
 })
 
+// The callback of an awaited transaction is already running when a check holds its first
+// request back. wait() settles one microtask after the next request for a key is issued, which
+// is the first request of that check: in the same task, or, when away, in a task in which the
+// transaction takes no request, as after a timer. fake-indexeddb keeps a transaction active
+// between events, so the inactive state lasts until the next result arrives.
+function interrupt(away: boolean) {
+  const proto = IDBObjectStore.prototype,
+    getKey = proto.getKey
+  let outside = false,
+    release: (() => void) | undefined
+  proto.getKey = function (this: IDBObjectStore, key: IDBValidKey | IDBKeyRange) {
+    if (outside) throw new DOMException('Inactive', 'TransactionInactiveError')
+    const request = getKey.call(this, key)
+    request.addEventListener('success', () => (outside = false))
+    const go = release
+    release = undefined
+    if (go)
+      queueMicrotask(() => {
+        outside = away
+        go()
+      })
+    return request
+  }
+  return {
+    wait: () => new Promise<void>((resolve) => (release = resolve)),
+    // An aborted transaction delivers no result. Later operations start in tasks of their own.
+    back: () => (outside = false),
+    restore() {
+      proto.getKey = getKey
+    },
+  }
+}
+
+test.each(['in flight', 'before write', 'unawaited', 'return', 'reject'])(
+  'a transaction that starts during a check still refuses a callback that waited elsewhere (%s)',
+  async (phase) => {
+    const p = page(16),
+      db = make(),
+      hook = interrupt(true),
+      observer = vi.fn()
+    const stop = db.observe(observer)
+    try {
+      await db.items.put(record(1))
+      await db.items.put(record(2))
+      expect(p.checks()).toBe(0)
+      observer.mockClear()
+      await expect(
+        db.transaction(['items'], async (tx) => {
+          if (phase === 'in flight' || phase === 'unawaited') tx.items.put(record(3))
+          await hook.wait()
+          if (phase === 'reject') throw Error('foreign rejection')
+          if (phase === 'in flight' || phase === 'before write') await tx.items.put(record(4))
+          return 1
+        }),
+      ).rejects.toThrow(/idle.*await tx/)
+      hook.back()
+      // Only the request that waits for an earlier answer was sent. Nothing was written.
+      expect(p.checks()).toBe(1)
+      expect(await db.items.count()).toBe(2)
+      expect(await db.metadata('revision')).toBe(2)
+      expect(observer).not.toHaveBeenCalled()
+      // The page still gets its answer from the next operation.
+      await db.items.update(1, bump)
+      expect(p.checks()).toBe(5)
+      expect(p.cursor).toHaveBeenCalledWith(1)
+    } finally {
+      stop()
+      hook.restore()
+      p.restore()
+      db.close()
+    }
+  },
+)
+
+test('a callback that goes on in the same task during a check keeps its transaction', async () => {
+  const p = page(16),
+    db = make(),
+    modes = reported(db),
+    hook = interrupt(false),
+    error = Error('callback failed')
+  try {
+    await db.items.put(record(1))
+    await db.items.put(record(2))
+    // Calls made while the check is on its way are queued behind it, in order.
+    const issued = p.trace('put')
+    expect(
+      await db.transaction(['items'], async (tx) => {
+        await hook.wait()
+        tx.items.put(record(3))
+        await null
+        return await tx.items.put(record(4))
+      }),
+    ).toBe(4)
+    expect(modes).toEqual(['serial'])
+    expect(issued).toEqual([0, 1])
+    // The callback can also settle before the answer arrives.
+    p.clock.now += 1e4
+    expect(
+      await db.transaction(['items'], async (tx) => {
+        await hook.wait()
+        tx.items.put(record(5))
+        return 7
+      }),
+    ).toBe(7)
+    p.clock.now += 1e4
+    await expect(
+      db.transaction(['items'], async (tx) => {
+        tx.items.put(record(6))
+        await hook.wait()
+        throw error
+      }),
+    ).rejects.toBe(error)
+    expect((await db.items.toArray()).map((r) => r.id)).toEqual([1, 2, 3, 4, 5])
+    expect(await db.metadata('revision')).toBe(4)
+  } finally {
+    hook.restore()
+    p.restore()
+    db.close()
+  }
+})
+
 test.each([
   ['busy', false],
   ['frame-limited', true],

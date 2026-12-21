@@ -316,13 +316,64 @@ export function createSync<S extends Database>(
     signal.throwIfAborted()
     return result
   }
-  type PendingKey = [string, string, string | number]
+  type Metadata = { base?: Known; pending?: Intent; conflict?: Conflict }
+  type MetadataKey = [keyof Metadata, string, string | number]
   const pendingKeys = async () =>
-    (await read<PendingKey[]>(out, 'getAllKeys')).filter((k) => tables.includes(k[1]))
+    (await read<MetadataKey[]>(out, 'getAllKeys')).filter((k) => tables.includes(k[1]))
+  // Rows in a reservation or a pull group have distinct keys. Probe the range before
+  // cloning documents: even consecutive integer keys can contain unrelated fractional
+  // keys. Keep all reads ahead of the writes in this same transaction.
+  function readBatch(
+    store: IDBObjectStore,
+    rows: Pick<Remote, 'table' | 'key'>[],
+    kinds: (keyof Metadata)[],
+    ready: (values: Metadata[]) => void,
+  ) {
+    const { table, key: first } = rows[0]
+    const values: Metadata[] = rows.map(() => ({}))
+    const positions = new Map<string | number, Metadata>()
+    let low = first,
+      high = first
+    const batch =
+      rows.length >= 3 &&
+      rows.every((row, i) => {
+        if (row.table !== table || typeof row.key !== typeof first) return false
+        positions.set(row.key, values[i])
+        if (row.key < low) low = row.key
+        if (row.key > high) high = row.key
+        return true
+      })
+    let left = kinds.length
+    function complete() {
+      if (!--left) ready(values)
+    }
+    kinds.forEach((kind) => {
+      function exact() {
+        const requests = rows.map((row) => store.get(key(kind, row)))
+        requests.at(-1)!.onsuccess = () => {
+          requests.forEach((request, i) => (values[i][kind] = request.result))
+          complete()
+        }
+      }
+      if (!batch) return exact()
+      const bounds = IDBKeyRange.bound([kind, table, low], [kind, table, high])
+      const keys = store.getAllKeys(bounds, rows.length + 1)
+      keys.onsuccess = () => {
+        const found = keys.result as MetadataKey[]
+        if (!found.length) return complete()
+        if (found.length > rows.length || found.some((k) => !positions.has(k[2]))) return exact()
+        const records = store.getAll(bounds, found.length)
+        records.onsuccess = () => {
+          found.forEach((k, i) => (positions.get(k[2])![kind] = records.result[i]))
+          complete()
+        }
+      }
+    })
+  }
   // Read the base and reserve exactly the operations going on the wire, under the same
   // lock as the write hook. Another tab can only replay the same batch member.
   function reserve(
-    keys: PendingKey[],
+    keys: MetadataKey[],
     follow: () => void,
     head: Attempt,
     replays: Map<string, Attempt | undefined>,
@@ -332,16 +383,15 @@ export function createSync<S extends Database>(
       [
         (tx, done) => {
           const s = tx.objectStore(meta)
-          const edits = keys.map((k) => s.get(k))
-          const bases = keys.map(([, table, pk]) => s.get([base, table, pk]))
-          bases.at(-1)!.onsuccess = () => {
+          const rows = keys.map(([, table, key]) => ({ table, key }))
+          readBatch(s, rows, [out, base], (values) => {
             const operations: Operation[] = []
             let bytes = 0,
               used = 0
             for (; used < keys.length; used++) {
-              const edit: Intent | undefined = edits[used].result
+              const edit = values[used].pending
               if (!edit) continue
-              const known: Known = bases[used].result ?? {
+              const known: Known = values[used].base ?? {
                 table: edit.table,
                 key: edit.key,
                 revision: 0,
@@ -363,7 +413,7 @@ export function createSync<S extends Database>(
               operations.push(op)
             }
             done([operations, used])
-          }
+          })
         },
       ],
     )
@@ -408,28 +458,26 @@ export function createSync<S extends Database>(
         // On a clean first sync there is no pending or conflict record to look up.
         // Later groups can include records created earlier in this transaction.
         const check = index || queuedKey.result || conflictKey.result
-        let remaining = 0
-        const next = () => {
-          if (!--remaining) group()
-        }
+        const start = index
         while (index < selected.length) {
-          const remote = selected[index],
-            { table, key: pk, revision, value } = remote
+          const { table, key: pk } = selected[index]
           const token = stringify([table, pk])
           if (seen.has(token)) break
           seen.add(token)
-          const receipt = receipts?.[index]
           index++
-          remaining++
-          const previous = s.get(key(base, remote)),
-            queued = check ? s.get(key(out, remote)) : undefined,
-            open = check ? s.get(key(issue, remote)) : undefined
-          ;(open ?? previous).onsuccess = () => {
+        }
+        const batch = selected.slice(start, index)
+        let remaining = batch.length
+        const next = () => {
+          if (!--remaining) group()
+        }
+        readBatch(s, batch, check ? [base, out, issue] : [base], (values) => {
+          batch.forEach((remote, i) => {
             try {
-              const known: Known | undefined = previous.result
-              const pending: Intent | undefined = queued?.result
-              const conflict: (Conflict & { alternative?: Document }) | undefined = open?.result
-              if (!known && !pending && !conflict && invalid.has(token)) return next()
+              const { table, key: pk, revision, value } = remote
+              const receipt = receipts?.[start + i]
+              const { base: known, pending, conflict } = values[i]
+              if (!known && !pending && !conflict && invalid.has(stringify([table, pk]))) return next()
               const sent = attempt(pending, known)
               const {
                 key: field,
@@ -523,8 +571,8 @@ export function createSync<S extends Database>(
             } catch (error) {
               fail(error)
             }
-          }
-        }
+          })
+        })
       }
     }
     return db.run<void>([...new Set(selected.map((r) => r.table))], [commit], true)
@@ -704,9 +752,9 @@ export function createSync<S extends Database>(
       try {
         reply = await call('push', { operations, history }, signal, token)
       } catch (error) {
-        // The server refuses a whole request for one document that is too large or refers to a
-        // missing file. Narrow it down, set that document aside and let the others through.
-        if (![409, 413].includes((error as any)?.status)) throw error
+        // Missing attachments, request limits and storage quota roll back the whole batch.
+        // Isolate the refused row so smaller edits, deletions and pulls can still proceed.
+        if (![409, 413, 507].includes((error as any)?.status)) throw error
         if (operations.length > 1) {
           size = operations.length >> 1
           offset -= used

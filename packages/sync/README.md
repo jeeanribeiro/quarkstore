@@ -72,7 +72,7 @@ A remote row can repeat a value that a unique index already holds for another ro
 
 A remote document can also name a primary key other than the key of its row. The reference server stores documents as received, so a writer that bypasses this client can create one. The device keeps what it has under that key and records a conflict whose `fields` include the primary key. Every other row keeps syncing. `resolve` refuses `'remote'` for such a conflict. Choose `'local'`, which deletes the row everywhere when `local` is null, or pass a document that carries the key of its row.
 
-Pushes are split to stay below 1 MB, and further when the server answers 413. A document that is too large by itself or refers to a missing attachment stays in the queue. All other changes go through, and `flush()` rejects with an error whose `status` is 413 or 409.
+Pushes are split to stay below 1 MB. If the server rejects a batch because of a missing attachment (409), a size limit (413) or a storage quota (507), the client retries smaller batches. An edit refused on its own stays in the queue. Other edits and deletions that fit can still go through, and the client pulls remote changes before `flush()` rejects with the server status.
 
 ```ts
 const attachment = await sync.upload(new Uint8Array(await file.arrayBuffer()))

@@ -113,18 +113,19 @@ Back up the server again before switching versions. A test on one SQLite file fo
 
 These checks ran on Windows 11 with Node 24.13.
 
-- With coverage enabled, 486 tests passed in the unit suite and 415 in the platform suite.
-- All 219 browser tests passed across Chromium 153, Firefox 155 and WebKit 26.5 as shipped with Playwright 1.62.
+- With coverage enabled, 493 tests passed in the unit suite, including 422 in the platform suite.
+- All 219 browser tests passed across Chromium 151, Firefox 153 and WebKit 26.5 as shipped with Playwright 1.62.1.
+- The [Sync reliability tests](https://github.com/jeeanribeiro/quarkstore/tree/feat/safer-queries-and-sync/bench/db#sync-reliability) check concurrent writers, interrupted transfers, quota errors and recovery. Each run compares replicas against the expected edits and checks SQLite integrity.
 - In those three browsers, 1.1.0 and candidate clients shared one database against both server versions.
 - No edit was silently lost in 505 replay cases with lost requests and lost replies. The five scenarios covered intact receipts, compaction, quota eviction, receipts discarded before the first attempt and a server rollback to 1.1.0.
 - One SQLite file went through 1.1.0 → candidate → 1.1.0 → candidate, as shown in the rollback table above.
 - Release dry runs used the public registry with npm 11.8 and npm 10.5.
 
-The following checks had not yet run when the candidate was prepared.
+### Coverage limits and further verification
 
 - **Browsers and devices.** Reports from the Chrome and Edge release channels, Safari itself, and physical Android and iPhone devices would help most. WebKit ran only on Windows. The last physical device checks were for 1.1.0.
-- **CI and Docker.** Linux and macOS CI will run when the branch is pushed. The Docker image has yet to be tested.
-- **Benchmarks.** No new timing benchmarks ran for the candidate. The benchmark pages keep the measurements for the versions they name.
+- **CI and Docker.** Check the [workflow runs](https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml) for the exact commit under review. The Ubuntu job builds and starts the Sync Docker image.
+- **Benchmarks.** The benchmark pages keep the measurements for the versions they name. Local Sync timings depend on the engine, operating system and workload.
 
 ## Bundle sizes
 
@@ -135,7 +136,7 @@ These are bytes after esbuild minification and gzip.
 | --- | ---: | ---: |
 | DB | 6,921 | 9,634 |
 | DB + live | 8,428 | 11,250 |
-| Sync client | 7,083 | 9,809 |
+| Sync client | 7,083 | 10,119 |
 | React | 1,956 | 2,280 |
 | Vue | 2,035 | 2,309 |
 | Svelte | 1,981 | 2,255 |

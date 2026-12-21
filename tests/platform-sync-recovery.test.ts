@@ -346,6 +346,35 @@ test('a stricter limit splits further, and one oversized document cannot hold ba
   expect(a.sync.getStatus()).toMatchObject({ state: 'ready', pending: 0 })
 })
 
+test('a smaller replacement can clear a quota refusal without increasing storage', async () => {
+  const { endpoint } = await start({ maxStorage: 512 })
+  const a = device(endpoint)
+  await a.notes.put({ id: 'a', title: 'x'.repeat(1024) })
+  await expect(a.sync.flush()).rejects.toMatchObject({ status: 507 })
+  await a.notes.put({ id: 'a', title: 'fits' })
+  await a.sync.flush()
+  expect(await a.sync.stats()).toMatchObject({ state: 'ready', pending: 0 })
+})
+
+test('a quota refusal lets smaller edits and pulls through, including a corrected retry', async () => {
+  const { endpoint } = await start({ maxStorage: 512 })
+  const a = device(endpoint),
+    b = device(endpoint)
+  await b.notes.put({ id: 'peer' })
+  await b.sync.flush()
+  await a.notes.bulkPut([{ id: 'a', title: 'x'.repeat(1024) }, { id: 'z' }])
+  await expect(a.sync.flush()).rejects.toMatchObject({ status: 507 })
+  expect(await a.sync.stats()).toMatchObject({ state: 'error', pending: 1 })
+  expect(await a.notes.has('peer')).toBe(true)
+  await b.sync.flush()
+  expect(await all(b)).toEqual([{ id: 'peer' }, { id: 'z' }])
+
+  await a.notes.put({ id: 'a', title: 'fits' })
+  await settle(a, b)
+  expect(await b.notes.get('a')).toEqual({ id: 'a', title: 'fits' })
+  expect(await a.sync.stats()).toMatchObject({ state: 'ready', pending: 0, conflicts: 0 })
+})
+
 async function rewind(restore = restoreBackup, session?: (reply: any) => any) {
   const path = files()
   const first = await start({ file: path('live.sqlite') })

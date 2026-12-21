@@ -44,6 +44,12 @@ jobs:
       - if: runner.os != 'Linux'
         run: npx playwright install chromium firefox webkit
       - run: npm run verify
+      - name: Smoke test sync recovery on Chromium
+        if: runner.os == 'Linux'
+        run: |
+          npm run test:sync:chaos -- --rounds 1
+          npm run test:sync:stress -- --rows 1000
+          npm run test:sync:soak -- --seconds 15
       - name: Check publication archives and checksums
         if: runner.os == 'Linux'
         run: |
@@ -98,6 +104,7 @@ jobs:
             artifacts/*.tgz
             artifacts/SHA256SUMS
             artifacts/release.json
+            artifacts/sync-*-chromium-*.json
             artifacts/upstream-full.json
             artifacts/keyval-partials.json
             artifacts/*-candidate.json

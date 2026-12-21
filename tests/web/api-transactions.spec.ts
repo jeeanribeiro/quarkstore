@@ -97,7 +97,9 @@ for (const source of ['timer', 'message', 'digest', 'fetch'] as const) {
             channel.port2.postMessage(1)
           }),
         digest: () => crypto.subtle.digest('SHA-256', new Uint8Array([1])),
-        fetch: () => fetch(location.href).then((response) => response.text()),
+        // Require a new network request even when the document is already in the page cache.
+        fetch: () =>
+          fetch('?' + crypto.randomUUID(), { cache: 'no-store' }).then((response) => response.text()),
       }
       let commits = 0,
         expectedCommits = 0,

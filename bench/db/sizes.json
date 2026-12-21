@@ -73,14 +73,14 @@
   },
   "Sync client": {
     "esbuild": {
-      "min": 21919,
-      "gzip": 9809,
-      "brotli": 8722
+      "min": 22573,
+      "gzip": 10119,
+      "brotli": 9007
     },
     "rollup": {
-      "min": 21794,
-      "gzip": 9367,
-      "brotli": 8299
+      "min": 22453,
+      "gzip": 9675,
+      "brotli": 8582
     }
   },
   "DevTools": {
@@ -133,9 +133,9 @@
   },
   "Wasm binary": {
     "esbuild": {
-      "min": 25345,
-      "gzip": 11375,
-      "brotli": 9548
+      "min": 25133,
+      "gzip": 11311,
+      "brotli": 9430
     }
   }
 }

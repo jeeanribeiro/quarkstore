@@ -12,6 +12,24 @@ Use Node 22.15 or newer. Install workspace dependencies with `npm ci`. Install t
 - `npm run bench:db-report` calculates 1,000 paired bootstrap resamples, latency ratios, strict win counts and percentiles. `npm run size:db -- --wasm` measures both JS bundlers and the binary.
 - `npm run coverage` runs compatibility gates and a separate preview report. Both coverage gates require at least 95% branch and 95% line coverage. Run the complete local suite with `npm run verify`. A single invocation of the CLI uses the npm environment for packing.
 
+### Sync reliability
+
+Build the server with `npm run build:platform` after changing it. These tests bundle the current client sources, run against a temporary SQLite file on loopback and use disposable Playwright contexts. They use synthetic data and never contact a deployed service.
+
+| Command | Default workload |
+| --- | --- |
+| `npm run test:sync:stress -- --rows 100000` | 100,000 row mutations per stage, first with 5, then 10, then 20 writing tabs, plus one independent receiving profile |
+| `npm run test:sync:soak -- --seconds 28800` | Eight hours of alternating writes and deletes across two profiles with lost responses, replay and compaction |
+| `npm run test:sync:chaos -- --rounds 10` | Ten shuffled rounds of ten fault and recovery scenarios |
+
+Pass `--engine chromium`, `--engine firefox` or `--engine webkit` and a positive 32-bit `--seed` after the npm separator. The defaults are Chromium and 1218. A seed repeats the workload choices. Browser scheduling and automatic retry jitter still vary. For a quick check use `--rows 1000`, `--seconds 15` or `--rounds 1`. The limits are one million rows per stage, 24 hours and 100 rounds.
+
+Each run replaces `artifacts/sync-<suite>-<engine>-<seed>.json`. Check the final status, timed sample counts, base commit and fingerprint of the browser bundle and server build before comparing runs. A mismatch, browser error or two minutes without progress fails the run. The tests compare the expected documents with IndexedDB and SQLite, check revision counts, cursors, pending edits and unresolved conflicts, and run SQLite integrity checks.
+
+- Stress reuses up to 1,000 document keys. In each batch every tab also increments a shared counter. Its pending writes coalesce into one extra revision. Write timing includes all local commits. Replication timing covers concurrent explicit flush requests and a receiving profile's pull. Throughput includes verification. Each batch checks a rotating writer and the receiver, and the last batch checks all tabs.
+- Soak targets one batch of 24 mutations per second on 256 keys. Timing includes local writes, retries and both flushes. The memory series includes Node RSS, Node heap and Chromium page heaps after forced collection when available. Compare the last third with the middle third. Memory growth is a diagnostic, with no fixed threshold.
+- Chaos covers manual and automatic reconnection, response loss followed by compaction, closing a tab before it handles a receipt, SQLite close and reopen, backup restore, disjoint edits, stale conflict resolution, server quota and an injected IndexedDB quota exception during the outbox write. The server restarts cleanly. The local exception tests transaction rollback without filling a disk. Timings include fault injection, recovery and verification.
+
 ### Sync comparisons against a release
 
 Fetch the v1.0.0 tag first. Set `OUTPUT` to a fresh directory under `artifacts/` and use `PAIRS=100` and `BASELINE_REF=v1.0.0` for both commands.

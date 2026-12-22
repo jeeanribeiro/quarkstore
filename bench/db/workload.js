@@ -76,7 +76,7 @@ async function engines(size) {
     bulk: (v) => s.bulkPut(v),
     get: (k) => s.get(k),
     many: (k) => s.getMany(k),
-    update: (k, title) => s.update(k, (r) => ({ ...r, title })),
+    update: (k, title) => s.update(k, { title }),
     range: () => s.between('id', 5, 55, { openHigh: true }).toArray(),
     index: () => s.where({ status: 'open' }).limit(50).toArray(),
     compound: () =>

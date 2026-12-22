@@ -20,6 +20,20 @@ const connection = useSyncStatus(sync)
 
 Read query and mutation state through refs. Call `save.mutate(task)`. Sync status is an optional ref. The component scope releases active subscriptions. Server rendering leaves data empty and loading true.
 
+## Saving reactive objects
+
+Browsers cannot store the proxies that `reactive()` and `ref()` create. Pass the original object instead.
+
+```ts
+import { reactive, toRaw } from 'vue'
+
+const draft = reactive({ id: crypto.randomUUID(), title: '', tags: [] as string[] })
+await db.tasks.put(toRaw(draft))
+await db.tasks.put({ ...toRaw(draft), title: 'Copy' })
+```
+
+`{ ...draft }` is not enough, because its nested objects and arrays are still proxies. The write then rejects with a `DataCloneError` that names the table and the field. Rows from `useQuery` and `useLive` are plain objects and need no conversion.
+
 ## Optional filters and live values
 
 In setup, read reactive parameters in the getter so Vue can track them. The read callback runs later, after dependency tracking. This example uses the database from the DB quick start.

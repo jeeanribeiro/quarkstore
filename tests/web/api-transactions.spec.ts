@@ -250,89 +250,117 @@ test('a foreign request cannot resume a transaction with a write still in flight
   })
 })
 
-// A page that delivers one result per frame is checked before its requests are chained. That
-// check holds the first request of the next operation back while the callback already runs.
-test('a callback that waits elsewhere while its page is checked still aborts', async ({ page }) => {
-  for (const phase of ['in flight', 'before write', 'unawaited'])
-    for (const source of ['timer', 'message'] as const) {
-      // The answer belongs to the document. Each case needs a page that has none yet.
-      await page.goto('./studio/vanilla.html')
-      await page.addScriptTag({ content: script })
-      const result = await page.evaluate(
-        async ([phase, source]) => {
-          const { database, table } = (window as Browser).Api
-          const db = database(crypto.randomUUID(), {
-            version: 1,
-            tables: { t: table<{ id: number }>().primaryKey('id') },
-          })
-          // Deliver read results a frame apart in every engine, as WebKit does on Windows.
-          const proto = IDBObjectStore.prototype
-          let first = ''
-          for (const name of ['get', 'getKey', 'put'] as const) {
-            const native = proto[name] as (...args: unknown[]) => IDBRequest
-            proto[name] = function (this: IDBObjectStore, ...args: unknown[]) {
-              const request = native.apply(this, args)
-              first ||= name
-              if (name !== 'put')
-                request.addEventListener('success', () => {
-                  const end = performance.now() + 9
-                  while (performance.now() < end);
-                })
-              return request
-            } as never
-          }
-          const channel = new MessageChannel()
-          const waits = {
-            timer: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
-            message: () =>
-              new Promise<void>((resolve) => {
-                channel.port1.onmessage = () => resolve()
-                channel.port2.postMessage(1)
-              }),
-          }
-          let commits = 0
-          const stop = db.observe(() => commits++)
-          try {
-            await db.open()
-            // Two gaps of a frame make the next operation check the page.
-            await db.t.getMany([1, 2])
-            await db.t.getMany([3, 4])
-            first = ''
-            let pending: Promise<unknown> | undefined,
-              error = 'committed'
-            try {
-              await db.transaction(['t'], async (tx) => {
-                if (phase !== 'before write') tx.t.put({ id: 1 })
-                await (pending = waits[source as keyof typeof waits]())
-                if (phase !== 'unawaited') await tx.t.put({ id: 2 })
+// A page that delivers one result per frame is checked before its requests are chained. The
+// check never goes ahead of a callback's requests. Its results would be events of the transaction,
+// and WebKit can resume a wait on something else inside one of them.
+test('a pending check follows a transaction callback and never holds its requests', async ({
+  page,
+}) => {
+  const cases = ['in flight', 'before write', 'unawaited'].flatMap((phase) =>
+    ['timer', 'message'].map((source) => [phase, source]),
+  )
+  for (const [phase, source] of [...cases, ['settles', '']]) {
+    // The answer belongs to the document. Each case needs a page that has none yet.
+    await page.goto('./studio/vanilla.html')
+    await page.addScriptTag({ content: script })
+    const result = await page.evaluate(
+      async ([phase, source]) => {
+        const { database, table } = (window as Browser).Api
+        const db = database(crypto.randomUUID(), {
+          version: 1,
+          tables: { t: table<{ id: number }>().primaryKey('id') },
+        })
+        // Deliver read results a frame apart in every engine, as WebKit does on Windows, and
+        // list the requests to this database in the order in which they are issued. The page
+        // has a database of its own.
+        const proto = IDBObjectStore.prototype
+        const requests: string[] = []
+        for (const name of ['get', 'getKey', 'put'] as const) {
+          const native = proto[name] as (...args: unknown[]) => IDBRequest
+          proto[name] = function (this: IDBObjectStore, ...args: unknown[]) {
+            const request = native.apply(this, args)
+            if (this.transaction.db.name === db.name)
+              requests.push(this.name === 't' ? name : name + '*')
+            if (name !== 'put')
+              request.addEventListener('success', () => {
+                const end = performance.now() + 9
+                while (performance.now() < end);
               })
-            } catch (e) {
-              error = String(e)
-            }
-            await pending
-            const held = first
-            // The check ended with the transaction. The next write still waits for the answer.
-            await db.t.put({ id: 9 })
-            const rows = (await db.t.getMany([1, 2, 9])).map(Boolean)
-            return { error, held, commits, rows, revision: await db.metadata('revision') }
-          } finally {
-            channel.port1.close()
-            channel.port2.close()
-            stop()
-            db.close()
-            indexedDB.deleteDatabase(db.name)
+            return request
+          } as never
+        }
+        const channel = new MessageChannel()
+        const waits = {
+          timer: () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
+          message: () =>
+            new Promise<void>((resolve) => {
+              channel.port1.onmessage = () => resolve()
+              channel.port2.postMessage(1)
+            }),
+        }
+        const modes: string[] = []
+        db.diagnostics.add((e) => e.type === 'schedule' && modes.push(e.detail))
+        let commits = 0
+        const stop = db.observe(() => commits++)
+        try {
+          await db.open()
+          // Two gaps of a frame make the next operation check the page.
+          await db.t.getMany([1, 2])
+          await db.t.getMany([3, 4])
+          requests.length = 0
+          let pending: Promise<unknown> | undefined,
+            error = ''
+          try {
+            await db.transaction(['t'], async (tx) => {
+              if (phase !== 'before write') tx.t.put({ id: 1 })
+              if (phase === 'settles') return void (await tx.t.put({ id: 2 }))
+              await (pending = waits[source as keyof typeof waits]())
+              if (phase !== 'unawaited') await tx.t.put({ id: 2 })
+            })
+          } catch (e) {
+            error = String(e)
           }
-        },
-        [phase, source],
-      )
-      expect(result, `${source}, ${phase}`).toEqual({
-        error: expect.stringMatching(/idle.*await tx/),
-        held: 'getKey',
-        commits: 1,
-        rows: [false, false, true],
-        revision: 1,
-      })
-    }
+          await pending
+          const sent = requests.join(' ')
+          const before = modes.join()
+          // A transaction that ended early left the check to this write.
+          requests.length = 0
+          await db.t.put({ id: 9 })
+          const next = requests.filter((name) => name === 'getKey*').length
+          const rows = (await db.t.getMany([1, 2, 9])).map(Boolean)
+          const revision = await db.metadata('revision')
+          return { error, sent, before, modes: modes.join(), next, commits, rows, revision }
+        } finally {
+          channel.port1.close()
+          channel.port2.close()
+          stop()
+          db.close()
+          indexedDB.deleteDatabase(db.name)
+        }
+      },
+      [phase, source],
+    )
+    const settled = phase === 'settles'
+    expect(result, `${phase} ${source}`).toEqual({
+      error: settled ? '' : expect.stringMatching(/idle.*await tx/),
+      // The callback's requests go out first, chained while the page has not answered. One
+      // request for a key asks whether a waiting callback is still there. The four requests
+      // of the check come only after a callback that settled, ahead of the revision.
+      sent: expect.stringMatching(
+        settled
+          ? /^put put( getKey\*){4,6} get\* put\*$/
+          : phase === 'before write'
+            ? /^getKey\*$/
+            : /^put( getKey\*)?$/,
+      ),
+      before: '',
+      modes: 'serial',
+      next: settled ? 0 : 4,
+      commits: settled ? 2 : 1,
+      rows: [settled, settled, true],
+      revision: settled ? 2 : 1,
+    })
+  }
 })
 
 test('microtasks, parallel requests, helper functions and queued bursts commit together', async ({

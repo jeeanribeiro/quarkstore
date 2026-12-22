@@ -178,6 +178,17 @@ function failQueue(q: Queue, error: unknown) {
   }
 }
 type Listener = (commit: Commit) => void
+// Report what a listener throws like any uncaught error. It must not stop the other listeners
+// or the work that notifies them.
+function call<T>(fn: (event: T) => void, event: T) {
+  try {
+    fn(event)
+  } catch (error) {
+    queueMicrotask(() => {
+      throw error
+    })
+  }
+}
 
 const meta = '$quark'
 const releasePublisher = Symbol()
@@ -287,6 +298,34 @@ function synchronous(value: any) {
     throw TypeError('Use a synchronous transaction callback')
   }
 }
+// Browsers do not say which row or field they could not store. Look for it once a write fails.
+function unstorable(error: unknown, table: string, rows: readonly unknown[]) {
+  if ((error as DOMException)?.name !== 'DataCloneError') return error
+  const seen = new Set<unknown>()
+  const broken = (value: unknown) => {
+    try {
+      structuredClone(value)
+    } catch {
+      return !seen.has(value) && seen.add(value)
+    }
+  }
+  let value: any = rows.length > 1 ? rows : rows[0],
+    path = table
+  if (!broken(value)) return error
+  try {
+    for (let key: string | undefined; value && typeof value === 'object'; value = value[key]) {
+      key = Object.keys(value).find((k) => broken(value[k]))
+      if (key === undefined) break
+      path += Array.isArray(value) ? '[' + key + ']' : '.' + key
+    }
+  } catch {
+    // Not even its keys can be read, as with a revoked proxy.
+  }
+  return new DOMException(
+    `${path === table ? path + ' row' : path} cannot be stored. Use plain data instead of functions or reactive proxies. ${(error as DOMException).message}`,
+    'DataCloneError',
+  )
+}
 type WriteTarget = { db: Database; name: string; definition: Definition }
 // A hook may be able to diagnose a bad field even when cloning fails before its first call.
 function snapshot<T>(target: WriteTarget, values: readonly T[]) {
@@ -299,7 +338,7 @@ function snapshot<T>(target: WriteTarget, values: readonly T[]) {
           target.name,
           values,
         )
-    throw error
+    throw unstorable(error, target.name, values)
   }
 }
 function addIndex(store: IDBObjectStore, index: Definition['indexes'][number]) {
@@ -483,13 +522,7 @@ export class Database<S extends Spec = any> {
         request.onerror = () => reject(request.error)
         request.onsuccess = () => {
           const db = request.result
-          const reset = () => {
-            if (this.$connection === pending) {
-              this.$connection = undefined
-              this[releasePublisher]()
-              this.$pending?.clear()
-            }
-          }
+          const reset = () => this.$forget(pending)
           db.onversionchange = (e) => {
             db.close()
             reset()
@@ -520,17 +553,43 @@ export class Database<S extends Spec = any> {
     hint.sender?.close()
     hint.sender = undefined
   }
-  close() {
+  // Operations that share a handle can find it closed one after another. Keep the next one.
+  private $forget(connection: Promise<IDBDatabase>) {
+    if (this.$connection !== connection) return
+    this.$connection = undefined
     this[releasePublisher]()
     this.$pending?.clear()
-    this.$connection?.then(
+  }
+  close() {
+    const connection = this.$connection
+    connection?.then(
       (db) => db.close(),
       () => {},
     )
-    this.$connection = undefined
+    if (connection) this.$forget(connection)
+  }
+  // WebKit closes a handle some time before its close event when it loses the database process,
+  // and a handle that other code closes sends no event at all. Creating a transaction then
+  // fails. Nothing of the operation has run yet, so start it once more on a new handle.
+  private async $use<R>(
+    start: (db: IDBDatabase) => Promise<R>,
+    failed?: (error: unknown) => void,
+  ): Promise<R> {
+    for (let retry = true; ; retry = false) {
+      const connection = this.open()
+      try {
+        return start(await connection)
+      } catch (error) {
+        if (!retry || (error as DOMException)?.name !== 'InvalidStateError') {
+          failed?.(error)
+          throw error
+        }
+        this.$forget(connection)
+      }
+    }
   }
   private $receive: Receiver = (summary, detail = summary) => {
-    this.$listeners?.forEach((expand, fn) => fn(expand ? detail : summary))
+    this.$listeners?.forEach((expand, fn) => call(fn, expand ? detail : summary))
   }
   observe(fn: Listener, options?: { detailed?: boolean }) {
     const name = this.name
@@ -588,9 +647,9 @@ export class Database<S extends Spec = any> {
     })
   }
   report(type: string, detail: string, ms?: number) {
-    for (const fn of this.diagnostics) fn({ type, detail, ms })
+    for (const fn of this.diagnostics) call(fn, { type, detail, ms })
   }
-  async read<R>(
+  read<R>(
     name: string,
     work: (
       store: IDBObjectStore,
@@ -598,29 +657,30 @@ export class Database<S extends Spec = any> {
       fail: (err: unknown) => void,
     ) => void,
   ): Promise<R> {
-    const db = await this.open()
-    const pending = (this.$pending ??= new Map())
-    let tx = pending.get(name)
-    if (!tx) {
-      tx = db.transaction(name)
-      pending.set(name, tx)
-      queueMicrotask(() => pending.delete(name))
-    }
-    const start = this.diagnostics.size ? performance.now() : 0
-    return new Promise<R>((resolve, reject) => {
-      tx!.addEventListener(
-        'abort',
-        () => reject(tx!.error ?? new DOMException('Aborted', 'AbortError')),
-        { once: true },
-      )
-      work(
-        tx!.objectStore(name),
-        (v, detail = name) => {
-          if (start) this.report('read', detail, performance.now() - start)
-          resolve(v)
-        },
-        reject,
-      )
+    return this.$use((db) => {
+      const pending = (this.$pending ??= new Map())
+      let tx = pending.get(name)
+      if (!tx) {
+        tx = db.transaction(name)
+        pending.set(name, tx)
+        queueMicrotask(() => pending.delete(name))
+      }
+      const start = this.diagnostics.size ? performance.now() : 0
+      return new Promise<R>((resolve, reject) => {
+        tx!.addEventListener(
+          'abort',
+          () => reject(tx!.error ?? new DOMException('Aborted', 'AbortError')),
+          { once: true },
+        )
+        work(
+          tx!.objectStore(name),
+          (v, detail = name) => {
+            if (start) this.report('read', detail, performance.now() - start)
+            resolve(v)
+          },
+          reject,
+        )
+      })
     })
   }
   metadata<R = unknown>(key: Key) {
@@ -629,19 +689,18 @@ export class Database<S extends Spec = any> {
       req.onsuccess = () => done(req.result)
     })
   }
-  async run<R>(names: string[], commands: Command[], remote = false): Promise<R> {
+  run<R>(names: string[], commands: Command[], remote = false): Promise<R> {
+    return this.$use(
+      (db) => this.$run(db, names, commands, remote),
+      (error) => failQueue(commands, error),
+    )
+  }
+  private $run<R>(db: IDBDatabase, names: string[], commands: Command[], remote: boolean) {
     const q = commands as Queue
-    let db: IDBDatabase
-    try {
-      db = await this.open()
-    } catch (e) {
-      failQueue(q, e)
-      throw e
-    }
+    const tx = q.readonly ? db.transaction(names) : db.transaction([...names, meta], 'readwrite')
     if (this.$pending?.size) this.$pending.clear()
     const start = this.diagnostics.size ? performance.now() : 0
     return new Promise<R>((resolve, reject) => {
-      const tx = q.readonly ? db.transaction(names) : db.transaction([...names, meta], 'readwrite')
       const internal = tx.objectStore(q.readonly ? names[0] : meta),
         changes: Change[] = []
       const probe = schedule(this)
@@ -757,6 +816,13 @@ export class Database<S extends Spec = any> {
             )
             return
           }
+          // A callback's requests never wait behind a check. Its results are events of this
+          // transaction, and a browser can resume a wait on something else inside one of them,
+          // where it passes for a wait on the transaction. The check follows the callback.
+          if (q.active === false && unsettled(probe)) {
+            current = undefined
+            return calibrate(probe!, internal, next, fail)
+          }
           last = value as R
           resultRequest = request
           if (!changes.length) return
@@ -786,6 +852,9 @@ export class Database<S extends Spec = any> {
         serial = this.options.serial ?? !!probe?.serial
         if (serial !== this.$serial)
           this.report('schedule', (this.$serial = serial) ? 'serial' : 'pipelined')
+        // Only a transaction with a callback starts while a suspicion has no answer. It chains its
+        // requests meanwhile, so that the first result belongs to the callback's first request.
+        if (probe && probe.due < 0) serial = true
         // After a handoff or a missed prediction, read the stored revision
         // first. A warm updater can overlap the row and revision requests.
         const pipeline = !q.readonly && !serial && commands.length
@@ -793,22 +862,19 @@ export class Database<S extends Spec = any> {
         rowFirst = predict && warm && hint.value && (commands[0] as UpdateCommand<unknown>)[updating]
         if (pipeline && !rowFirst) clock = internal.get('revision')
         if (q.failure) return fail(q.failure.error)
-        current = undefined
+        if (q.active)
+          q.resume = () => {
+            if (!current && q.active) next()
+            else if (!checking) {
+              // One activity check covers a synchronous burst or callback settlement.
+              checking = true
+              queueMicrotask(check)
+            }
+          }
         next()
       }
-      if (q.active)
-        q.resume = () => {
-          if (!current && q.active) next()
-          else if (!checking) {
-            // One activity check covers a synchronous burst or callback settlement.
-            checking = true
-            queueMicrotask(check)
-          }
-        }
-      // A pending check holds the first request back for its answer. The callback is already
-      // running, so the check counts as its request in flight: a call made meanwhile still has
-      // to prove that it comes from this transaction.
-      if (unsettled(probe)) calibrate(probe!, internal, (current = begin), fail)
+      // A pending check holds the first request back for its answer, except ahead of a callback.
+      if (q.active === undefined && unsettled(probe)) calibrate(probe!, internal, begin, fail)
       else begin()
     })
   }
@@ -1263,13 +1329,18 @@ export class Query<
           r.onsuccess = () => done({ rows, total: r.result })
           return
         }
-        if (!page && !s.desc) {
+        const records = typeof (source as any).getAllRecords === 'function'
+        // Without getAllRecords, reading every row and reversing them still beats a cursor.
+        if (!page && (!s.desc || (!records && max === Infinity))) {
           const r = source.getAll(range, s.limit)
-          r.onsuccess = () =>
-            signal?.aborted ? fail(signal.reason) : done({ rows: r.result, total: r.result.length })
+          r.onsuccess = () => {
+            if (signal?.aborted) return fail(signal.reason)
+            const rows = s.desc ? r.result.reverse() : r.result
+            done({ rows, total: rows.length })
+          }
           return
         }
-        if ((!page || max < 0xffffffff) && typeof (source as any).getAllRecords === 'function') {
+        if (records && (!page || max < 0xffffffff)) {
           const r = (source as any).getAllRecords({
             query: range,
             direction: p.direction,
@@ -1416,6 +1487,7 @@ export class Query<
       this.select(
         store,
         ({ rows }) => {
+          let last: unknown
           try {
             let changed = 0,
               pending = 0
@@ -1423,6 +1495,7 @@ export class Query<
               const old = structuredClone(row),
                 key = old[this.definition.key as P] as Key
               const value = applyChange(this, row, change, key)
+              last = value
               if (value === undefined) continue
               const write = value === null ? store.delete(key) : store.put(value)
               changed++
@@ -1445,7 +1518,7 @@ export class Query<
             }
             if (!pending) next(0)
           } catch (e) {
-            fail(e)
+            fail(unstorable(e, this.name, [last]))
           }
         },
         fail,
@@ -1475,7 +1548,14 @@ function applyChange<T, P extends keyof T>(
   change: Update<T, P>,
   key: Key,
 ) {
-  let value = typeof change === 'function' ? change(row) : { ...row, ...change }
+  let value: any
+  if (typeof change === 'function') value = change(row)
+  else {
+    value = { ...row, ...change }
+    // Skip a patch that repeats what is stored. Compare by identity, so a new object always counts.
+    const stored = (k: string) => Object.hasOwn(row as object, k) && Object.is(row[k as P], value[k])
+    if (Object.keys(value).every(stored)) return
+  }
   synchronous(value)
   if (value != null) {
     if (target.db.hooks.size) value = snapshot(target, [value])[0]
@@ -1530,7 +1610,8 @@ export class Store<
         // mutable keys once before yielding, with the native validation rules.
         const result: any[] = list
         const probe = schedule(this.db, store.transaction, list.length - 1)
-        if (unsettled(probe)) return calibrate(probe!, store, direct, fail)
+        // Inside a transaction callback the check waits until that callback has settled.
+        if (!this.commands && unsettled(probe)) return calibrate(probe!, store, direct, fail)
         if (this.db.options.serial ?? probe?.serial) {
           const keys = list.map((key) => exactKey(this.name, key))
           let i = 0
@@ -1649,7 +1730,7 @@ export class Store<
             req = store[method](value)
           } catch (e) {
             if (method === 'delete') keyError(e, table, value)
-            throw e
+            throw unstorable(e, table, values)
           }
           last = req
           const entry: Change | undefined = detailed
@@ -1715,6 +1796,7 @@ export class Store<
     const command: UpdateCommand<T> = (tx, next, emit, fail, serial) => {
       const store = tx.objectStore(this.name)
       const apply = (row: T | undefined, cursor?: IDBCursorWithValue | null) => {
+        let value: T | undefined
         try {
           if (row === undefined) return next()
           const observed =
@@ -1722,10 +1804,12 @@ export class Store<
           // Even an unconsumed write can be awaited later, after its updater mutated the input.
           const old = observed || this.commands ? structuredClone(row) : undefined
           const changed = applyChange(this, row, change, key as Key)
-          // The callback may have mutated its input. Recover the stored value in this transaction.
+          // A callback may have mutated its input. Recover the stored value in this transaction.
           if (changed === undefined)
-            return next(old, old === undefined ? store.get(key as Key) : undefined)
-          const value = changed ?? undefined
+            return !old && typeof change === 'function'
+              ? next(undefined, store.get(key as Key))
+              : next(old ?? row)
+          value = changed ?? undefined
           // Check descriptors before IndexedDB can invoke a getter that
           // changes the object. Only scalar data properties can be copied.
           const copy =
@@ -1770,7 +1854,7 @@ export class Store<
             }
           }
         } catch (e) {
-          fail(e)
+          fail(unstorable(e, this.name, [value]))
         }
       }
       if (command.row) {

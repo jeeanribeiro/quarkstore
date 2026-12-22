@@ -451,6 +451,28 @@ test('devices return what a restored server lost and receive what it gained', as
   await a.sync.flush()
   expect(a.traffic.pushed).toHaveLength(before)
 })
+test('a restored server without space for new rows still takes back an edit it lost', async () => {
+  const path = files()
+  const first = await start({ file: path('live.sqlite') })
+  const a = device(first.endpoint)
+  await a.notes.put({ id: 'z', title: 'x'.repeat(100) })
+  await a.sync.flush()
+  first.backup(path('backup.sqlite'))
+  await a.notes.put({ id: 'z', title: 'y'.repeat(100) })
+  await a.sync.flush()
+  await first.close()
+
+  restoreBackup(path('backup.sqlite'), path('restored.sqlite'))
+  // The older version of z takes 161 bytes. No new row fits in the rest.
+  const second = await start({ file: path('restored.sqlite'), maxStorage: 200 }, first.port)
+  await a.notes.put({ id: 'a' })
+  // The first cycle finds out which version of z the server has.
+  for (let i = 0; i < 2; i++) await expect(a.sync.flush()).rejects.toMatchObject({ status: 507 })
+  const b = device(second.endpoint)
+  await b.sync.flush()
+  expect(await all(b)).toEqual([{ id: 'z', title: 'y'.repeat(100) }])
+  expect(await a.sync.stats()).toMatchObject({ pending: 1, conflicts: 0 })
+})
 test('a change made after the restore is never overwritten by a device that missed it', async () => {
   const { a, server } = await rewind()
   const c = device(server.endpoint)

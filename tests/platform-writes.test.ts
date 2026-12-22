@@ -72,6 +72,51 @@ test('undefined skips observers, live patches and hooks while null publishes a d
     db.close()
   }
 })
+test('a patch that repeats the stored values writes nothing and any other patch is written', async () => {
+  type Patch = { n?: number; text?: string; at?: Date; tags?: string[] }
+  const db = database(crypto.randomUUID(), {
+    version: 1,
+    tables: { items: table<Patch & { id: number }>().primaryKey('id').index('n') },
+  })
+  const stored = { id: 1, n: NaN, text: 'a', at: new Date(5), tags: ['x'] }
+  await db.items.bulkPut([stored, { id: 2, n: 0, text: 'a' }])
+  const events = vi.fn(),
+    hook = vi.fn()
+  const same: Patch[] = [{}, { text: 'a' }, { n: NaN, text: 'a' }]
+  for (const patch of same) expect(await db.items.update(1, patch)).toEqual(stored)
+  const stop = db.observe(events)
+  db.hooks.add(hook)
+  try {
+    for (const patch of same) expect(await db.items.update(1, patch)).toEqual(stored)
+    await db.transaction(['items'], async (tx) => {
+      expect(await tx.items.update(1, { text: 'a' })).toEqual(stored)
+      expect(await tx.items.where({ id: 2 }).updateAll({ n: 0, text: 'a' })).toBe(0)
+    })
+    expect(await db.items.scan().updateAll({ text: 'a' })).toBe(0)
+    expect(events).not.toHaveBeenCalled()
+    expect(hook).not.toHaveBeenCalled()
+    expect(await db.metadata('revision')).toBe(1)
+
+    // An equal object could still be a different value, and a field set to undefined is stored.
+    const written: [number, Patch][] = [
+      [1, { at: new Date(5) }],
+      [1, { tags: ['x'] }],
+      [2, { n: -0 }],
+      [2, { at: undefined }],
+      [2, { text: 'b' }],
+    ]
+    for (const [i, [id, patch]] of written.entries()) {
+      await db.items.update(id, patch)
+      expect(await db.metadata('revision')).toBe(2 + i)
+    }
+    expect(await db.items.get(2)).toStrictEqual({ id: 2, n: -0, text: 'b', at: undefined })
+    expect(await db.items.scan().updateAll({ text: 'b' })).toBe(1)
+    expect(hook).toHaveBeenCalledTimes(6)
+  } finally {
+    stop()
+    db.close()
+  }
+})
 test('failed writes roll back the new value and the revision, without any notification', async () => {
   const db = make(),
     events = vi.fn()
@@ -202,6 +247,100 @@ test('cursor fallback and bounded first pages agree in both directions after del
   } finally {
     if (original) proto.getAllRecords = original
     IDBTransaction.prototype.commit = commit
+    db.close()
+  }
+})
+
+test('errors for values that cannot be stored name the table, the row and the field', async () => {
+  type Item = { id: number; extra?: unknown }
+  const db = database(crypto.randomUUID(), {
+    version: 1,
+    tables: { items: table<Item>().primaryKey('id') },
+  })
+  await db.items.put({ id: 1 })
+  const save = () => {}
+  const self: Record<string, unknown> = { ok: [1] }
+  self.self = self
+  self.list = [new Date(), { save }]
+  const native = new DOMException('from the callback', 'DataCloneError')
+  // An object like this throws as soon as anything looks inside.
+  const { proxy: revoked, revoke } = Proxy.revocable({}, {})
+  revoke()
+  const cases: [string, () => Promise<unknown>][] = [
+    ['items.extra', () => db.items.put({ id: 2, extra: save })],
+    ['items.extra.list[1].save', () => db.items.add({ id: 2, extra: self })],
+    ['items[1].extra', () => db.items.bulkPut([{ id: 2 }, { id: 3, extra: new Proxy([], {}) }])],
+    ['items row', () => db.items.put(new Proxy({ id: 2 }, {}))],
+    ['items.extra', () => db.items.update(1, { extra: Symbol('x') })],
+    ['items.extra', () => db.items.update(1, (r) => ({ ...r, extra: new Proxy({}, {}) }))],
+    ['items.extra.list[0]', () => db.items.put({ id: 2, extra: { list: [revoked] } })],
+    ['items[1].extra', () => db.items.bulkPut([{ id: 2 }, { id: 3, extra: revoked }])],
+    ['items.extra', () => db.items.update(1, { extra: revoked })],
+    ['items.extra', () => db.items.where({ id: 1 }).updateAll({ extra: revoked })],
+    ['items.extra.save', () => db.items.where({ id: 1 }).updateAll({ extra: { save } })],
+    [
+      'items.extra',
+      () =>
+        db.transaction(['items'], async (tx) => {
+          await tx.items.put({ id: 2 })
+          await tx.items.put({ id: 3, extra: save })
+        }),
+    ],
+  ]
+  try {
+    for (const hook of [undefined, () => {}]) {
+      if (hook) db.hooks.add(hook)
+      for (const [place, run] of cases) {
+        const error = (await run().catch((e) => e)) as DOMException
+        expect(error).toBeInstanceOf(DOMException)
+        expect(error.name).toBe('DataCloneError')
+        expect(error.message).toMatch(`${place} cannot be stored. Use plain data`)
+      }
+      const own = () => {
+        throw native
+      }
+      await expect(db.items.update(1, own)).rejects.toBe(native)
+      await expect(db.items.where({ id: 1 }).updateAll(own)).rejects.toBe(native)
+    }
+    expect(await db.items.toArray()).toEqual([{ id: 1 }])
+  } finally {
+    db.close()
+  }
+})
+
+test('unlimited descending reads need no cursor in browsers without getAllRecords', async () => {
+  const db = database(crypto.randomUUID(), {
+    version: 1,
+    tables: { items: table<{ id: number; n: number }>().primaryKey('id').index('n') },
+  })
+  const protos = [IDBIndex.prototype, IDBObjectStore.prototype] as any[]
+  const originals = protos.map((proto) => proto.getAllRecords)
+  const walks = [
+    vi.spyOn(IDBIndex.prototype, 'openCursor'),
+    vi.spyOn(IDBObjectStore.prototype, 'openCursor'),
+  ]
+  try {
+    for (const proto of protos) delete proto.getAllRecords
+    const rows = [5, 2, 8, 1, 7, 3, 6, 4].map((id) => ({ id, n: id % 3 }))
+    await db.items.bulkPut(rows)
+    // Equal index keys follow the primary key, also backwards.
+    const expected = [...rows].sort((a, b) => b.n - a.n || b.id - a.id)
+    const q = db.items.orderBy('n', 'desc')
+    expect(await q.toArray()).toEqual(expected)
+    expect(await db.items.anyOf('n', [0, 2]).orderBy('n', 'desc').toArray()).toEqual(
+      expected.filter((r) => r.n !== 1),
+    )
+    expect(await db.items.between('id', 3, 6).orderBy('id', 'desc').toArray()).toEqual(
+      [6, 5, 4, 3].map((id) => ({ id, n: id % 3 })),
+    )
+    expect(walks.flatMap((walk) => walk.mock.calls)).toEqual([])
+    expect(await q.limit(3).toArray()).toEqual(expected.slice(0, 3))
+    expect((await q.page()).rows).toEqual(expected)
+    const reason = Error('stop')
+    await expect(q.toArray(AbortSignal.abort(reason))).rejects.toBe(reason)
+  } finally {
+    protos.forEach((proto, i) => originals[i] && (proto.getAllRecords = originals[i]))
+    vi.restoreAllMocks()
     db.close()
   }
 })

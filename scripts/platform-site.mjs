@@ -141,5 +141,5 @@ writeFileSync(
 )
 for (const file of readdirSync('bench/db/results').filter((name) => name.endsWith('.json')))
   copyFileSync('bench/db/results/' + file, dir + file)
-for (const file of ['sizes.json', 'summary.json', 'stable-summary.json'])
+for (const file of ['sizes.json', 'summary.json', 'stable-summary.json', 'candidate-summary.json'])
   copyFileSync('bench/db/' + file, dir + file)

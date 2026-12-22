@@ -13,17 +13,22 @@ DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0-rc.1 together.
 - **Review the Sync table list before startup.** Writers now queue existing unsynchronized rows for upload. Use explicit JSON values for properties that other devices need. Undefined object properties stay local and are omitted from replication.
 - **Check conflicts after `start()` and `flush()`.** Both wait for edits committed to active tables before the call, including newer edits queued behind a failed push. Success can still leave conflicts. Review both versions if receipt eviction or server rollback makes a retry uncertain and the two possible histories disagree.
 - **Back up the Sync server before switching versions.** Use the current server’s CLI before installing the candidate on the server. The candidate’s `backup` command converts the 1.1.0 database before copying it. Existing files and partial uploads convert automatically. On downgrade, 1.1.0 can read rows and continue writing. Upload chunk-only files again or upgrade again to read them. Only the newer server can see compact receipts.
-- **Check custom Sync requests.** Malformed requests, including a missing or non-array `operations` field, return HTTP 400. Lists larger than `maxBatch` still return 413. Reusing a retained operation ID with different content returns 409. Use a fresh ID for each new edit.
+- **Check custom Sync requests.** Malformed requests, including a missing or non-array `operations` field, return HTTP 400. Lists larger than `maxBatch` still return 413. Its default is now 500, so set `maxBatch: 64` to keep the previous limit. Reusing a retained operation ID with different content returns 409. Use a fresh ID for each new edit.
 
 ### DB
 
 - Transaction callbacks can await scoped reads and generated keys and return a result after commit. Use `mode: 'readonly'` for a multi-table snapshot.
 - Query several values with `anyOf`, match string prefixes with `startsWith` and index array elements with `multi: true`. Invalid filters and prefixes identify their table, field and value kind. Invalid primary keys in reads, updates and deletes identify their table and value kind.
-- Merge a patch with `update` or edit a selection atomically with `updateAll` and `deleteAll`.
+- Merge a patch with `update` or edit a selection atomically with `updateAll` and `deleteAll`. A patch that repeats the stored values writes nothing and notifies nobody.
 - Empty intervals return no rows and a count of zero once index and pagination requirements are met. `scan()` still allows indexed ordering and pagination.
 - Descending reads of a single index key now return the correct first row and pages in Firefox, including on compound indexes.
 - When equality fixes every field of a single or compound index, reads can use primary key order and skip directly to the requested primary key range. Cursor read diagnostics show how many rows were examined and returned.
-- Batch scheduling no longer chains requests for the rest of a page’s life after two slow gaps. It checks the suspicion with requests that carry no value, confirms chaining every ten seconds and returns to queued requests when the page allows it. Large values, hooks and busy pages keep queued requests. Set `serial` to choose a mode yourself. The `schedule` diagnostic reports each change.
+- Batch scheduling no longer chains requests for the rest of a page’s life after two slow gaps. It checks the suspicion with requests that carry no value, after the callback of a transaction that has one, confirms chaining every ten seconds and returns to queued requests when the page allows it. Large values, hooks and busy pages keep queued requests. Set `serial` to choose a mode yourself. The `schedule` diagnostic reports each change.
+- An operation that finds its connection closed opens the database again and continues. This happens after someone clears the site data or the browser loses its storage process. It used to reject with an `InvalidStateError`.
+- A value that the browser cannot store, such as a function or a proxy from Vue or Svelte state, rejects with a `DataCloneError` that names the table, the row in a batch and the field.
+- An observer or diagnostics listener that throws no longer stops the others or the notification of other tabs. Its error is reported like any uncaught error.
+- Descending reads without a limit need a single request in browsers without `getAllRecords`.
+- Backups keep negative zero, invalid dates, regular expressions, sparse arrays and `Float16Array`. An export used to turn array holes into `null` and to write `Float16Array` values that no restore could read. It now stops at a row that it cannot represent and names the table and key.
 - Internal connection and notification names are available as tables.
 - On Node 22.12 or newer, `require()` loads the same modules as `import` for DB, migrations, Reactive, React, Vue, Svelte, Sync, the Sync server, DevTools and the Wasm JavaScript APIs. DB migrations, Wasm frames and the Sync server include Node10 type mappings.
 
@@ -32,9 +37,16 @@ DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0-rc.1 together.
 - Reactive’s `live(db, tables, read)` watches a computed value from one snapshot and suppresses repeated values by identity.
 - In React, Vue and Svelte, `useQuery` accepts disabled inputs. Both `useQuery` and `useLive` support `keepPrevious`.
 - React’s `useLive` tracks a computation with a dependency list. Vue’s tracks a getter returning a computation. Svelte’s accepts a computation or a readable store of computations. Svelte also exports `createQuery` as `useQuery`.
+- A subscriber that throws no longer stops the others or passes for a failed read or mutation. An error reaches the console when a subscriber has no `error` handler.
+- A live query whose read failed tries again when the page returns to view or comes back online. It used to wait for the next commit.
+- In browsers without `BroadcastChannel`, frequent commits from another tab no longer restart a running read. The query shows that result and then reads again.
 
 ### Sync client
 
+- An up-to-date device no longer downloads the rows that it has just sent. The push reply tells the client whether anyone else wrote in the meantime.
+- Large queues and first downloads need fewer round trips. While the device stores them quickly, pushes grow from 32 to 500 operations and pulls from 128 to 1,000 rows. `batchSize` sets a fixed number of operations.
+- Local writes look for open conflicts once per transaction, not once per row.
+- A long queue on a full workspace costs a few refused requests per cycle. It used to send one request for every row, which could exhaust the rate limit before the pull. Edits that fit still go through.
 - Sync replays an unconfirmed push before sending a newer edit to the same row, including after reload. Disjoint edits still merge after a lost request. When the first outcome is uncertain, a conflict can include the sent value as `alternative`. You can omit it when calling `resolve()`.
 - Startup checks for unsynchronized rows in read-only transactions and rechecks them by key range while queuing small batches. Invalid existing rows stay local while valid changes flow both ways. Startup reports the error after the cycle and checks those rows again on the next start. Invalid values identify the table, key and field.
 - Continuous edits no longer delay scheduled syncs or keep a cycle from pulling. Each cycle sends a row at most once before pulling. Visible tabs with Web Locks share the 250 ms interval between automatic cycles per database. Explicit calls bypass that interval.
@@ -50,6 +62,8 @@ DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0-rc.1 together.
 
 ### Sync server
 
+- `maxBatch` now defaults to 500 operations. The session includes the limit, and push replies include the previous revision of the workspace. Clients from 1.1.0 ignore both fields.
+- A workspace that is over its quota accepts deletions and edits that do not add to its size. After you lowered a quota, it used to refuse those too.
 - Pulls return the latest change per row across compaction. Clients can request larger pages with `limit`. Event streams report the workspace revision on connection and after each committed batch.
 - The server updates usage incrementally and caches counts for up to 10,000 workspaces. Receipts store a digest and expire on compaction after 42 days by default. Quota pressure reclaims eligible files and the oldest receipts before refusing a write.
 - Uploads and downloads use indexed chunks.

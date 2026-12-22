@@ -1,86 +1,86 @@
 {
   "DB": {
     "esbuild": {
-      "min": 24258,
-      "gzip": 9634,
-      "brotli": 8840
+      "min": 25297,
+      "gzip": 10073,
+      "brotli": 9242
     },
     "rollup": {
-      "min": 24636,
-      "gzip": 9335,
-      "brotli": 8541
+      "min": 25673,
+      "gzip": 9735,
+      "brotli": 8893
     }
   },
   "DB + live": {
     "esbuild": {
-      "min": 29088,
-      "gzip": 11250,
-      "brotli": 10327
+      "min": 30338,
+      "gzip": 11756,
+      "brotli": 10761
     },
     "rollup": {
-      "min": 29503,
-      "gzip": 10908,
-      "brotli": 9965
+      "min": 30739,
+      "gzip": 11359,
+      "brotli": 10409
     }
   },
   "Migration": {
     "esbuild": {
-      "min": 4910,
-      "gzip": 2168,
-      "brotli": 1988
+      "min": 5568,
+      "gzip": 2491,
+      "brotli": 2268
     },
     "rollup": {
-      "min": 4984,
-      "gzip": 2146,
-      "brotli": 1955
+      "min": 5652,
+      "gzip": 2458,
+      "brotli": 2240
     }
   },
   "React": {
     "esbuild": {
-      "min": 5419,
-      "gzip": 2280,
-      "brotli": 2065
+      "min": 5622,
+      "gzip": 2359,
+      "brotli": 2139
     },
     "rollup": {
-      "min": 5367,
-      "gzip": 2167,
-      "brotli": 1954
+      "min": 5566,
+      "gzip": 2236,
+      "brotli": 2022
     }
   },
   "Vue": {
     "esbuild": {
-      "min": 5594,
-      "gzip": 2309,
-      "brotli": 2078
+      "min": 5797,
+      "gzip": 2391,
+      "brotli": 2163
     },
     "rollup": {
-      "min": 5564,
-      "gzip": 2193,
-      "brotli": 1958
+      "min": 5763,
+      "gzip": 2267,
+      "brotli": 2035
     }
   },
   "Svelte": {
     "esbuild": {
-      "min": 5399,
-      "gzip": 2255,
-      "brotli": 2026
+      "min": 5602,
+      "gzip": 2332,
+      "brotli": 2112
     },
     "rollup": {
-      "min": 5362,
-      "gzip": 2140,
-      "brotli": 1914
+      "min": 5561,
+      "gzip": 2224,
+      "brotli": 1995
     }
   },
   "Sync client": {
     "esbuild": {
-      "min": 22573,
-      "gzip": 10119,
-      "brotli": 9007
+      "min": 23415,
+      "gzip": 10501,
+      "brotli": 9307
     },
     "rollup": {
-      "min": 22453,
-      "gzip": 9675,
-      "brotli": 8582
+      "min": 23300,
+      "gzip": 10053,
+      "brotli": 8906
     }
   },
   "DevTools": {

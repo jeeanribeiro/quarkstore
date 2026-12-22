@@ -119,35 +119,80 @@ function base64(bytes: Uint8Array) {
   for (let i = 0; i < bytes.length; i += 8192) s += String.fromCharCode(...bytes.subarray(i, i + 8192))
   return btoa(s)
 }
-async function encode(v: any): Promise<any> {
-  if (v === undefined) return ['undefined']
-  if (typeof v === 'bigint') return ['bigint', String(v)]
-  if (typeof v === 'number' && !Number.isFinite(v)) return ['number', String(v)]
-  if (v === null || typeof v !== 'object') return v
-  if (v instanceof Date) return ['date', v.toISOString()]
-  if (v instanceof Blob)
-    return [
-      'blob',
-      base64(new Uint8Array(await v.arrayBuffer())),
-      v.type,
-      ...(typeof File !== 'undefined' && v instanceof File ? [v.name, v.lastModified] : []),
-    ]
-  if (v instanceof ArrayBuffer || ArrayBuffer.isView(v))
-    return [
-      'bytes',
-      base64(
-        v instanceof ArrayBuffer
-          ? new Uint8Array(v)
-          : new Uint8Array(v.buffer, v.byteOffset, v.byteLength),
-      ),
-      v.constructor.name,
-    ]
-  if (Array.isArray(v)) return ['array', await Promise.all(v.map(encode))]
-  if (v instanceof Map || v instanceof Set)
-    return [v instanceof Map ? 'map' : 'set', await encode([...v])]
-  if (Object.getPrototypeOf(v) !== Object.prototype && Object.getPrototypeOf(v) !== null)
-    throw Error('Unsupported export type')
-  return ['object', await Promise.all(Object.entries(v).map(async ([k, x]) => [k, await encode(x)]))]
+// Only the bytes of a blob have to be waited for. Encode everything around them in one pass.
+async function encode(value: unknown): Promise<any> {
+  const blobs: Promise<void>[] = []
+  const unsupported = (v: object): never => {
+    throw Error('Unsupported export type ' + (v.constructor?.name ?? 'object'))
+  }
+  function visit(v: any): any {
+    if (v === undefined) return ['undefined']
+    if (typeof v === 'bigint') return ['bigint', String(v)]
+    // JSON has no infinities or NaN and drops the sign of a negative zero.
+    if (typeof v === 'number') {
+      if (Object.is(v, -0)) return ['number', '-0']
+      return Number.isFinite(v) ? v : ['number', String(v)]
+    }
+    if (v === null || typeof v !== 'object') return v
+    if (v instanceof Date) return ['date', Number.isNaN(+v) ? 'NaN' : v.toISOString()]
+    if (v instanceof RegExp) return ['regexp', v.source, v.flags]
+    if (v instanceof Blob) {
+      const file = typeof File !== 'undefined' && v instanceof File ? [v.name, v.lastModified] : []
+      const result = ['blob', '', v.type, ...file]
+      blobs.push(
+        v.arrayBuffer().then((buffer) => {
+          result[1] = base64(new Uint8Array(buffer))
+        }),
+      )
+      return result
+    }
+    if (v instanceof ArrayBuffer || ArrayBuffer.isView(v)) {
+      const type = v.constructor.name
+      // Never write a view that restore cannot read back.
+      if (!binary(type)) unsupported(v)
+      return [
+        'bytes',
+        base64(
+          v instanceof ArrayBuffer
+            ? new Uint8Array(v)
+            : new Uint8Array(v.buffer, v.byteOffset, v.byteLength),
+        ),
+        type,
+      ]
+    }
+    if (Array.isArray(v)) {
+      const keys = Object.keys(v)
+      // Indexes come first. A hole or a named property shows in the count or in the last key.
+      return keys.length === v.length && (!v.length || keys.at(-1) === String(v.length - 1))
+        ? ['array', v.map(visit)]
+        : ['sparse', v.length, keys.map((k) => [k, visit((v as any)[k])])]
+    }
+    if (v instanceof Map || v instanceof Set) return [v instanceof Map ? 'map' : 'set', visit([...v])]
+    const proto = Object.getPrototypeOf(v)
+    if (proto && proto !== Object.prototype) unsupported(v)
+    return ['object', Object.entries(v).map(([k, x]) => [k, visit(x)])]
+  }
+  const result = visit(value)
+  await Promise.all(blobs)
+  return result
+}
+function binary(type: string) {
+  return [
+    ArrayBuffer,
+    Uint8Array,
+    Uint8ClampedArray,
+    Int8Array,
+    Uint16Array,
+    Int16Array,
+    Uint32Array,
+    Int32Array,
+    BigUint64Array,
+    BigInt64Array,
+    (globalThis as { Float16Array?: Float32ArrayConstructor }).Float16Array,
+    Float32Array,
+    Float64Array,
+    DataView,
+  ].find((c) => c?.name === type) as (new (b: ArrayBuffer) => ArrayBufferView) | undefined
 }
 function decode(v: any): any {
   if (!Array.isArray(v)) return v
@@ -165,6 +210,13 @@ function decode(v: any): any {
       return Object.fromEntries(data.map(([k, x]: any) => [k, decode(x)]))
     case 'array':
       return data.map(decode)
+    case 'sparse': {
+      const result: any[] = Array(data)
+      for (const [k, x] of type) result[k] = decode(x)
+      return result
+    }
+    case 'regexp':
+      return new RegExp(data, type)
     case 'map':
       return new Map(decode(data))
     case 'set':
@@ -177,21 +229,8 @@ function decode(v: any): any {
           ? new Blob([buffer], { type })
           : new File([buffer], name, { type, lastModified })
       if (type === 'ArrayBuffer') return buffer
-      const cls = [
-        Uint8Array,
-        Uint8ClampedArray,
-        Int8Array,
-        Uint16Array,
-        Int16Array,
-        Uint32Array,
-        Int32Array,
-        BigUint64Array,
-        BigInt64Array,
-        Float32Array,
-        Float64Array,
-        DataView,
-      ].find((c) => c.name === type)
-      if (cls) return new (cls as new (b: ArrayBuffer) => ArrayBufferView)(buffer)
+      const view = binary(type)
+      if (view) return new view(buffer)
     }
   }
   throw Error('Invalid backup value')
@@ -222,8 +261,17 @@ export async function* backup(
     let cursor
     do {
       options.signal?.throwIfAborted()
-      const page: { rows: unknown[]; cursor?: unknown } = await query.page(cursor)
-      yield* frame({ name, rows: await encode(page.rows) })
+      const page: { rows: any[]; cursor?: unknown } = await query.page(cursor)
+      const rows = await encode(page.rows).catch(async (cause) => {
+        // A single value stops the export. Name its row.
+        const key = db.options.tables[name].key
+        for (const row of page.rows)
+          await encode(row).catch(({ message }) => {
+            throw Error(name + ' ' + String(row[key]) + ': ' + message, { cause })
+          })
+        throw cause
+      })
+      yield* frame({ name, rows })
       cursor = page.cursor
     } while (cursor)
   }

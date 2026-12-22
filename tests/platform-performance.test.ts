@@ -550,122 +550,202 @@ test('transactions queued behind a check wait for its answer with one request ea
   }
 })
 
-// The callback of an awaited transaction is already running when a check holds its first
-// request back. wait() settles one microtask after the next request for a key is issued, which
-// is the first request of that check: in the same task, or, when away, in a task in which the
+// A transaction with a callback never puts a check ahead of the callback's requests. The results
+// of a check are events of that transaction, and a browser can resume a wait on something else
+// inside one of them, where it passes for a wait on the transaction. order() lists the writes to
+// the table and the requests for key 0 as they are issued. wait() settles one microtask after
+// the next request for key 0, away from the transaction: until another result arrives the
 // transaction takes no request, as after a timer. fake-indexeddb keeps a transaction active
-// between events, so the inactive state lasts until the next result arrives.
-function interrupt(away: boolean) {
+// between events, so the helper refuses those requests itself.
+function order() {
   const proto = IDBObjectStore.prototype,
-    getKey = proto.getKey
+    getKey = proto.getKey,
+    put = proto.put,
+    issued: string[] = []
   let outside = false,
     release: (() => void) | undefined
-  proto.getKey = function (this: IDBObjectStore, key: IDBValidKey | IDBKeyRange) {
+  const refuse = () => {
     if (outside) throw new DOMException('Inactive', 'TransactionInactiveError')
+  }
+  proto.getKey = function (this: IDBObjectStore, key: IDBValidKey | IDBKeyRange) {
+    refuse()
     const request = getKey.call(this, key)
+    if (key === 0) issued.push('key')
     request.addEventListener('success', () => (outside = false))
     const go = release
     release = undefined
     if (go)
       queueMicrotask(() => {
-        outside = away
+        outside = true
         go()
       })
     return request
   }
+  proto.put = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore['put']>) {
+    refuse()
+    if (this.name === 'items') issued.push('put')
+    return put.apply(this, args)
+  }
   return {
+    issued,
     wait: () => new Promise<void>((resolve) => (release = resolve)),
     // An aborted transaction delivers no result. Later operations start in tasks of their own.
     back: () => (outside = false),
     restore() {
       proto.getKey = getKey
+      proto.put = put
     },
   }
 }
 
 test.each(['in flight', 'before write', 'unawaited', 'return', 'reject'])(
-  'a transaction that starts during a check still refuses a callback that waited elsewhere (%s)',
+  'a callback that waited elsewhere while a check is due is refused before the check is sent (%s)',
   async (phase) => {
     const p = page(16),
       db = make(),
-      hook = interrupt(true),
+      o = order(),
       observer = vi.fn()
     const stop = db.observe(observer)
+    const writes = phase === 'in flight' || phase === 'unawaited'
     try {
       await db.items.put(record(1))
       await db.items.put(record(2))
       expect(p.checks()).toBe(0)
       observer.mockClear()
+      o.issued.length = 0
       await expect(
         db.transaction(['items'], async (tx) => {
-          if (phase === 'in flight' || phase === 'unawaited') tx.items.put(record(3))
-          await hook.wait()
+          if (writes) tx.items.put(record(3))
+          await o.wait()
           if (phase === 'reject') throw Error('foreign rejection')
           if (phase === 'in flight' || phase === 'before write') await tx.items.put(record(4))
           return 1
         }),
       ).rejects.toThrow(/idle.*await tx/)
-      hook.back()
-      // Only the request that waits for an earlier answer was sent. Nothing was written.
-      expect(p.checks()).toBe(1)
+      o.back()
+      // The callback's write went out first. The one request for key 0 asked whether the
+      // callback was still with its transaction. Nothing was written.
+      expect(o.issued).toEqual(writes ? ['put', 'key'] : ['key'])
       expect(await db.items.count()).toBe(2)
       expect(await db.metadata('revision')).toBe(2)
       expect(observer).not.toHaveBeenCalled()
-      // The page still gets its answer from the next operation.
+      // The page gets its answer from the next operation.
       await db.items.update(1, bump)
       expect(p.checks()).toBe(5)
       expect(p.cursor).toHaveBeenCalledWith(1)
     } finally {
       stop()
-      hook.restore()
+      o.restore()
       p.restore()
       db.close()
     }
   },
 )
 
-test('a callback that goes on in the same task during a check keeps its transaction', async () => {
+test('a transaction with a callback answers a pending check once the callback has settled', async () => {
   const p = page(16),
     db = make(),
     modes = reported(db),
-    hook = interrupt(false),
+    o = order(),
     error = Error('callback failed')
   try {
     await db.items.put(record(1))
     await db.items.put(record(2))
-    // Calls made while the check is on its way are queued behind it, in order.
-    const issued = p.trace('put')
+    o.issued.length = 0
+    let seen = -1
     expect(
       await db.transaction(['items'], async (tx) => {
-        await hook.wait()
         tx.items.put(record(3))
         await null
-        return await tx.items.put(record(4))
+        const key = await tx.items.put(record(4))
+        seen = p.checks()
+        return key
       }),
     ).toBe(4)
+    // Both writes had their results before anything was asked. The four requests of the check
+    // followed the callback, after the requests that ask whether it is still there.
+    expect(seen).toBe(0)
+    expect(o.issued.join(' ')).toMatch(/^put put( key){4,6}$/)
+    expect(modes).toEqual([])
+    let asked = p.checks()
+    await db.items.update(1, bump)
+    expect(p.checks()).toBe(asked)
+    expect(p.cursor).toHaveBeenCalledTimes(1)
     expect(modes).toEqual(['serial'])
-    expect(issued).toEqual([0, 1])
-    // The callback can also settle before the answer arrives.
+    // A read inside a callback does not ask either. It uses the answer the page has.
     p.clock.now += 1e4
+    const issued = p.trace('get')
     expect(
-      await db.transaction(['items'], async (tx) => {
-        await hook.wait()
-        tx.items.put(record(5))
-        return 7
-      }),
-    ).toBe(7)
+      await db.transaction(
+        ['items'],
+        async (tx) => {
+          const rows = await tx.items.getMany([4, 1, 9])
+          seen = p.checks()
+          return rows.map((row) => row?.id)
+        },
+        { mode: 'readonly' },
+      ),
+    ).toEqual([4, 1, undefined])
+    expect(seen).toBe(asked)
+    expect(issued).toEqual([0, 1, 2])
+    expect(p.checks()).toBeGreaterThanOrEqual(asked + 4)
+    // A callback that fails sends no check. The next operation does.
     p.clock.now += 1e4
+    asked = p.checks()
     await expect(
       db.transaction(['items'], async (tx) => {
-        tx.items.put(record(6))
-        await hook.wait()
+        tx.items.put(record(5))
         throw error
       }),
     ).rejects.toBe(error)
-    expect((await db.items.toArray()).map((r) => r.id)).toEqual([1, 2, 3, 4, 5])
-    expect(await db.metadata('revision')).toBe(4)
+    expect(p.checks()).toBeLessThan(asked + 4)
+    asked = p.checks()
+    await db.items.update(1, bump)
+    expect(p.checks()).toBe(asked + 4)
+    expect(modes).toEqual(['serial'])
+    expect((await db.items.toArray()).map((r) => r.id)).toEqual([1, 2, 3, 4])
+    expect(await db.metadata('revision')).toBe(5)
   } finally {
-    hook.restore()
+    o.restore()
+    p.restore()
+    db.close()
+  }
+})
+
+test('a transaction with a callback chains its requests while a suspicion has no answer', async () => {
+  const p = page(),
+    db = make(),
+    modes = reported(db)
+  const busy = () => {
+    p.clock.now += 20
+  }
+  db.hooks.add(busy)
+  try {
+    // Work between events looks like a slow page until a check says otherwise.
+    await db.items.bulkPut([record(1), record(2), record(3)])
+    db.hooks.delete(busy)
+    expect(p.checks()).toBe(0)
+    let seen = -1
+    const once = () =>
+      db.transaction(['items'], async (tx) => {
+        await tx.items.update(1, bump)
+        seen = p.checks()
+      })
+    await once()
+    // Chained: an update reads and writes through one cursor. Nothing was asked before it.
+    expect(seen).toBe(0)
+    expect(p.cursor).toHaveBeenCalledTimes(1)
+    // The check followed the callback and cleared the page. The next callback is not chained
+    // and only asks whether it is still there.
+    const asked = p.checks()
+    expect(asked).toBeGreaterThanOrEqual(4)
+    await once()
+    expect(p.checks()).toBeLessThan(asked + 4)
+    expect(p.cursor).toHaveBeenCalledTimes(1)
+    expect(modes).toEqual([])
+    expect((await db.items.get(1))?.score).toBe(3)
+    expect(await db.metadata('revision')).toBe(3)
+  } finally {
     p.restore()
     db.close()
   }

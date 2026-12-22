@@ -20,6 +20,20 @@ export interface Live<T, Data = T | undefined> {
 }
 export type StatusSource<T> = { getStatus(): T; subscribe(listener: (state: T) => void): () => void }
 type Observer<T> = { next: (data: T) => void; error?: (error: unknown) => void }
+// Report an error that nobody handles like any uncaught error. What a subscriber throws must
+// not stop the others, or pass for a failed read or mutation.
+function report(error: unknown) {
+  queueMicrotask(() => {
+    throw error
+  })
+}
+function call(fn: () => void) {
+  try {
+    fn()
+  } catch (error) {
+    report(error)
+  }
+}
 const groups = new WeakMap<Database, Map<string | symbol, Channel>>()
 function fingerprint(value: any): string {
   if (value instanceof Date) return 'D' + +value
@@ -67,7 +81,7 @@ class Channel {
   ) {}
   private publish(state: Snapshot<unknown>) {
     this.state = state
-    for (const notify of this.listeners) notify()
+    for (const notify of this.listeners) call(notify)
   }
   private cancel() {
     this.controller?.abort()
@@ -90,7 +104,12 @@ class Channel {
       )
         this.publish({ data, loading: false })
     } catch (error) {
-      if (!request.signal.aborted) this.publish({ data: this.state.data, error, loading: false })
+      // Failing again in the same way changes nothing for the subscribers.
+      if (
+        !request.signal.aborted &&
+        !('error' in this.state && String(this.state.error) === String(error))
+      )
+        this.publish({ data: this.state.data, error, loading: false })
     } finally {
       if (this.controller === request) {
         this.controller = undefined
@@ -190,14 +209,17 @@ class Channel {
   private reconcile = async () => {
     try {
       const current = (await this.query.db.metadata<number>('revision')) ?? 0
+      const first = this.revision === undefined
       if (
         this.listeners.size &&
-        (this.revision === undefined ||
-          current > this.revision ||
-          (this.state.loading && !this.controller && !this.timer))
+        (first ||
+          current > this.revision! ||
+          // A browser can abort a read when it suspends the page. No commit would repeat it.
+          (('error' in this.state || this.state.loading) && !this.controller && !this.timer))
       ) {
         this.revision = current
-        await this.refresh()
+        if (first) await this.refresh()
+        else this.invalidate()
       }
     } catch (error) {
       if (this.listeners.size) this.publish({ ...this.state, error, loading: false })
@@ -271,15 +293,17 @@ export function live(
     listen,
     refresh: () => current()?.refresh(),
     subscribe(observer) {
+      // An observer can be an object with state of its own. Call its methods on it.
+      const target: Observer<unknown> = typeof observer === 'function' ? { next: observer } : observer
       const notify = () => {
         const state = snapshot()
-        const { data, loading, error } = state
         if ('error' in state) {
-          if (typeof observer !== 'function') observer.error?.(error)
-        } else if (!loading) (typeof observer === 'function' ? observer : observer.next)(data)
+          if (target.error) target.error(state.error)
+          else report(state.error)
+        } else if (!state.loading) target.next(state.data)
       }
       const unsubscribe = listen(notify)
-      notify()
+      call(notify)
       return { unsubscribe }
     },
   }
@@ -291,13 +315,13 @@ export function mutation<A extends unknown[], R>(work: (...args: A) => Promise<R
   const observers = new Set<(s: MutationState<R>) => void>()
   const update = (next: MutationState<R>) => {
     state = next
-    for (const fn of observers) fn(next)
+    for (const fn of observers) call(() => fn(next))
   }
   return {
     getStatus: () => state,
     subscribe(fn: (s: MutationState<R>) => void) {
       observers.add(fn)
-      fn(state)
+      call(() => fn(state))
       return () => {
         observers.delete(fn)
       }

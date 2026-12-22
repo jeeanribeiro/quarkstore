@@ -58,7 +58,7 @@ const lost =
     return response
   }
 
-test('steady sync writes check one binding and issue two metadata requests per row', async () => {
+test('steady sync writes check the binding and the conflicts once and queue each row', async () => {
   const db = open()
   const sync = client(db, { userId: 'alice' })
   await db.tasks.put(row('initial'))
@@ -85,7 +85,7 @@ test('steady sync writes check one binding and issue two metadata requests per r
   expect.soft(requests).toBe(5)
   requests = 0
   await db.tasks.bulkPut(Array.from({ length: 50 }, (_, i) => row('bulk', String(i))))
-  expect.soft(requests).toBe(103)
+  expect.soft(requests).toBe(54)
   expect(await sync.stats()).toMatchObject({ pending: 51, conflicts: 0 })
   expect(await db.metadata(['pending', 'tasks', 'a'])).toMatchObject({ value: row('update') })
 })
@@ -168,6 +168,10 @@ test.each([
   'reading page',
 ])('closing %s preserves the newest edit through a restart', async (cut) => {
   const endpoint = await serve()
+  // A push needs no pull unless the server has a change that this device lacks.
+  const peer = open()
+  await peer.tasks.put(row('peer', 'b'))
+  await client(peer, { endpoint }).start()
   const db = open()
   const sync = client(db, {
     endpoint,
@@ -213,6 +217,229 @@ test.each([
   await client(remote, { endpoint }).start()
   expect(await remote.tasks.get('a')).toEqual(row('two'))
   expect(await next.conflicts()).toEqual([])
+})
+
+test('a device that is up to date does not download the rows it has just sent', async () => {
+  const endpoint = await serve()
+  const db = open(),
+    peer = open()
+  let requests: string[] = []
+  let answered: (() => Promise<unknown>) | undefined
+  const sync = client(db, {
+    endpoint,
+    batchSize: 4,
+    fetch: async (url, init) => {
+      const name = action(url)!
+      requests.push(name === 'pull' ? name + ' ' + body(init).cursor : name)
+      const response = await fetch(url, init)
+      if (name !== 'push') return response
+      await answered?.()
+      answered = undefined
+      return response
+    },
+  })
+  const other = client(peer, { endpoint })
+  const rows = (title: string) => Array.from({ length: 10 }, (_, i) => row(title, String(i)))
+  await db.tasks.bulkPut(rows('mine'))
+  await sync.flush()
+  expect(requests).toEqual(['session', 'push', 'push', 'push'])
+  expect(await db.metadata('cursor')).toBe(10)
+  expect(sync.getStatus()).toMatchObject({ pending: 0, sent: 10, received: 0 })
+  await other.flush()
+  expect(await peer.tasks.toArray()).toEqual(rows('mine'))
+
+  // A change that the device lacks has to follow the push.
+  await peer.tasks.put(row('theirs', 'x'))
+  await other.flush()
+  requests = []
+  await db.tasks.put(row('again', '0'))
+  await sync.flush()
+  expect(requests).toEqual(['session', 'push', 'pull 10'])
+  expect(await db.tasks.get('x')).toEqual(row('theirs', 'x'))
+  expect(await db.metadata('cursor')).toBe(12)
+
+  // So does one that arrives between two batches. The first batch still counts.
+  requests = []
+  answered = async () => {
+    await peer.tasks.put(row('between', 'y'))
+    await other.flush()
+  }
+  await db.tasks.bulkPut(rows('new').slice(0, 8))
+  await sync.flush()
+  expect(requests).toEqual(['session', 'push', 'push', 'pull 16'])
+  expect(await db.tasks.get('y')).toEqual(row('between', 'y'))
+  await other.flush()
+  expect(await peer.tasks.toArray()).toEqual(await db.tasks.toArray())
+  expect(await db.metadata('cursor')).toBe(21)
+  expect(await peer.metadata('cursor')).toBe(21)
+})
+
+test('a push is followed by a pull after a lost reply or without the previous revision', async () => {
+  const endpoint = await serve()
+  const db = open()
+  let requests: (string | null)[] = []
+  let answer: 'lost' | 'old' | 'null' | undefined = 'lost'
+  const sync = client(db, {
+    endpoint,
+    fetch: async (url, init) => {
+      requests.push(action(url))
+      const response = await fetch(url, init)
+      if (action(url) !== 'push' || !answer) return response
+      if (answer === 'lost') throw Error('lost answer')
+      const { previous, ...reply } = (await response.json()) as { previous: number }
+      expect(previous).toBe(answer === 'old' ? 1 : 2)
+      return Response.json(answer === 'old' ? reply : { ...reply, previous: null })
+    },
+  })
+  await db.tasks.put(row('one'))
+  await expect(sync.flush()).rejects.toThrow('lost answer')
+  answer = undefined
+  await sync.flush()
+  expect(requests).toEqual(['session', 'push', 'session', 'push', 'pull'])
+  for (const [i, server] of (['old', 'null'] as const).entries()) {
+    requests = []
+    answer = server
+    await db.tasks.put(row(server))
+    await sync.flush()
+    expect(requests).toEqual(['session', 'push', 'pull'])
+    expect(await db.metadata('cursor')).toBe(i + 2)
+  }
+  expect(await sync.stats()).toMatchObject({ pending: 0, conflicts: 0 })
+})
+
+test('a full workspace refuses a few requests, not one per row, and still gives and takes changes', async () => {
+  const quota = { file: ':memory:', maxStorage: 20000 }
+  const server = createSyncServer({ ...quota, authorize: (id) => ({ id, role: 'owner' }) })
+  clean.push(() => server.close())
+  const endpoint = await server.listen()
+  const db = open(),
+    peer = open()
+  const other = client(peer, { endpoint })
+  await peer.tasks.put(row('x'.repeat(10000), 'old'))
+  await other.flush()
+  let refused = 0
+  const sync = client(db, {
+    endpoint,
+    fetch: async (url, init) => {
+      const response = await fetch(url, init)
+      if (response.status === 507) refused++
+      return response
+    },
+  })
+  const full = async () => {
+    refused = 0
+    await expect(sync.flush()).rejects.toMatchObject({ status: 507 })
+    expect(refused).toBeLessThan(15)
+    return (await sync.stats()).pending
+  }
+  await sync.flush()
+  await peer.tasks.put(row('from peer', 'peer'))
+  await other.flush()
+
+  await db.tasks.bulkPut(
+    Array.from({ length: 600 }, (_, i) => row('y'.repeat(300), 'n' + String(i).padStart(3, '0'))),
+  )
+  await db.tasks.put(row('fits', 'small'))
+  await db.tasks.delete('old')
+  const pending = await full()
+  expect(await db.tasks.get('peer')).toEqual(row('from peer', 'peer'))
+  // The deletion made room for more rows. After those the workspace is full again.
+  const left = await full()
+  expect(left).toBeLessThan(pending - 10)
+  expect(await full()).toBe(left)
+  await other.flush()
+  expect(await peer.tasks.get('old')).toBeUndefined()
+  expect(await peer.tasks.get('small')).toEqual(row('fits', 'small'))
+  expect(await sync.conflicts()).toEqual([])
+})
+
+test('a full workspace still answers for an operation whose reply was lost', async () => {
+  const server = createSyncServer({
+    file: ':memory:',
+    maxStorage: 1000,
+    authorize: (id) => ({ id, role: 'owner' }),
+  })
+  clean.push(() => server.close())
+  const endpoint = await server.listen()
+  const db = open(),
+    peer = open()
+  const pushes: Operation[][] = []
+  const sync = client(db, { endpoint, fetch: lost(1, pushes) })
+  const other = client(peer, { endpoint })
+  await db.tasks.put(row('z'.repeat(400), 'z'))
+  await expect(sync.flush()).rejects.toThrow('lost answer')
+  await other.flush()
+  await peer.tasks.update('z', { slug: 'peer' })
+  await other.flush()
+
+  // The second of these is refused and needs less space than the row above.
+  await db.tasks.bulkPut([row('a'.repeat(390), 'a'), row('b'.repeat(390), 'b')])
+  await db.tasks.update('z', { title: 'Z'.repeat(400) })
+  await db.tasks.put(row('c'.repeat(395), 'c'))
+  await expect(sync.flush()).rejects.toMatchObject({ status: 507 })
+  // Only the receipt of the first title tells that the new one replaces it.
+  expect(await sync.conflicts()).toEqual([])
+  await sync.flush().catch(() => {})
+  await other.flush()
+  const latest = { ...row('Z'.repeat(400), 'z'), slug: 'peer' }
+  expect(await db.tasks.get('z')).toEqual(latest)
+  expect(await peer.tasks.get('z')).toEqual(latest)
+})
+
+test.each<[string, (db: DB) => Promise<unknown>]>([
+  ['a new row', (db) => db.tasks.put(row(''))],
+  [
+    'the deletion of a row that was never sent',
+    async (db) => {
+      await db.tasks.put(row(''))
+      await db.tasks.delete('a')
+    },
+  ],
+])('%s that a full workspace refuses does not hold back an edit that fits', async (_, first) => {
+  // The server counts a document, its table and key and 32 bytes, so the row z takes 61 of
+  // these. The other 43 are too few for any new row, but let that document grow by 40.
+  const server = createSyncServer({
+    file: ':memory:',
+    maxStorage: 104,
+    authorize: (id) => ({ id, role: 'owner' }),
+  })
+  clean.push(() => server.close())
+  const endpoint = await server.listen()
+  const db = open(),
+    peer = open()
+  const sync = client(db, { endpoint })
+  await db.tasks.put(row('', 'z'))
+  await sync.flush()
+  await first(db)
+  await db.tasks.put(row('z'.repeat(40), 'z'))
+  await expect(sync.flush()).rejects.toMatchObject({ status: 507 })
+  await client(peer, { endpoint }).flush()
+  expect(await peer.tasks.toArray()).toEqual([row('z'.repeat(40), 'z')])
+  expect(await sync.stats()).toMatchObject({ pending: 1, conflicts: 0 })
+})
+
+test('a server that stores every version can refuse a large edit and still take small rows', async () => {
+  const endpoint = await serve()
+  const db = open(),
+    peer = open()
+  let full = false
+  const sync = client(db, {
+    endpoint,
+    // The log of 1.1.0 needs room for the whole document, even if the row does not grow.
+    fetch: async (url, init) =>
+      full && action(url) === 'push' && String(init!.body).length > 1000
+        ? new Response('', { status: 507 })
+        : fetch(url, init),
+  })
+  await db.tasks.put(row('a'.repeat(1000)))
+  await sync.flush()
+  full = true
+  await db.tasks.put(row('b'.repeat(1000)))
+  await db.tasks.put(row('fits', 'small'))
+  await expect(sync.flush()).rejects.toMatchObject({ status: 507 })
+  await client(peer, { endpoint }).flush()
+  expect(await peer.tasks.toArray()).toEqual([row('a'.repeat(1000)), row('fits', 'small')])
+  expect(await sync.stats()).toMatchObject({ pending: 1, conflicts: 0 })
 })
 
 test('another tab without locks replays an outstanding push before merging a pulled revision', async () => {
@@ -1016,6 +1243,33 @@ test('stop cancels an active request without charging a retry or leaving an erro
   await sync.start().catch(() => {})
   expect(sync.getStatus()).toMatchObject({ state: 'idle', retries: 0, error: undefined })
 })
+test('the documented fetch gives up on a dead connection and the next cycle delivers the edit', async () => {
+  const endpoint = await serve()
+  let hang = true
+  const db = open()
+  const sync = client(db, {
+    endpoint,
+    fetch: (url, init) => {
+      if (String(url).includes('action=events')) return fetch(url, init)
+      const signal = AbortSignal.any([init!.signal!, AbortSignal.timeout(hang ? 20 : 5000)])
+      if (hang && action(url) === 'push')
+        return new Promise((_, reject) => {
+          signal.addEventListener('abort', () => reject(signal.reason))
+        })
+      return fetch(url, { ...init, signal })
+    },
+  })
+  await db.tasks.put(row('kept'))
+  await expect(sync.flush()).rejects.toMatchObject({ name: 'TimeoutError' })
+  expect(sync.getStatus()).toMatchObject({ state: 'error', pending: 1, retries: 1 })
+  hang = false
+  await sync.flush()
+  expect(sync.getStatus()).toMatchObject({ state: 'ready', pending: 0, retries: 0 })
+
+  const other = open()
+  await client(other, { endpoint }).flush()
+  expect(await other.tasks.toArray()).toEqual([row('kept')])
+})
 test('configuration failures identify the individual mistake', () => {
   const db = open()
   expect(() => client(db, { workspace: '' })).toThrow(/workspace/)
@@ -1083,7 +1337,17 @@ test('an equal startup document preserves local optional fields without a row wr
   expect(seen).not.toHaveBeenCalled()
 })
 
-test('a full first pull uses the requested page size and commits each cursor with its rows', async () => {
+// Storing a batch or a page takes this long from now on, whatever the speed of the machine.
+function storageTakes(ms: number) {
+  let time = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => (time += ms))
+}
+
+test.each([
+  { ms: 10, expected: [128, 256, 512, 1000, 104] },
+  { ms: 60, expected: [...Array(15).fill(128), 80] },
+])('a full first pull asks for pages that suit storage taking $ms ms', async ({ ms, expected }) => {
+  storageTakes(ms)
   const db = open()
   const pages: number[] = [],
     counts: number[] = [],
@@ -1093,7 +1357,6 @@ test('a full first pull uses the requested page size and commits each cursor wit
     fetch: async (url, init) => {
       if (action(url) !== 'pull') return Response.json({ id: 'alice' })
       const { cursor, limit } = body(init)
-      expect(limit).toBeGreaterThan(64)
       const count = Math.min(2000 - cursor, limit)
       pages.push(count)
       positions.push((await db.metadata<number>('cursor')) ?? 0)
@@ -1109,11 +1372,57 @@ test('a full first pull uses the requested page size and commits each cursor wit
     },
   })
   await sync.start()
-  expect(pages).toHaveLength(16)
+  expect(pages).toEqual(expected)
+  // Each page still commits once, together with its cursor.
   expect(counts).toEqual(pages)
   expect(positions).toEqual(counts.map((_, i) => counts.slice(0, i).reduce((sum, n) => sum + n, 0)))
   expect(await db.metadata('cursor')).toBe(2000)
   expect(await db.tasks.count()).toBe(2000)
+})
+
+test.each([
+  { name: 'fast storage', ms: 10, expected: [32, 64, 128, 256, 120] },
+  { name: 'slow storage', ms: 60, expected: [...Array(18).fill(32), 24] },
+  {
+    name: 'a server with a lower limit',
+    ms: 10,
+    maxBatch: 100,
+    expected: [32, 64, ...Array(5).fill(100), 4],
+  },
+  { name: 'an older server', ms: 10, legacy: true, expected: [...Array(18).fill(32), 24] },
+  { name: 'a chosen size', ms: 10, batchSize: 250, expected: [250, 250, 100] },
+  { name: 'a chosen size over the limit', ms: 10, batchSize: 900, expected: [500, 100] },
+])('a large queue goes out in batches that suit $name', async (options) => {
+  storageTakes(options.ms)
+  const server = createSyncServer({
+    file: ':memory:',
+    maxBatch: options.maxBatch,
+    authorize: (id) => ({ id, role: 'owner' }),
+  })
+  clean.push(() => server.close())
+  const endpoint = await server.listen()
+  const db = open(),
+    peer = open()
+  const batches: number[] = []
+  const sync = client(db, {
+    endpoint,
+    batchSize: options.batchSize,
+    fetch: async (url, init) => {
+      if (action(url) === 'push') batches.push(body(init).operations.length)
+      const response = await fetch(url, init)
+      if (action(url) !== 'session' || !options.legacy) return response
+      const { maxBatch, ...session } = (await response.json()) as { maxBatch: number }
+      expect(maxBatch).toBe(500)
+      return Response.json(session)
+    },
+  })
+  const rows = Array.from({ length: 600 }, (_, i) => row('mine', String(i).padStart(3, '0')))
+  await db.tasks.bulkPut(rows)
+  await sync.flush()
+  expect(batches).toEqual(options.expected)
+  expect(await sync.stats()).toMatchObject({ pending: 0, sent: 600 })
+  await client(peer, { endpoint }).flush()
+  expect(await peer.tasks.toArray()).toEqual(rows)
 })
 
 test('a hidden page without locks keeps its own stream and reconnects when visible', async () => {

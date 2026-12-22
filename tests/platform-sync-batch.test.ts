@@ -140,3 +140,33 @@ test('equal-looking keys in different tables and key types retain distinct bases
   ])
   expect(await sync.stats()).toMatchObject({ pending: 0, conflicts: 0 })
 })
+
+test('edits reach the open conflicts of their rows before and after the only lookup answers', async () => {
+  const { db, sync, pull } = device()
+  await pull(['a', 'b', 'c', 'd'].map((id, i) => change(id, i + 1)))
+  await pull([change('b', 5), change('d', 6)], () => db.tasks.bulkPut([row('b'), row('d')]))
+  expect(await sync.stats()).toMatchObject({ pending: 0, conflicts: 2 })
+
+  await db.tasks.bulkPut(['a', 'b', 'c', 'd'].map((id) => row(id, 'batch')))
+  const local = async () => (await sync.conflicts()).map((c) => c.local)
+  expect(await local()).toEqual([row('b', 'batch'), row('d', 'batch')])
+  expect(await sync.stats()).toMatchObject({ pending: 2, conflicts: 2 })
+
+  await db.transaction(['tasks'], async (tx) => {
+    await tx.tasks.put(row('b', 'first'))
+    await tx.tasks.get('a')
+    await tx.tasks.put(row('c', 'later'))
+    await tx.tasks.put(row('d', 'later'))
+    await tx.tasks.delete('b')
+  })
+  expect(await local()).toEqual([null, row('d', 'later')])
+  expect(await sync.stats()).toMatchObject({ pending: 2, conflicts: 2 })
+  expect(await db.metadata(['pending', 'tasks', 'c'])).toMatchObject({ value: row('c', 'later') })
+
+  // The last conflict goes away in the transaction that queues its row.
+  const [first, second] = await sync.conflicts()
+  await sync.resolve(first, 'local')
+  await sync.resolve(second, row('d', 'merged'))
+  expect(await sync.stats()).toMatchObject({ pending: 4, conflicts: 0 })
+  expect(await db.metadata(['pending', 'tasks', 'd'])).toMatchObject({ value: row('d', 'merged') })
+})

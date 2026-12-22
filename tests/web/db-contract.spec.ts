@@ -134,3 +134,87 @@ test('preview databases retain table names, committed revisions and per-batch ma
     records: [{ id: 3, title: 'third' }],
   })
 })
+
+test('every operation continues on a new connection after its handle was closed elsewhere', async ({
+  page,
+}) => {
+  const result = await page.evaluate(async () => {
+    const { database, table } = (
+      window as Window & typeof globalThis & { DatabasePreview: typeof import('@quarkstore/db') }
+    ).DatabasePreview
+    const db = database(crypto.randomUUID(), {
+      version: 1,
+      tables: { items: table<{ id: number; title: string }>().primaryKey('id').index('title') },
+    })
+    const steps: Record<string, unknown> = {}
+    // Closing a handle directly sends no event, just like a browser that is about to report a
+    // lost connection: the next transaction is the first to find out.
+    async function closed<T>(name: string, run: () => Promise<T>) {
+      ;(await db.open()).close()
+      steps[name] = await run().catch(String)
+    }
+    try {
+      await closed('put', () => db.items.put({ id: 1, title: 'one' }))
+      await closed('get', () => db.items.get(1))
+      await closed('bulkPut', () => db.items.bulkPut([{ id: 2, title: 'two' }]))
+      await closed('query', () => db.items.where({ title: 'two' }).toArray())
+      await closed('transaction', () =>
+        db.transaction(['items'], async (tx) => {
+          const row = await tx.items.get(1)
+          await tx.items.put({ id: 3, title: row!.title + ' and more' })
+          return tx.items.count()
+        }),
+      )
+      await closed('batch', () =>
+        db.transaction(['items'], (tx) => {
+          tx.items.delete(2)
+        }),
+      )
+      await closed('burst', () => Promise.all([db.items.get(1), db.items.get(2), db.items.get(3)]))
+      return steps
+    } finally {
+      db.close()
+      indexedDB.deleteDatabase(db.name)
+    }
+  })
+  expect(result).toEqual({
+    put: 1,
+    get: { id: 1, title: 'one' },
+    bulkPut: undefined,
+    query: [{ id: 2, title: 'two' }],
+    transaction: 3,
+    batch: undefined,
+    burst: [{ id: 1, title: 'one' }, undefined, { id: 3, title: 'one and more' }],
+  })
+})
+
+test('clearing the site data under an open page leaves a working, empty database', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium can clear one origin from a test')
+  await page.evaluate(async () => {
+    const { database, table } = (window as any).DatabasePreview
+    const db = database('cleared-' + crypto.randomUUID(), {
+      version: 1,
+      tables: { items: table().primaryKey('id') },
+    })
+    await db.items.put({ id: 1 })
+    Object.assign(window, { cleared: db })
+  })
+  const devtools = await page.context().newCDPSession(page)
+  await devtools.send('Storage.clearDataForOrigin', {
+    origin: new URL(page.url()).origin,
+    storageTypes: 'indexeddb',
+  })
+  const result = await page.evaluate(async () => {
+    const { cleared: db } = window as any
+    const before = await db.items.count()
+    await db.items.put({ id: 2 })
+    const rows = await db.items.toArray()
+    db.close()
+    indexedDB.deleteDatabase(db.name)
+    return { before, rows }
+  })
+  expect(result).toEqual({ before: 0, rows: [{ id: 2 }] })
+})

@@ -24,6 +24,19 @@ Use Svelte 5 stores with direct queries or a readable store of queries.
 
 The last unsubscribe releases the query. Read loading and error from the query or mutation store. The optional connection store reflects the sync client's status. Server rendering uses the loading snapshot.
 
+## Saving state
+
+Browsers cannot store the proxies that `$state` creates. Pass a snapshot instead.
+
+```svelte
+<script>
+  let draft = $state({ id: crypto.randomUUID(), title: '', tags: [] })
+  const save = () => db.tasks.put($state.snapshot(draft))
+</script>
+```
+
+`{ ...draft }` is not enough, because its nested objects and arrays are still proxies. The write then rejects with a `DataCloneError` that names the table and the field. Rows from `createQuery` and `useLive` are plain objects and need no conversion.
+
 ## Optional filters and live values
 
 Use a derived store to capture each selected value before the read callback runs. This example uses the database from the DB quick start.

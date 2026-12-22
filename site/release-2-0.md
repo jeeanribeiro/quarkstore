@@ -74,6 +74,8 @@ Object properties set to `undefined` stay local and count as absent on the wire.
 
 After a lost reply, the client retries the original push before sending a newer edit to that row. If the server has lost the receipt, the client may be unable to tell whether the first push succeeded. It merges from both possible starting points and asks for review unless both merges succeed and agree. Compare `base` with `alternative` when present. See [Offline operations in the Sync README](../packages/sync/README.md#offline-operations).
 
+A tab that still runs 1.1.0 after you deploy the candidate shares the database and the queue with the new tabs. If a new tab loses a reply, the old tab does not know about that attempt and can record a conflict between your own versions. Both versions stay in the conflict for review. Ask people to reload old tabs.
+
 In 1.1.0 a remote document whose primary key field differed from the key of its row stopped every pull with `Remote primary key mismatch`. The candidate keeps the device’s own row, records a conflict whose `fields` include the primary key and syncs everything else. Choose `'local'` or pass a document that carries the key of its row. 1.1.0 clients on the same workspace still stop at such a row.
 
 ## Upgrade the Sync server
@@ -84,7 +86,7 @@ The candidate converts receipts and uploads as soon as it opens the file. The ca
 
 You can upgrade the server first and roll out clients in stages, or upgrade clients first.
 
-- Check custom clients for malformed requests. A missing or non-array `operations` field now returns HTTP 400. A batch over `maxBatch` still returns 413.
+- Check custom clients for malformed requests. A missing or non-array `operations` field now returns HTTP 400. A batch over `maxBatch` still returns 413. The default rises from 64 to 500 operations. Set `maxBatch: 64` if other code relies on the previous limit.
 - Retry the same operation with the same ID, table, key and value. Reusing a retained ID with different content returns HTTP 409. Give a new edit a new ID.
 - Compaction removes receipts after the retention period (42 days by default). Quota pressure can reclaim the oldest receipts sooner. Keep the conflict review path available even for recent edits.
 
@@ -113,17 +115,19 @@ Back up the server again before switching versions. A test on one SQLite file fo
 
 These checks ran on Windows 11 with Node 24.13.
 
-- With coverage enabled, 493 tests passed in the unit suite, including 422 in the platform suite.
-- All 222 browser tests passed across Chromium 151, Firefox 153 and WebKit 26.5 as shipped with Playwright 1.62.1.
+- With coverage enabled, 526 tests passed in the unit suite, including 455 in the platform suite.
+- All 226 browser tests passed across Chromium 151, Firefox 153 and WebKit 26.5 as shipped with Playwright 1.62.1.
 - The [Sync reliability tests](https://github.com/jeeanribeiro/quarkstore/tree/feat/safer-queries-and-sync/bench/db#sync-reliability) check concurrent writers, interrupted transfers, quota errors and recovery. Each run compares replicas against the expected edits and checks SQLite integrity.
-- In those three browsers, 1.1.0 and candidate clients shared one database against both server versions.
+- In those three browsers, a 1.1.0 tab and a candidate tab shared one database against both server versions. Every edit arrived, or stayed in an open conflict when a tab lost a reply.
 - No edit was silently lost in 505 replay cases with lost requests and lost replies. The five scenarios covered intact receipts, compaction, quota eviction, receipts discarded before the first attempt and a server rollback to 1.1.0.
 - One SQLite file went through 1.1.0 → candidate → 1.1.0 → candidate, as shown in the rollback table above.
+- In 2,997 random queues on full workspaces, about half of them on a 1.1.0 server, no edit that would have fit stayed behind.
+- The [comparison with Dexie](./db-benchmarks) covers 99 cases in five desktop browsers. The candidate took over 5% longer in two of them.
 - Release dry runs used the public registry with npm 11.8 and npm 10.5.
 
 ### Coverage limits and further verification
 
-- **Browsers and devices.** Reports from the Chrome and Edge release channels, Safari itself, and physical Android and iPhone devices would help most. WebKit ran only on Windows. The last physical device checks were for 1.1.0.
+- **Browsers and devices.** The functional tests did not run in the Chrome and Edge release channels. Reports from those, Safari itself, and physical Android and iPhone devices would help most. WebKit ran only on Windows. The last physical device checks were for 1.1.0.
 - **CI and Docker.** Check the [workflow runs](https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml) for the exact commit under review. The Ubuntu job builds and starts the Sync Docker image.
 - **Benchmarks.** The benchmark pages keep the measurements for the versions they name. Local Sync timings depend on the engine, operating system and workload.
 
@@ -134,14 +138,14 @@ These are bytes after esbuild minification and gzip.
 <!-- prettier-ignore -->
 | Bundle | 1.1.0 | 2.0.0-rc.1 |
 | --- | ---: | ---: |
-| DB | 6,921 | 9,634 |
-| DB + live | 8,428 | 11,250 |
-| Sync client | 7,083 | 10,119 |
-| React | 1,956 | 2,280 |
-| Vue | 2,035 | 2,309 |
-| Svelte | 1,981 | 2,255 |
+| DB | 6,921 | 10,073 |
+| DB + live | 8,428 | 11,756 |
+| Sync client | 7,083 | 10,501 |
+| React | 1,956 | 2,359 |
+| Vue | 2,035 | 2,391 |
+| Svelte | 1,981 | 2,332 |
 | DevTools | 1,858 | 2,104 |
 
-Removing one declaration at a time attributed about 1.3 KB of DB to the query engine (`anyOf`, `startsWith`, multi-entry indexes, primary key range seeks, all `between()` conditions, `updateAll` and `deleteAll`). Awaited transactions accounted for about 0.3 KB. Checking a page before chaining its requests, with the `serial` option and its diagnostic, took another 0.34 KB. The rest went to index options, validation messages and cross-tab notifications.
+Removing one declaration at a time attributed about 1.3 KB of DB to the query engine (`anyOf`, `startsWith`, multi-entry indexes, primary key range seeks, all `between()` conditions, `updateAll` and `deleteAll`). Awaited transactions accounted for about 0.3 KB. Checking a page before chaining its requests, with the `serial` option and its diagnostic, took another 0.37 KB. Reopening a connection that the browser closed, naming a value that cannot be stored and isolating listeners took 0.36 KB together. The rest went to index options, validation messages and cross-tab notifications.
 
-In the Sync client, replaying the exact operation accounted for about 0.55 KB, uploading existing rows 0.33 KB and document validation 0.38 KB. The automatic cycle took 0.31 KB in place of a 0.23 KB `flush`. Connectivity and the shared event stream added 0.32 KB and configuration changes 0.12 KB. The subsequent handling of uncertain retries added 0.36 KB. These are marginal costs after gzip, so they do not add up exactly.
+In the Sync client, replaying the exact operation accounted for about 0.55 KB, uploading existing rows 0.33 KB and document validation 0.38 KB. The automatic cycle took 0.31 KB in place of a 0.23 KB `flush`. Connectivity and the shared event stream added 0.32 KB and configuration changes 0.12 KB. The subsequent handling of uncertain retries added 0.36 KB. Growing batches, skipping the pull after an undisturbed push and handling a full workspace added 0.38 KB. These are marginal costs after gzip, so they do not add up exactly.

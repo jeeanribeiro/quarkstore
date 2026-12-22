@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync, StatementSync } from 'node:sqlite'
+import type { Remote } from '../packages/sync/src/index'
 import { createSyncServer, restoreBackup, type ServerOptions } from '../packages/sync/src/server'
 
 const release: (() => unknown)[] = []
@@ -126,7 +127,7 @@ test('pushes and repeated refusals reuse the first recount, even when the first 
   const before = (await call('metrics')).bytes
   for (let i = 0; i < 4; ++i) await call('push', { operations: [op('next', 2), large] }, 507)
   expect((await call('metrics')).bytes).toBe(before)
-  expect(await push(op('first'))).toEqual(first)
+  expect((await push(op('first'))).results).toEqual(first.results)
   expect((await push(op('next', 2))).results[0].remote.revision).toBe(2)
   const scans = reads.mock.contexts.filter(
     (stmt) => stmt instanceof StatementSync && /sum\(.*from docs/i.test(stmt.sourceSQL),
@@ -143,9 +144,8 @@ test('a retained receipt binds the value, table and typed key, independently of 
   await push(op('delete', 1, 1, null))
   for (const change of [{ table: 'other' }, { key: '1' }, { value: null }, { value: { id: 1 } }])
     await call('push', { operations: [op('rolled back', 2), { ...first, ...change }] }, 409)
-  expect(
-    await push({ ...first, revision: 2, value: { data: [{ a: 2, z: 'old contents' }], id: 1 } }),
-  ).toEqual(accepted)
+  const again = { ...first, revision: 2, value: { data: [{ a: 2, z: 'old contents' }], id: 1 } }
+  expect((await push(again)).results).toEqual(accepted.results)
   expect((await call('pull')).changes).toEqual([{ table: 'notes', key: 1, revision: 2, value: null }])
   const db = connect(file)
   expect(db.prepare('SELECT * FROM receipts').all()).toEqual([])
@@ -162,7 +162,7 @@ test('compact expires only old receipts, after which the base revision still pro
   const next = op('new', 1, 1, null)
   const latest = await push(next)
   expect(compact('one')).toBe(2)
-  expect(await push(first)).toEqual(accepted)
+  expect((await push(first)).results).toEqual(accepted.results)
   time.mockReturnValue(now + 101)
   await call('compact')
   expect((await push(first)).results[0]).toMatchObject({
@@ -170,7 +170,7 @@ test('compact expires only old receipts, after which the base revision still pro
     discardedThrough: 1,
     remote: { revision: 2, value: null },
   })
-  expect(await push(next)).toEqual(latest)
+  expect((await push(next)).results).toEqual(latest.results)
 })
 
 test.each(['compact', 'quota'])(
@@ -233,7 +233,7 @@ test('a failed compaction rolls back the discard mark with the receipts', async 
   })
   expect(() => compact('one')).toThrow('commit failed')
   failure.mockRestore()
-  expect(await push(first)).toEqual(accepted)
+  expect((await push(first)).results).toEqual(accepted.results)
   expect((await push(op('stale'))).results[0]).not.toHaveProperty('discardedThrough')
   compact('one')
   expect((await push(first)).results[0]).toMatchObject({ conflict: true, discardedThrough: 1 })
@@ -253,8 +253,8 @@ test('quota pressure retires oldest receipts first, keeps prompt retries and rec
   for (let i = 2; i <= 30; i++) {
     const edit = op(String(i), 1, i - 1, value)
     const accepted = await push(edit)
-    expect(accepted.results[0].remote.revision).toBe(i)
-    expect(await push(edit)).toEqual(accepted)
+    expect(accepted).toMatchObject({ previous: i - 1, results: [{ remote: { revision: i } }] })
+    expect(await push(edit)).toEqual({ ...accepted, previous: i })
     expect((await call('metrics')).bytes).toBeLessThanOrEqual(380)
   }
   expect((await call('stat', spare)).offset).toBe(0)
@@ -269,6 +269,31 @@ test('quota pressure retires oldest receipts first, keeps prompt retries and rec
   await push(op('large', 1, 30, { text: 'x'.repeat(280) }))
   await call('push', { operations: [op('too big', 1, 31, { text: 'x'.repeat(400) })] }, 507)
   expect((await call('pull')).cursor).toBe(31)
+})
+
+test('a workspace over a lowered quota accepts what frees space and nothing that adds to it', async () => {
+  const file = database()
+  const server = await start({ file })
+  const text = 'x'.repeat(1000)
+  await server.push(op('1', 1, 0, { text }), op('2', 2, 0, { text }), op('3', 3, 0, { text }))
+  await server.close()
+
+  const { push, call } = await start({ file, maxStorage: 1500 })
+  const before = (await call('metrics')).bytes
+  await call('push', { operations: [op('add', 4, 0, {})] }, 507)
+  await call('push', { operations: [op('grow', 1, 1, { text: text + 'x' })] }, 507)
+  await call('upload', upload(Buffer.alloc(10)), 507)
+  const [edited, shrunk] = (await push(op('same', 1, 1, { text }), op('shrink', 2, 2, {}))).results
+  expect(edited.remote.revision).toBe(4)
+  expect(shrunk.remote.value).toEqual({})
+  // Still over the quota. A batch counts as a whole, so a deletion can pay for a new row.
+  const removal = op('delete', 1, 4, null)
+  const { results } = await push(removal, op('add', 4, 0, {}))
+  expect(results.map((r: { remote: Remote }) => r.remote.revision)).toEqual([6, 7])
+  expect((await call('metrics')).bytes).toBeLessThan(before - 1900)
+  expect((await call('pull')).changes.map((r: Remote) => r.key)).toEqual([3, 2, 1, 4])
+  // Room for receipts again.
+  expect((await push(removal)).results[0]).not.toHaveProperty('conflict')
 })
 
 test('shared attachment references survive rollback, older writers and cleanup under pressure', async () => {

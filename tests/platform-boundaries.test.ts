@@ -166,7 +166,7 @@ test('backup rejects wrong versions, malformed values and unknown tables, and pr
   await source.items.add({ id: 1, file })
   await restore(dest, backup(source, { chunkSize: 1 }))
   expect((await dest.items.get(1))?.file).toEqual(file)
-  await source.items.put({ id: 1, file: /unsupported/ })
+  await source.items.put({ id: 1, file: Error('unsupported') })
   await expect(backup(source).next()).rejects.toThrow('Unsupported export type')
   source.close()
   dest.close()

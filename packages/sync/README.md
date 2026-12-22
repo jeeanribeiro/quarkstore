@@ -40,7 +40,7 @@ Updates and their pending intents share one transaction. Unsent edits to a key c
 
 Compaction can expire receipts after the retention period. Quota pressure can evict them immediately. A server rolled back to 1.1.0 also cannot see receipts stored by this version. If a retry then conflicts and the original outcome is uncertain, the client tries the merge twice, once from the original base and once from the sent value. It applies the result only if both merges succeed and agree. Otherwise it keeps the local and remote versions for review. This protects edits that reverted a field, deletions and re-created rows. The conflict lists the disputed field paths or `$` for a whole-document conflict.
 
-Each cycle takes the pending keys once, sends each row at most once and then pulls. Each pull page commits together and produces at most one local notification. Empty pages with an unchanged cursor cause no write. Snapshot pulls advance the cursor only on the final page.
+Each cycle takes the pending keys once, sends each row at most once and then pulls. The reference server reports whether anyone else wrote before a push. If nobody did, the cycle ends there without downloading its own rows again. Each pull page commits together and produces at most one local notification. Empty pages with an unchanged cursor cause no write. Snapshot pulls advance the cursor only on the final page.
 
 The queue keeps the latest edit at the key used by 1.1.0. If you go back to that client, use the last saved configuration. After a lost reply followed by another edit, 1.1.0 can still ask you to resolve a conflict between your own versions. Review the local version before choosing.
 
@@ -72,7 +72,7 @@ A remote row can repeat a value that a unique index already holds for another ro
 
 A remote document can also name a primary key other than the key of its row. The reference server stores documents as received, so a writer that bypasses this client can create one. The device keeps what it has under that key and records a conflict whose `fields` include the primary key. Every other row keeps syncing. `resolve` refuses `'remote'` for such a conflict. Choose `'local'`, which deletes the row everywhere when `local` is null, or pass a document that carries the key of its row.
 
-Pushes are split to stay below 1 MB. If the server rejects a batch because of a missing attachment (409), a size limit (413) or a storage quota (507), the client retries smaller batches. An edit refused on its own stays in the queue. Other edits and deletions that fit can still go through, and the client pulls remote changes before `flush()` rejects with the server status.
+If the server rejects a batch because of a missing attachment (409), a size limit (413) or a storage quota (507), the client retries smaller batches. An edit refused on its own stays in the queue. Other edits and deletions that fit can still go through, and the client pulls remote changes before `flush()` rejects with the server status. After an edit is refused for lack of storage, the rest of that cycle skips edits that cannot need less. Those documents are at least as large, grow at least as much and also create a row if the refused edit did. A long queue on a full workspace then costs a few refused requests, not one per row.
 
 ```ts
 const attachment = await sync.upload(new Uint8Array(await file.arrayBuffer()))
@@ -81,6 +81,23 @@ const bytes = await sync.download(attachment)
 ```
 
 Uploads resume by digest and offset. SHA-256 covers the transported bytes. Pass a shared codec as the second argument of upload and download for compressed files. Pass an AbortSignal as the third argument. The application must keep the original bytes for retries and complete the upload before submitting a reference.
+
+### Large queues and slow connections
+
+A cycle starts with 32 operations per push and 128 rows per pull. While this device stores each batch in under 50 ms, the next one is twice as large, up to 500 operations and 1,000 rows. Slower devices keep small batches so that a local edit never waits long for the database. A push also stays below 1 MB and within the server's `maxBatch`. A server that does not report `maxBatch` gets at most 32 operations. Set `batchSize` to use a fixed number of operations instead.
+
+Requests have no time limit of their own, because a first download on a slow connection can take a while. Browsers eventually give up on a dead connection, and the next cycle starts over. Pass `fetch` to give up sooner. Leave out the event stream, which stays open on purpose.
+
+```ts
+const sync = createSync(db, {
+  ...options,
+  fetch: (url, init) => {
+    if (String(url).includes('action=events')) return fetch(url, init)
+    const signal = AbortSignal.any([init!.signal!, AbortSignal.timeout(60_000)])
+    return fetch(url, { ...init, signal })
+  },
+})
+```
 
 ## Reference server
 
@@ -103,7 +120,7 @@ Return an id and a role of owner, editor or reader, or undefined to deny access.
 | Option               | Default | Scope                                                                                            |
 | -------------------- | ------- | ------------------------------------------------------------------------------------------------ |
 | `maxRequest`         | 2 MiB   | JSON request body in bytes                                                                       |
-| `maxBatch`           | 64      | Operations per push and rows per pull when the client omits `limit`                              |
+| `maxBatch`           | 500     | Operations per push and rows per pull when the client omits `limit`                              |
 | `maxPullRows`        | 1,000   | Maximum rows per pull                                                                            |
 | `maxPullBytes`       | 1 MiB   | UTF-8 response bytes per pull. A larger first row travels alone                                  |
 | `maxAttachment`      | 32 MiB  | Transported bytes per file                                                                       |
@@ -119,7 +136,7 @@ The server keeps one current version of each row, including deletion markers, in
 
 `metrics.bytes` and `maxStorage` count the same logical data. The server caches usage for up to 10,000 workspaces and recounts evicted entries on demand. Each row costs its JSON value in UTF-8 bytes, the table and serialized key lengths and 32 bytes. Each receipt costs its id length plus 64 bytes. Files count once by uploaded bytes, including unfinished uploads. Budget extra disk space for SQLite pages, indexes, the WAL and legacy file copies.
 
-Under quota pressure the server first cleans up eligible files, then removes receipts oldest first, even within the retention period. A very tight quota can leave no room for a new receipt. HTTP 507 means the live rows, deletion markers and protected file bytes would still exceed the quota. The whole request rolls back. Reduce the payload, free space or raise the quota before retrying.
+Under quota pressure the server first cleans up eligible files, then removes receipts oldest first, even within the retention period. A very tight quota can leave no room for a new receipt. HTTP 507 means the live rows, deletion markers and protected file bytes would still exceed the quota. The whole request rolls back. Reduce the payload, free space or raise the quota before retrying. A workspace that is already over the quota, for example after you lowered it, still accepts deletions and edits that do not add to its size.
 
 ### Cross-origin development
 
@@ -145,22 +162,26 @@ Opening a 1.1.0 file converts its receipts and uploads automatically. Existing r
 
 Use POST on the endpoint followed by `/v1?workspace=team&action=pull` with a Bearer authorization header and JSON body. GET /health is a liveness check.
 
-| Action                    | Request and response                                                                                                                                                                                                                                  |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| session                   | Returns authenticated id, role, last assigned revision and histories                                                                                                                                                                                  |
-| push                      | `operations` is an array of entries with id, table, key, value and base revision. A missing or non-array value returns HTTP 400. More than `maxBatch` entries returns HTTP 413. Success returns ordered results with id, remote and optional conflict |
-| pull                      | `cursor`, optional `snapshot` and optional positive safe integer `limit`. Returns `changes`, `cursor` and `more`. Row and byte caps apply, with at least one row when any remain. Omitting `limit` requests at most `maxBatch` rows                   |
-| events on open            | SSE fields `event: ready`, `id: <n>`, `data: ready`. The id is the workspace's latest revision, or zero if empty                                                                                                                                      |
-| events on change          | `id: <n>`, `data: change` after each later committed change. The id is the workspace's latest revision after the batch. Pull authoritative rows to catch up                                                                                           |
-| stat, upload              | Send `hash` and, for uploads, `offset`, base64 `data` and `end`. Returns `offset` and `complete`. A SHA-256 mismatch discards the upload and returns HTTP 422                                                                                         |
-| download                  | Send `hash` and `offset` for a verified file. Returns up to 64 KiB as base64 `data` and the total `size`                                                                                                                                              |
-| metrics, compact, cleanup | Owner counters, expired receipt removal or orphan collection                                                                                                                                                                                          |
+| Action                    | Request and response                                                                                                                                                                                                                                                 |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| session                   | Returns authenticated id, role, last assigned revision, histories and `maxBatch`                                                                                                                                                                                     |
+| push                      | `operations` is an array of entries with id, table, key, value and base revision. A missing or non-array value returns HTTP 400. More than `maxBatch` entries returns HTTP 413. Success returns `previous` and ordered results with id, remote and optional conflict |
+| pull                      | `cursor`, optional `snapshot` and optional positive safe integer `limit`. Returns `changes`, `cursor` and `more`. Row and byte caps apply, with at least one row when any remain. Omitting `limit` requests at most `maxBatch` rows                                  |
+| events on open            | SSE fields `event: ready`, `id: <n>`, `data: ready`. The id is the workspace's latest revision, or zero if empty                                                                                                                                                     |
+| events on change          | `id: <n>`, `data: change` after each later committed change. The id is the workspace's latest revision after the batch. Pull authoritative rows to catch up                                                                                                          |
+| stat, upload              | Send `hash` and, for uploads, `offset`, base64 `data` and `end`. Returns `offset` and `complete`. A SHA-256 mismatch discards the upload and returns HTTP 422                                                                                                        |
+| download                  | Send `hash` and `offset` for a verified file. Returns up to 64 KiB as base64 `data` and the total `size`                                                                                                                                                             |
+| metrics, compact, cleanup | Owner counters, expired receipt removal or orphan collection                                                                                                                                                                                                         |
 
 Each entry in histories has an id and a revision. The first one starts at 0. Every restore adds one with the last revision it shares with the entry before. New clients echo the latest history ID in push and pull requests. An HTTP 412 means the server changed during a cycle. Retry with a fresh session. Clients that omit the field remain supported. A custom server that omits history cannot reliably signal restores.
 
 An edit on one side and a deletion on the other become an explicit conflict when their histories diverge. A null version in the conflict means the record was deleted. Choosing that version propagates the deletion. If a raw file copy is detected by a cursor moving backwards, the common history is unknown, so review any resulting conflicts before choosing a version.
 
 Revisions are server-assigned. Replay an unacknowledged operation with the same workspace, user, id, table, key and value. While the receipt exists, the server reconstructs the original result from the request even if the base revision differs. Changing the table, key or value returns HTTP 409. After eviction or expiration, the server treats the operation as a new request. A stale base returns a conflict and a matching base can create another revision.
+
+The session of the reference server includes its `maxBatch`. A push reply includes `previous`, the latest revision of the workspace just before that batch. A client whose cursor is at least `previous` has seen every other change, so it can move its cursor to the highest revision in the reply and skip the pull. Both fields are optional. Without them the client sends small batches and always pulls.
+
+Return HTTP 507 only when the workspace as a whole lacks space, because the client then skips similar edits until its next cycle. For a limit on a single document return HTTP 413.
 
 The reference server sets `compactReceipts: true` on session and push responses to indicate that it uses the compact receipt store. A 1.1.0 server omits this flag and retains its own receipts. If a retry goes back to 1.1.0 after an attempt on a server with compact receipts, the client accounts for the missing store.
 

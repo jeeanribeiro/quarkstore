@@ -2,10 +2,14 @@
 import { withBase } from 'vitepress'
 import { ref, computed, onMounted } from 'vue'
 import { version as dbVersion } from '../../../packages/db/package.json'
-const run = ref('stable-summary'),
-  archiveRows = ref([]),
-  stableRows = ref([])
-const samples = computed(() => (run.value === 'stable-summary' ? stableRows.value : archiveRows.value))
+const datasets = {
+  'candidate-summary': '2.0.0-rc.1 · 100 pairs',
+  'stable-summary': '1.0 · 100 pairs',
+  summary: 'Preview · volume and apps',
+}
+const run = ref('candidate-summary'),
+  rows = ref({})
+const samples = computed(() => rows.value[run.value] ?? [])
 const files = ref([]),
   sizes = ref({}),
   engine = ref(''),
@@ -21,9 +25,11 @@ function reset() {
 const link = (name) => withBase('/platform/' + name)
 const read = (name) => fetch(link(name + '.json')).then((r) => r.json())
 onMounted(async () => {
-  ;[files.value, sizes.value, archiveRows.value, stableRows.value] = await Promise.all(
-    ['manifest', 'sizes', 'summary', 'stable-summary'].map(read),
-  )
+  const names = Object.keys(datasets)
+  const [manifest, bytes, ...results] = await Promise.all(['manifest', 'sizes', ...names].map(read))
+  files.value = manifest
+  sizes.value = bytes
+  rows.value = Object.fromEntries(names.map((name, i) => [name, results[i]]))
 })
 const options = (key) => [
   ...new Set(
@@ -82,7 +88,7 @@ defineProps({ panel: String })
         Bytes per entry point. React, Vue and Svelte are peers. Each row measures its own exports.
         <a :href="link('sizes.json')" download>Download sizes</a>
       </p>
-      <h3>Time per operation in milliseconds · 1.0 and preview</h3>
+      <h3>Time per operation in milliseconds</h3>
       <p>
         Choose a browser and a baseline to compare. Page runs on the main thread. Worker runs in the
         background. The adapter baseline is @quarkstore/dexie, while Dexie is the original library.
@@ -90,8 +96,7 @@ defineProps({ panel: String })
       <div class="filters">
         <label
           >Dataset<select v-model="run" @change="reset">
-            <option value="stable-summary">1.0 · 100 pairs</option>
-            <option value="summary">Preview · volume and apps</option>
+            <option v-for="(label, name) in datasets" :key="name" :value="name">{{ label }}</option>
           </select></label
         >
         <label

@@ -119,7 +119,7 @@ export function createSyncServer(options: ServerOptions) {
   // Restores require an offline server. The history is immutable for this instance.
   const restores = histories(sql).all()
   const history = restores.at(-1)!.id
-  const batch = options.maxBatch ?? 64,
+  const batch = options.maxBatch ?? 500,
     pageRows = options.maxPullRows ?? 1000,
     pageBytes = options.maxPullBytes ?? 1024 ** 2,
     fileLimit = options.maxAttachment ?? 32 * 1024 ** 2,
@@ -242,8 +242,10 @@ export function createSyncServer(options: ServerOptions) {
         (size.live > previous.live || size.receipts > previous.receipts)
       ) {
         collect(w, size, Date.now() - day)
-        check(size.live <= quota, 507)
-        while (size.live + size.receipts > quota) size.receipts -= Number(oldest.get(w)!.bytes)
+        // A workspace can start over a lowered quota. Still accept what does not add to it.
+        check(size.live <= Math.max(quota, previous.live), 507)
+        while (size.live + size.receipts > quota && size.receipts > 0)
+          size.receipts -= Number(oldest.get(w)!.bytes)
       }
       sql.exec('COMMIT')
       counts.set(w, size)
@@ -527,6 +529,7 @@ export function createSyncServer(options: ServerOptions) {
           role: user.role,
           revision: latest(sql),
           histories: restores,
+          maxBatch: batch,
           compactReceipts: true,
         })
         return
@@ -559,8 +562,10 @@ export function createSyncServer(options: ServerOptions) {
       if (action === 'push') {
         check(Array.isArray(body.operations))
         check(body.operations.length <= batch, 413)
-        let changed = 0
+        let changed = 0,
+          previous = 0
         const results = atomic(w, (size) => {
+          previous = revisionOf(w)
           const results = body.operations.map((op: Operation) => push(w, user.id, op, size))
           // Use the same AUTOINCREMENT counter as 1.1.0. Its pull needs a snapshot
           // below this floor because these revisions only live in docs.
@@ -570,7 +575,8 @@ export function createSyncServer(options: ServerOptions) {
           }
           return results
         })
-        reply({ results, compactReceipts: true })
+        // A client that already has everything up to `previous` need not pull its own rows.
+        reply({ results, compactReceipts: true, previous })
         if (changed)
           for (const [stream, workspace] of streams)
             if (w === workspace) stream.write('id: ' + changed + '\ndata: change\n\n')

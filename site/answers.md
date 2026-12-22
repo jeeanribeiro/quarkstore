@@ -32,14 +32,14 @@ Independent writes have independent outcomes. An explicit batch or transaction r
 
 ## Which browsers and frameworks were tested?
 
-The candidate passed 222 browser tests across Chromium, Firefox and WebKit on Windows 11. See [candidate test coverage](./release-2-0.md#candidate-test-coverage) for the browser versions and where reports would help most.
+The candidate passed 226 browser tests across Chromium, Firefox and WebKit on Windows 11. See [candidate test coverage](./release-2-0.md#candidate-test-coverage) for the browser versions and where reports would help most.
 
 Earlier releases were tested in Chromium, Firefox, WebKit, Chrome and Edge on desktop. For 1.1.0, physical Android Chrome and iPhone Safari each passed ten functional checks. Specific operating systems, private modes and quotas vary. The optional bindings cover [React 18 and 19](./platform/react), [Vue 3](./platform/vue) and [Svelte 5](./platform/svelte). The DB can also run in a worker. During server rendering, defer storage access to the client.
 
 ## How large is QuarkStore DB?
 
-DB 2.0.0-rc.1 measures 9,634 bytes after esbuild minification and gzip, or 11,250 bytes with live queries. The DB has no runtime dependencies. Wasm, UI adapters, the sync client and DevTools are separate imports. [Compare bundle sizes](./db-benchmarks).
+DB 2.0.0-rc.1 measures 10,073 bytes after esbuild minification and gzip, or 11,756 bytes with live queries. The DB has no runtime dependencies. Wasm, UI adapters, the sync client and DevTools are separate imports. [Compare bundle sizes](./db-benchmarks).
 
 ## Is it faster than Dexie?
 
-It depends on the workload. Across 110 desktop comparisons using 1,000 records, **QuarkStore DB 1.0.0** had 24.7% lower geometric mean latency. Excluding consecutive reads and timings near the clock’s resolution reduced the advantage to 12.1%. In 19 cases latency was more than 5% higher. The [benchmark lab](./db-benchmarks) separates the 1.1.0 measurements from this earlier comparison.
+It depends on the workload. Across 99 desktop comparisons using 1,000 records, **QuarkStore DB 2.0.0-rc.1** had 20.9% lower geometric mean latency. Reads of consecutive keys and updates account for most of that. Excluding consecutive reads, updates that repeat a stored value and timings near the clock’s resolution reduced the advantage to 6.6%. In two cases, both reading scattered keys in Firefox, latency was more than 5% higher. The [benchmark lab](./db-benchmarks) lists every case and keeps the 1.0 measurements separate.

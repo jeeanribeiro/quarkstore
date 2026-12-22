@@ -133,9 +133,9 @@
   },
   "Wasm binary": {
     "esbuild": {
-      "min": 25133,
-      "gzip": 11311,
-      "brotli": 9430
+      "min": 25085,
+      "gzip": 11293,
+      "brotli": 9444
     }
   }
 }

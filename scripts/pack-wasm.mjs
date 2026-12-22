@@ -27,6 +27,11 @@ assert.deepEqual(
     'frames.d.ts',
   ].sort(),
 )
+assert.doesNotMatch(
+  readFileSync(dir + '/dist/codec.wasm', 'latin1'),
+  /[A-Z]:\\Users\\|\/(?:home|Users|root)\//i,
+  'The codec contains the path of a home folder. Run npm run wasm:build again',
+)
 const file = resolve('artifacts', archive)
 const digest = sha(readFileSync(file))
 writeFileSync(file + '.sha256', digest + '  ' + archive + '\n')

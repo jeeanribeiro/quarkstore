@@ -1,14 +1,27 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import { brotliCompressSync, gzipSync } from 'node:zlib'
 import { build } from 'esbuild'
 const root = 'packages/wasm/'
 const manifest = ['--manifest-path', root + 'rust/Cargo.toml']
+// Panic messages contain the source path of each dependency. Keep the home folder out of them.
+// The encoded variable accepts paths with spaces.
+const cargo = process.env.CARGO_HOME || join(homedir(), '.cargo')
+const environment = (...flags) => ({
+  ...process.env,
+  CARGO_ENCODED_RUSTFLAGS: [
+    ...(process.env.RUSTFLAGS ?? '').split(' ').filter(Boolean),
+    `--remap-path-prefix=${cargo}=cargo`,
+    ...flags,
+  ].join('\x1f'),
+})
 execFileSync('cargo', ['test', '--locked', ...manifest], { stdio: 'inherit' })
 execFileSync(
   'cargo',
   ['build', '--locked', '--release', '--target', 'wasm32-unknown-unknown', ...manifest],
-  { stdio: 'inherit' },
+  { stdio: 'inherit', env: environment() },
 )
 const raw = readFileSync(root + 'rust/target/wasm32-unknown-unknown/release/quarkstore_codec.wasm')
 // Optimize the release artifact only. The npm module is build-only.
@@ -52,7 +65,7 @@ if (process.argv.includes('--variants')) {
     ],
     {
       stdio: 'inherit',
-      env: { ...process.env, RUSTFLAGS: '-C target-feature=+simd128' },
+      env: environment('-C', 'target-feature=+simd128'),
     },
   )
   optimize(

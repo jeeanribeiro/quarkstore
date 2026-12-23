@@ -3,10 +3,11 @@ import { build } from 'esbuild'
 import { createServer } from 'node:http'
 import { createSyncServer, demoCredentials } from '@quarkstore/sync/server'
 import { createHash } from 'node:crypto'
-import { writeFileSync, mkdirSync, mkdtempSync, rmSync, readFileSync } from 'node:fs'
+import { writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { bundle, serverSource } from './sync-baseline.mjs'
+import { flat } from './source.mjs'
 const baseline = process.env.BASELINE_REF
 const pairs = Number(process.env.PAIRS || 40)
 if (!Number.isInteger(pairs) || pairs < 2 || pairs > 254 || pairs % 2)
@@ -151,7 +152,7 @@ try {
       {
         version: browser.version(),
         client: digest(code),
-        server: digest(readFileSync('packages/sync/dist/server.js')),
+        server: digest(await flat('./packages/sync/dist/server.js')),
         pairs,
         previous: before
           ? {

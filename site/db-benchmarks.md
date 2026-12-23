@@ -7,37 +7,69 @@ import DatabaseLab from './.vitepress/theme/DatabaseLab.vue'
 
 ## Version 2.0.0-rc.1
 
-**How fast is the candidate?** Across 99 desktop comparisons with Dexie 4.4.7, the geometric mean latency was 20.9% lower. In 48 cases QuarkStore took over 5% less time and in 49 the two were within 5% of each other. It took over 5% longer in two cases. Both read 50 scattered keys in Firefox, which took 11.6% longer in a worker and 8.6% longer on a page.
+**How fast is the candidate?** Across 99 desktop comparisons with Dexie 4.4.7, the geometric mean latency was 25.2% lower. In 58 cases QuarkStore took over 5% less time and in 35 the two were within 5% of each other. It took over 5% longer in six cases. Five were reads of 50 rows in Firefox, by 5.3% to 7.5%. The other was writing a batch in a Chrome worker, by 5.5%.
 
 | What we counted | Cases | Change in latency vs Dexie |
 | --- | ---: | ---: |
-| All tested operations | 99 | −20.9% |
-| Excluding timings near the clock’s resolution | 93 | −19.0% |
-| Also excluding reads of consecutive keys | 85 | −12.1% |
-| Also excluding updates that repeat a stored value | 76 | −6.6% |
+| All tested operations | 99 | −25.2% |
+| Excluding timings near the clock’s resolution | 92 | −19.6% |
+| Also excluding reads of consecutive keys | 84 | −12.6% |
+| Also excluding updates that repeat a stored value | 76 | −7.4% |
 
 The gain depends on the operation. Each figure is the change in latency vs Dexie. The last column leaves out WebKit, whose clock moves in steps of 1 ms.
 
 | Operation | All browsers | Without WebKit |
 | --- | ---: | ---: |
-| Read one row by key | −19.5% | −13.0% |
-| Read 50 scattered keys | −1.4% | +1.3% |
-| Read 50 consecutive keys | −68.3% | −66.3% |
-| Read a key range of 50 rows | −7.4% | −3.4% |
-| Read the next page of 50 rows | −8.4% | −4.3% |
-| Read 50 rows by an index | −2.7% | −1.4% |
-| Read 50 rows by a compound index | −3.3% | −1.5% |
-| Write one row | −3.8% | −4.2% |
-| Write a batch of 50 rows | −0.7% | −0.2% |
-| Update a field with the value it already has | −47.3% | −48.3% |
-| Update a field with a new value | −25.4% | −27.1% |
-| All operations | −20.9% | −19.2% |
+| Read one row by key | −22.8% | −14.2% |
+| Read 50 scattered keys | −5.6% | −2.7% |
+| Read 50 consecutive keys | −76.3% | −66.6% |
+| Read a key range of 50 rows | −3.3% | −2.9% |
+| Read the next page of 50 rows | −9.7% | −5.3% |
+| Read 50 rows by an index | −7.6% | −1.0% |
+| Read 50 rows by a compound index | −0.3% | +0.7% |
+| Write one row | −5.8% | −5.9% |
+| Write a batch of 50 rows | −1.0% | −0.5% |
+| Update a field with the value it already has | −56.6% | −49.2% |
+| Update a field with a new value | −26.6% | −28.1% |
+| All operations | −25.2% | −19.9% |
 
-Both libraries stored the same 1,000 small records with the same indexes in Chromium 151, Firefox 153, Chrome 159, Edge 159 and WebKit 26.5 on Windows. Each case compared 100 pairs of runs, on a page and in a worker. A second round of the same matrix gave 21.3% less time overall and over 5% more in the same two cases.
+Both libraries stored the same 1,000 small records with the same indexes in Chromium 151, Firefox 153, Chrome 159, Edge 159 and WebKit 26.5 on Windows. Each case compared 100 pairs of runs, on a page and in a worker. We ran the matrix three times and show the quietest round, going by the total time of both libraries. The other two gave 24.8% and 24.3% less time overall, and each had three cases that took over 5% longer. Reading 50 scattered keys on a Firefox page was among them every time, by 7.5% to 8.9%.
 
 WebKit is the Windows build that ships with Playwright, not Safari. It ran only in a worker, because on a page it delays each IndexedDB callback by about 15 ms and the result mostly counts callbacks. The 1.0 run did include that page, where QuarkStore took 49.6% less time.
 
 These pages were cross-origin isolated, which gives the browser a finer clock, and both libraries now receive an update as a patch. The 1.0 run did neither. Compare QuarkStore with Dexie within one run only.
+
+## Related rows and live results
+
+**How fast are related rows and live results?** IndexedDB has no joins. We compared [related rows](./platform/db#related-rows) with the fastest join that we wrote by hand for Dexie 4.4.7, and [live results](./platform/reactive) with two ways to use its live queries. The list has 500 open tasks. Each one comes with its owner, its labels, its two newest comments and the number of comments.
+
+| Median time in ms | Chromium | Firefox | WebKit |
+| --- | ---: | ---: | ---: |
+| **Read the list once** | | | |
+| QuarkStore | 27.0 | 25.3 | 51 |
+| Dexie, joined by hand | 27.3 | 41.5 | 57 |
+| **First live result** | | | |
+| QuarkStore | 28.6 | 26.3 | 53 |
+| Dexie, one live query for the list | 28.1 | 48.5 | 66 |
+| Dexie, one live query per task | 56.8 | 118.2 | 180 |
+| **From a new task title to the updated result** | | | |
+| QuarkStore | 0.5 | 0.9 | 2 |
+| Dexie, one live query for the list | 28.6 | 51.3 | 68 |
+| Dexie, one live query per task | 1.2 | 1.7 | 3 |
+| **From a new owner name to the updated result** | | | |
+| QuarkStore | 0.6 | 0.7 | 2 |
+| Dexie, one live query for the list | 28.5 | 49.9 | 68 |
+| Dexie, one live query per task | 2.1 | 2.9 | 5 |
+| **From a new comment to the updated result** | | | |
+| QuarkStore | 0.5 | 0.8 | 2 |
+| Dexie, one live query for the list | 28.9 | 48.5 | 68 |
+| Dexie, one live query per task | 3.0 | 8.2 | 6 |
+
+QuarkStore changes the affected rows of a result in memory, so an edit took at most 0.3 ms longer with 500 tasks than with 50. A Dexie live query for the whole list reads all of it again. One live query per task repeats less work after an edit, but the first result took at least twice as long.
+
+**Totals take longer to read.** Counting all 1,000 tasks and adding up their minutes by status took 3.4 ms in Chromium, 2.9 ms in Firefox and 3 ms in WebKit. That is 8%, 45% and 14% longer than loading the whole table with Dexie and adding in JavaScript. QuarkStore reads a table in batches, so that a large one never has to fit in memory. With `each()`, which also keeps no rows, Dexie took 6.2, 8.2 and 68 ms. After an edit, live totals took 55%, 23% and 32% less time than a Dexie live query.
+
+The board had 1,000 tasks, 200 users, 20 labels and 5,000 comments. Each case compared 40 pairs of runs, or 20 for the lists of 500 tasks. The time after an edit includes its commit. Chromium and Firefox ran on a page and WebKit in a worker. We ran everything three times and again show the quietest round. QuarkStore took less time after every kind of edit in all of them. The computer was busy during one round, which took 65% longer in total. Reading the whole list in Firefox then took 7% longer than the join by hand, against 38% and 39% less in the other two. [Read how each library was used](https://github.com/jeeanribeiro/quarkstore/tree/feat/safer-queries-and-sync/bench/db#related-rows-totals-and-live-results) or select the dataset below to see every case, also for lists of 50 tasks.
 
 ## Version 1.1.0
 

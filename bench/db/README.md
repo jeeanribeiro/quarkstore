@@ -43,7 +43,7 @@ The initial main-page runs used the early engine before compound-prefix correcti
 
 ## Atomic update regression
 
-Set `ATOMIC=1` and run `npm run bench:db -- chrome webkit`. By default the comparison reads the Git object for commit `0425ba62ca82159b7276b3120034ee32d2f13ae3`. Set `BASELINE_TS` to the path of a saved `packages/db/src/index.ts` to pin a different source. The runner records its SHA-256 digest. Use the same environment variable when starting a phone comparison. It runs in a dedicated worker by default with 1,000 records and 100 measured pairs. Set `WORKER=0` to run on the page. Use `ATOMIC=updates` to restrict the comparison to single puts and the three update cases. Set `OUTPUT=artifacts/db-atomic` before both the run and `npm run bench:db-report`. Use separate output directories for the atomic and general workloads. The same OUTPUT override is available for `bench:sync` and `size:db`.
+Set `ATOMIC=1` and run `npm run bench:db -- chrome webkit`. By default the comparison reads the Git object for commit `0425ba62ca82159b7276b3120034ee32d2f13ae3`. Set `BASELINE_TS` to the path of a saved `packages/db/src/index.ts` to pin a different source. After 1.1.0 that file imports others, so save them in the same folder. The runner records the SHA-256 digest of all of them. Use the same environment variable when starting a phone comparison. It runs in a dedicated worker by default with 1,000 records and 100 measured pairs. Set `WORKER=0` to run on the page. Use `ATOMIC=updates` to restrict the comparison to single puts and the three update cases. Set `OUTPUT=artifacts/db-atomic` before both the run and `npm run bench:db-report`. Use separate output directories for the atomic and general workloads. The same OUTPUT override is available for `bench:sync` and `size:db`.
 
 The test rotates all six orders of QuarkStore, its previous build and Dexie. Each measurement covers four independently committed writes, divided by four, or one batch of 150 replacements. The update cases change a title, repeat the same title and increment an indexed field using the last stored value. Each case verifies final values after four warmups and the timed iterations. Reports retain timings and bundle digests. Ratios below one favor QuarkStore. A 95% paired bootstrap interval spanning one is inconclusive.
 
@@ -62,6 +62,26 @@ Each sample measures four puts of distinct rows or four dependent increments of 
 Set `REACTIVE=1`, `SIZES=1000`, `PAIRS=100`, `WORKER=0` and `OUTPUT=artifacts/db-reactive`. Run `npm run bench:db` followed by `npm run bench:db-report`. When overriding `BASELINE_TS`, also set `BASELINE_LIVE_TS` to the matching snapshot of `packages/reactive/src/index.ts`. Clear the workload environment variables before running another comparison.
 
 Ten subscribers share an ordered result limited to 50 rows. Each sample includes a committed write and any resulting reload and publication. The runner checks row identity, order and changed titles. The JSON records incremental updates, invalidations and subscriber notifications for one visible put, two visible puts in a batch and two puts outside the filter. The harness alternates the order of the two builds and discards four warmups.
+
+## Related rows, totals and live results
+
+Set `RELATED=1`, `ISOLATED=1` and `OUTPUT=artifacts/db-related`. Run `npm run bench:db -- chromium firefox`, then `npm run bench:db -- webkit` with `WORKER=1`, and `npm run bench:db-report` with the same output directory. The default is 40 pairs on a board of 1,000 tasks. Half of the tasks are open. Each has an owner, two labels and five comments, among 200 users, 20 labels and 5,000 comments.
+
+The reads load the first 50 open tasks, or all 500, with one kind of related rows: the owner (`user`), the labels (`labelled`), every comment (`comments`), the two newest (`latest`) or their number (`count`). `all` combines the owner, the labels, the two newest comments and their number. `totals` counts the tasks and adds up their minutes by status.
+
+Dexie has no joins, so each of its columns is a way to write them by hand:
+
+| Provider | How it works |
+| --- | --- |
+| `dexie` | Reads the comments of all tasks with one `anyOf()` and groups them. Its live lists use the faster `dexieRow` form |
+| `dexieRow` | Runs one query per task in the same transaction |
+| `dexieEach` | Adds up the totals with `each()` instead of loading the table |
+| `immutable` | The live queries of `dexie` with `cache: 'immutable'` |
+| `dexieCards` | One live query for the list and one for each card, as components that load their own data do. Each reads what belongs to its card in one transaction. It counts keys, since a live `count()` on an index runs again after every write to its table |
+
+`first` is the time from the subscription to the first complete list. The other live samples last from the call that writes to the result that shows the change everywhere, including the commit. The `live` operations compare one live query for the whole list and `cards` compares the same QuarkStore result with one live query per card. A list made of cards updates less at a time, but its parts can show different commits for a moment. Four live queries for each card were slower to load. With 500 cards, which makes 2,001 live queries, they also overflowed the stack of Firefox 153, because Dexie 4.4.7 calls the subscribers of a change inside each other. The oldest queries then stopped following changes.
+
+The runner compares the results of all providers before and after each group. Each provider takes every position and follows every other one equally often, after three warmup passes and with a pause of 5 ms between samples. Lists of 500 rows use half of the pairs.
 
 ## Physical devices
 

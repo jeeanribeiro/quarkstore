@@ -1,6 +1,7 @@
 import type { Database, Change } from '@quarkstore/db'
 import { sha256 } from '@noble/hashes/sha256'
 import { bytesToHex } from '@noble/hashes/utils'
+import { visible as readable, type Access } from './rules.js'
 export type Document = Record<string, any> | null
 export type Remote = { table: string; key: string | number; revision: number; value: Document }
 export type Operation = Remote & { id: string }
@@ -11,6 +12,8 @@ export type Conflict = {
   remote: Remote
   fields: string[]
   history?: string
+  // Why the server did not accept the local version. Editing the row again sends it again.
+  refused?: string
 }
 type Attempt = { revision: number; compactReceipts?: boolean }
 // A restored server may have lost this row. Its versions up to `shared` are older than the local one.
@@ -29,6 +32,8 @@ type Session = {
   maxBatch?: number
   compactReceipts?: boolean
   histories?: { id: string; revision: number }[]
+  access?: Access
+  deleteLast?: boolean
 }
 export type Status = {
   state: 'idle' | 'offline' | 'syncing' | 'error' | 'ready'
@@ -245,6 +250,7 @@ export function createSync<S extends Database>(
       open.onsuccess = () => {
         const conflict: Conflict | undefined = open.result
         if (!conflict) return
+        if (conflict.refused) return void store.delete(key(issue, edit))
         store.delete(key(out, edit))
         const { fields } = merge(conflict.base, edit.value, conflict.remote.value)
         store.put(
@@ -339,7 +345,14 @@ export function createSync<S extends Database>(
       throw error
     })
     const { ok, status } = response
-    if (!ok) throw Object.assign(Error(`Sync ${action} failed (${status})`), { status })
+    if (!ok) {
+      // The server can say why, for example which attachment is missing.
+      const reason = await response.json().then(
+        (body) => (typeof body?.message === 'string' ? ': ' + body.message : ''),
+        () => '',
+      )
+      throw Object.assign(Error(`Sync ${action} failed (${status})${reason}`), { status })
+    }
     return response
   }
   async function call(action: string, body?: unknown, signal = controller.signal, token?: string) {
@@ -409,6 +422,7 @@ export function createSync<S extends Database>(
     head: Attempt,
     replays: Map<string, Attempt | undefined>,
     refused: number[][],
+    later?: MetadataKey[],
   ) {
     return db.run<[Operation[], number]>(
       [],
@@ -423,6 +437,10 @@ export function createSync<S extends Database>(
             for (; used < keys.length; used++) {
               const edit = values[used].pending
               if (!edit) continue
+              if (later && edit.value === null) {
+                later.push(keys[used])
+                continue
+              }
               const known: Known = values[used].base ?? {
                 table: edit.table,
                 key: edit.key,
@@ -464,13 +482,18 @@ export function createSync<S extends Database>(
       ],
     )
   }
-  const retry = Symbol()
+  const retry = Symbol(),
+    // The access of the user is not the one that the session told.
+    moved = Symbol()
   type Receipt = {
     id: string
     remote: Remote
     conflict?: boolean
     discardedThrough?: number
     ambiguous?: boolean
+    refused?: string
+    // The write can depend on a row that this device sends later.
+    again?: boolean
   }
   function apply(
     rows: Remote[],
@@ -532,7 +555,20 @@ export function createSync<S extends Database>(
                 db.options.tables[table]
               if (receipt) {
                 if (!pending || sent?.id !== receipt.id) return next()
-                if (!receipt.conflict || same(sent.value, value)) {
+                const { refused } = receipt
+                if (refused) {
+                  const issued = { base: known!.value, local: pending.value, remote, history }
+                  s.put(remote, key(base, remote))
+                  // The server has not seen this edit, which can be the correction.
+                  if (pending.id !== receipt.id) {
+                    follow()
+                    return next()
+                  }
+                  s.delete(key(out, remote))
+                  s.put({ ...issued, fields: [], refused }, key(issue, remote))
+                  return next()
+                }
+                if (same(sent.value, value)) {
                   if (refusal) {
                     s.put(unsent(known!), key(base, remote))
                     if (pending.id === receipt.id) refusal(known!)
@@ -545,11 +581,15 @@ export function createSync<S extends Database>(
               }
               const older =
                 (!!receipt && revision < sent!.revision) || revision <= (known?.shared ?? -1)
-              if (older ? conflict : known && known.revision >= revision) return next()
+              // A row that left can come back as it was, for someone who can read it again.
+              const back = known?.value === null && value !== null
+              if (older ? conflict : known && known.revision >= revision + +back) return next()
               // A different tab may have sent this row since our last empty queue read.
               if (sent && !receipt) return fail(retry)
               let prior = older ? value : conflict ? conflict.base : (known?.value ?? null)
               if (sent && sent.id !== pending?.id) prior = confirmed(prior, sent.value, value)
+              // The server can store more than it received, such as a default of its database.
+              if (receipt && !receipt.conflict) prior = sent!.value
               const local = pending ? pending.value : conflict?.local
               s.put(remote, key(base, remote))
               // A missing ancestor after a restore does not mean a deliberate deletion.
@@ -656,6 +696,9 @@ export function createSync<S extends Database>(
               return
             }
             s.put(Math.min(cursor.result ?? 0, shared), 'cursor')
+            // The backup can be older than the rules, which leaves changes without a record of
+            // who could read the rows.
+            s.delete('access')
             const rows = s.openCursor(range(base))
             rows.onsuccess = () => {
               const row = rows.result
@@ -697,6 +740,73 @@ export function createSync<S extends Database>(
       ],
     )
   }
+  // Remove the rows that the server no longer shows to this user. Returns whether there were any
+  // rows with a rule.
+  async function conceal(rules: Access['rules'], hidden: (row: Known) => boolean, signal: AbortSignal) {
+    let any = false
+    for (const table of tables) {
+      if (!rules[table]) continue
+      const found = await db.read<(string | number)[]>(meta, (store, done) => {
+        const keys: (string | number)[] = []
+        const rows = store.openCursor(range(base, table))
+        rows.onsuccess = () => {
+          const row = rows.result
+          if (!row) return done(keys)
+          any = true
+          const known: Known = row.value
+          if (known.value && hidden(known)) keys.push(known.key)
+          row.continue()
+        }
+      })
+      for (let i = 0; i < found.length; i += 200) {
+        signal.throwIfAborted()
+        await db.run(
+          [table],
+          [
+            (tx, next, emit) => {
+              const s = tx.objectStore(meta)
+              for (const pk of found.slice(i, i + 200)) {
+                const row = { table, key: pk }
+                const known = s.get(key(base, row)),
+                  queued = s.getKey(key(out, row)),
+                  open = s.get(key(issue, row))
+                open.onsuccess = () => {
+                  // The server refuses a pending edit and it becomes a conflict.
+                  if (queued.result || !known.result?.value || !hidden(known.result)) return
+                  const conflict: Conflict | undefined = open.result
+                  if (conflict) {
+                    const remote = { ...row, value: null, revision: 0 }
+                    s.put(remote, key(base, row))
+                    s.put({ ...conflict, remote }, key(issue, row))
+                    return
+                  }
+                  s.delete(key(base, row))
+                  tx.objectStore(table).delete(pk)
+                  emit({ table, key: pk, value: null, deleted: true })
+                }
+              }
+              next()
+            },
+          ],
+          true,
+        )
+      }
+    }
+    return any
+  }
+  // This access shows no row up to the cursor that the device lacks.
+  const complete = (access?: Partial<Access>) =>
+    db.run<void>(
+      [],
+      [
+        (tx, next) => {
+          const s = tx.objectStore(meta)
+          if (access) s.put(stringify(access), 'access')
+          else s.delete('access')
+          next()
+        },
+      ],
+    )
   const invalid = new Set<string>()
   async function adopt(signal: AbortSignal) {
     invalid.clear()
@@ -770,7 +880,8 @@ export function createSync<S extends Database>(
       [(tx, next, _, fail) => bind(tx.objectStore(meta), fail, next)],
     )
     const token = await options.token()
-    const user: Session = await call('session', {}, signal, token)
+    // Version 1.1.0 sent no number.
+    const user: Session = await call('session', { version: 2 }, signal, token)
     let cursor = await join(user, start),
       snapshot = false,
       current = false
@@ -781,6 +892,19 @@ export function createSync<S extends Database>(
     }
     signal.throwIfAborted()
     if (running && automatic && !stream) connect()
+    const access = user.access && stringify(user.access)
+    let previous = await db.metadata<string>('access')
+    if (access !== previous && !start) {
+      const row = await db.read<IDBValidKey | undefined>(meta, (store, done) => {
+        const first = store.getKey(range(base))
+        first.onsuccess = () => done(first.result)
+      })
+      // A device without rows lacks nothing. An interrupted first download continues where it was.
+      if (!row) {
+        await complete(user.access)
+        previous = access
+      }
+    }
     const history = user.histories?.at(-1)?.id
     const head = { revision: user.revision ?? cursor, compactReceipts: user.compactReceipts }
     const replays = new Map<string, Attempt | undefined>()
@@ -796,19 +920,30 @@ export function createSync<S extends Database>(
       return performance.now() - start < 50
     }
     const refused: number[][] = []
+    const late = new Set<string>()
     let size = first,
       offset = 0
+    // Deleting a row can make the server delete those that refer to it. Send the rows that moved
+    // elsewhere first, unless everything fits in one batch.
+    const total = user.deleteLast ? keys.length : 0
     while (offset < keys.length) {
       signal.throwIfAborted()
       const part = keys.slice(offset, offset + size)
-      const [operations, used] = await reserve(part, follow, head, replays, refused)
+      const later = offset < total && offset + size < keys.length ? ([] as MetadataKey[]) : undefined
+      const [operations, used] = await reserve(part, follow, head, replays, refused, later)
       offset += used
+      if (later) keys.push(...later)
       if (!operations.length) {
         size = Math.min(most, size * 2)
         continue
       }
       current = false
-      let reply: { results: Receipt[]; compactReceipts?: boolean; previous?: number }
+      let reply: {
+        results: Receipt[]
+        compactReceipts?: boolean
+        previous?: number
+        access?: string
+      }
       try {
         reply = await call('push', { operations, history }, signal, token)
       } catch (error) {
@@ -832,15 +967,25 @@ export function createSync<S extends Database>(
       }
       const { results } = reply
       if (results.length !== operations.length) throw Error('Incomplete receipts')
-      for (const [i, { id, conflict, remote, discardedThrough = 0 }] of results.entries()) {
+      // Send the batch again once the device knows the access that decided this.
+      if (reply.access !== user.access?.id) throw moved
+      const settled: Receipt[] = []
+      for (const [i, result] of results.entries()) {
+        const { id, conflict, remote, discardedThrough = 0, again } = result
         const op = operations[i]
         if (
           op.id !== id ||
           remote.key !== op.key ||
           remote.table !== op.table ||
-          (conflict && remote.revision === op.revision)
+          (conflict && !result.refused && remote.revision === op.revision)
         )
           throw Error('Invalid receipt')
+        if (again && !late.has(id)) {
+          late.add(id)
+          keys.push([out, op.table, op.key])
+          continue
+        }
+        settled.push(result)
         // A later batch in this cycle can already rule out these revisions.
         head.revision = Math.max(head.revision, remote.revision)
         const previous = replays.get(id)
@@ -848,7 +993,7 @@ export function createSync<S extends Database>(
         if (conflict && previous) {
           // An accepted attempt must be newer than the first session, and a different
           // document needs another revision after that. 1.1.0 cannot read compact receipts.
-          results[i].ambiguous =
+          result.ambiguous =
             remote.revision > previous.revision + 1 &&
             (discardedThrough > previous.revision ||
               (!!previous.compactReceipts && !reply.compactReceipts))
@@ -859,22 +1004,64 @@ export function createSync<S extends Database>(
       current = (reply.previous ?? Infinity) <= cursor
       if (current) cursor = Math.max(cursor, ...results.map((r) => r.remote.revision))
       const work = apply(
-        results.map((r) => r.remote),
+        settled.map((r) => r.remote),
         follow,
         history,
         current ? cursor : undefined,
-        results,
+        settled,
       )
       // A refused batch was split. Return to the first size whatever the speed.
       if ((await quick(work)) || size < first) size = Math.min(most, size * 2)
       if (!disposed) receipts?.postMessage(0)
-      update({ sent: status.sent + results.length })
+      update({ sent: status.sent + settled.length })
     }
     if (keys.length) refresh()
     let stored = cursor,
-      limit = 128
+      limit = 128,
+      arrived: Set<string> | undefined
+    const pull = async (request: object) => {
+      const page = await call('pull', { ...request, history, limit }, signal, token)
+      if (page.access !== user.access?.id) throw moved
+      return page
+    }
+    const named = ({ table, key }: Remote) => stringify([table, key])
+    const { rules, grants } = user.access ?? { rules: {}, grants: {} }
+    if (access !== previous) {
+      current = false
+      const before: Partial<Access> = JSON.parse(previous ?? '{}')
+      const hidden = ({ table, value }: Known) => !readable(value, rules[table], grants)
+      if (before.rules && tables.every((t) => same(before.rules![t], rules[t]))) {
+        // Say what stays complete before any row leaves. Without an identity it never equals the
+        // access of a session, so whatever stops this, the next cycle does the rest.
+        const kept: Record<string, (string | number)[]> = {},
+          only: typeof kept = {}
+        for (const [field, values] of Object.entries(grants)) {
+          const had = new Set(before.grants?.[field])
+          kept[field] = values.filter((v) => had.has(v))
+          const added = values.filter((v) => !had.has(v))
+          if (added.length) only[field] = added
+        }
+        await complete({ rules, grants: kept })
+        await conceal(rules, hidden, signal)
+        let page = { cursor: 0, more: Object.keys(only).length > 0, changes: [] as Remote[] }
+        while (page.more) {
+          page = await pull({ cursor: page.cursor, only })
+          await apply(page.changes, follow, history)
+          update({ received: status.received + page.changes.length })
+        }
+        await complete(user.access)
+        previous = access
+      } else {
+        // Rows from before the cursor can have come within reach. The server may also have no
+        // record of who could read the rows that changed before it had these rules.
+        await complete({})
+        if (await conceal(rules, hidden, signal)) arrived = new Set()
+        snapshot = true
+        cursor = 0
+      }
+    }
     while (!current) {
-      const page = await call('pull', { cursor, snapshot, history, limit }, signal, token)
+      const page = await pull({ cursor, snapshot })
       if (page.expired) {
         cursor = 0
         snapshot = true
@@ -882,6 +1069,7 @@ export function createSync<S extends Database>(
       }
       cursor = page.cursor
       const partial = snapshot && page.more
+      for (const row of arrived ? page.changes : []) if (row.value) arrived!.add(named(row))
       if (page.changes.length || (!partial && cursor !== stored)) {
         const work = apply(page.changes, follow, history, partial ? undefined : (stored = cursor))
         if (await quick(work)) limit = Math.min(1000, limit * 2)
@@ -889,6 +1077,9 @@ export function createSync<S extends Database>(
       update({ received: status.received + page.changes.length })
       if (!page.more) break
     }
+    if (arrived)
+      await conceal(rules, (row) => row.revision <= cursor && !arrived!.has(named(row)), signal)
+    if (access !== previous) await complete(user.access)
     if (failure) throw failure
   }
   function schedule(delay = 40) {
@@ -916,7 +1107,8 @@ export function createSync<S extends Database>(
     const task = async () => {
       if (signal.aborted) return
       earliest = pacedUntil = Date.now() + 250
-      let remaining = 0
+      let remaining = 0,
+        moves = 0
       try {
         update({ state: 'syncing', error: undefined })
         let manual = !running || !automatic
@@ -928,7 +1120,11 @@ export function createSync<S extends Database>(
               follow = true
             })
           } catch (error) {
-            if (error === retry) continue
+            if (error === moved && ++moves > 4)
+              throw Error(
+                'The access of this user changes in every request. Check what authorize() returns',
+              )
+            if (error === retry || error === moved) continue
             throw error
           }
           await stats()

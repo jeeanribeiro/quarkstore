@@ -5,26 +5,35 @@ import { gzipSync, brotliCompressSync } from 'node:zlib'
 import { createRequire } from 'node:module'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { metadata } from './packages.mjs'
+const from = (name, names = '*') =>
+  'export ' + (names === '*' ? names : '{ ' + names + ' }') + ' from "' + name + '"\n'
+// An app pays for what it imports. Related rows and totals are functions of their own.
+const db = (...names) => from('@quarkstore/db', ['database', 'table', ...names].join(', '))
+const related = ['include', 'one', 'list', 'many']
 const modules = {
-  DB: ['db'],
-  'DB + live': ['db', 'reactive'],
-  Migration: ['db/migrate'],
-  React: ['react'],
-  Vue: ['vue'],
-  Svelte: ['svelte'],
-  'Sync client': ['sync'],
-  DevTools: ['devtools'],
-  'Wasm JS': ['wasm', 'wasm/frames'],
-  Dexie: ['dexie'],
-  'Dexie adapter': ['@quarkstore/dexie'],
+  DB: db(),
+  'DB + live': db() + from('@quarkstore/reactive'),
+  'DB + related rows': db(...related),
+  'DB + totals': db('summarize'),
+  'DB + live, related rows and totals': from('@quarkstore/db') + from('@quarkstore/reactive'),
+  Migration: from('@quarkstore/db/migrate'),
+  React: from('@quarkstore/react'),
+  Vue: from('@quarkstore/vue'),
+  Svelte: from('@quarkstore/svelte'),
+  'Sync client': from('@quarkstore/sync'),
+  DevTools: from('@quarkstore/devtools'),
+  'Wasm JS': from('@quarkstore/wasm') + from('@quarkstore/wasm/frames'),
+  Dexie: from('dexie', 'default as Dexie'),
+  'Dexie adapter': from('@quarkstore/dexie', 'default as Dexie'),
 }
+// The rows of the bindings leave the database out. The app imports it anyway.
+const bindings = ['React', 'Vue', 'Svelte']
 const result = {}
 const metrics = (code) => ({
   min: Buffer.byteLength(code),
   gzip: gzipSync(code, { level: 9 }).length,
   brotli: brotliCompressSync(code).length,
 })
-const external = ['react', 'vue', 'svelte/store']
 const resolve = (name) => {
   if (name === 'dexie')
     return createRequire(import.meta.url)
@@ -44,14 +53,13 @@ const resolve = (name) => {
   const file = pkg.exports[sub ? './' + sub : '.'].import
   return createRequire(import.meta.url).resolve('../' + dir + '/' + (file.default ?? file))
 }
-for (const [label, entries] of Object.entries(modules)) {
-  const code = entries
-    .map((name) =>
-      name === 'dexie' || name === '@quarkstore/dexie'
-        ? 'export {default as Dexie} from "' + name + '"'
-        : 'export * from "@quarkstore/' + name + '"',
-    )
-    .join('\n')
+for (const [label, code] of Object.entries(modules)) {
+  const external = [
+    'react',
+    'vue',
+    'svelte/store',
+    ...(bindings.includes(label) ? ['@quarkstore/db'] : []),
+  ]
   const es = await build({
     stdin: { contents: code, resolveDir: process.cwd() },
     external,

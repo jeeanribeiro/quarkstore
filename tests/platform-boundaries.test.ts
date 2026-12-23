@@ -35,7 +35,7 @@ test('reconciling a native database requires a bump, destructive index changes r
   ).rejects.toThrow('Missing table')
   const tables = { items: items.index('n', { unique: true }), other: items }
   await expect(database(name, { version: 3, tables }).open()).rejects.toThrow(
-    'Declare drop for items.n',
+    "The options of index items.n changed. Add drop: ['items.n'] to rebuild it",
   )
   const changed = database(name, { version: 3, tables, drop: ['items.n'] })
   await expect(changed.items.add({ id: 2, n: 2 })).rejects.toMatchObject({ name: 'ConstraintError' })

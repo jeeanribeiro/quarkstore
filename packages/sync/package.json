@@ -1,7 +1,7 @@
 {
   "name": "@quarkstore/sync",
   "version": "2.0.0-rc.1",
-  "description": "Offline replication for QuarkStore DB with conflict resolution and a Node.js SQLite server.",
+  "description": "Offline replication for QuarkStore DB with conflict resolution and Node.js servers for SQLite and Postgres.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -11,6 +11,9 @@
     "*": {
       "server": [
         "dist/server.d.ts"
+      ],
+      "postgres": [
+        "dist/postgres.d.ts"
       ]
     }
   },
@@ -24,6 +27,11 @@
       "types": "./dist/server.d.ts",
       "import": "./dist/server.js",
       "default": "./dist/server.js"
+    },
+    "./postgres": {
+      "types": "./dist/postgres.d.ts",
+      "import": "./dist/postgres.js",
+      "default": "./dist/postgres.js"
     },
     "./package.json": "./package.json"
   },

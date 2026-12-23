@@ -1,5 +1,7 @@
+import { cmp, guard, meta, synchronous, valid } from './internal.js'
+
 type Key = IDBValidKey
-type Field<T> = {
+export type Field<T> = {
   [P in keyof T]-?: NonNullable<T[P]> extends Key | readonly Key[] ? P : never
 }[keyof T] &
   string
@@ -124,6 +126,13 @@ export type Change = {
   deleted?: boolean
 }
 export type Commit = { changes: Change[]; revision: number; external?: boolean }
+// Keeps one result up to date from the commits on this page.
+export type Follower<T> = {
+  // The result and the revision of the snapshot that it was read from.
+  read(signal?: AbortSignal): Promise<{ data: T; revision: number }>
+  // The result after the changes of one commit, or undefined if it has to be read again.
+  apply(changes: Change[], revision: number): T | Promise<T | undefined> | undefined
+}
 type Command = (
   tx: IDBTransaction,
   next: (value?: any, pending?: IDBRequest) => void,
@@ -190,7 +199,6 @@ function call<T>(fn: (event: T) => void, event: T) {
   }
 }
 
-const meta = '$quark'
 const releasePublisher = Symbol()
 const revisionHint = Symbol()
 // Adjacent writers share only a clock hint and a send-only channel.
@@ -290,14 +298,11 @@ function originId() {
       ? Math.random()
       : crypto.getRandomValues(new Uint32Array(4)).join('-'))
 }
-type Receiver = (summary: Commit, detail?: Commit) => void
+type Receiver = ((summary: Commit, detail?: Commit) => void) & { old?: boolean }
 const peers = new Map<string, Set<Receiver>>()
-function synchronous(value: any) {
-  if (value?.then) {
-    Promise.resolve(value).catch(() => {})
-    throw TypeError('Use a synchronous transaction callback')
-  }
-}
+// Totals on this page follow each change by its difference. A small write then also reads the
+// rows that it replaces.
+const compared = (name: string) => Array.from(peers.get(name) ?? []).some((peer) => peer.old)
 // Browsers do not say which row or field they could not store. Look for it once a write fails.
 function unstorable(error: unknown, table: string, rows: readonly unknown[]) {
   if ((error as DOMException)?.name !== 'DataCloneError') return error
@@ -353,16 +358,24 @@ function createStore(db: IDBDatabase, name: string, def: Definition) {
   const store = db.createObjectStore(name, { keyPath: def.key, autoIncrement: def.auto })
   for (const index of def.indexes) addIndex(store, index)
 }
+// Say which change to the declaration solves the problem.
+const raise = ({ version }: { version: number }) => 'Set version: ' + (version + 1) + ' or higher'
 // With `keep`, leave what the migrations may still read and report whether anything is left to drop.
 function schema(db: IDBDatabase, options: Config<any>, upgrade?: IDBTransaction, keep = false) {
   const { tables, drop } = options
   let kept = false
-  const requireDrop = (name: string) => {
-    if (!upgrade || !drop?.includes(name)) throw Error('Declare drop for ' + name + ' and bump version')
+  const requireDrop = (name: string, problem: string, effect: string) => {
+    if (!upgrade || !drop?.includes(name))
+      throw Error(
+        `${problem}. ${upgrade ? 'Add' : raise(options) + ' and add'} drop: ['${name}'] to ${effect}`,
+      )
   }
   const stores = db.objectStoreNames
   if (!stores.contains(meta)) {
-    if (!upgrade) throw Error('Missing metadata. Bump version')
+    if (!upgrade)
+      throw Error(
+        'Missing metadata. Other code created the database ' + db.name + '. ' + raise(options),
+      )
     db.createObjectStore(meta)
   }
   const names = Object.keys(tables)
@@ -371,7 +384,7 @@ function schema(db: IDBDatabase, options: Config<any>, upgrade?: IDBTransaction,
   if (upgrade || stores.length > names.length + 1)
     for (const name of Array.from(stores)) {
       if (name !== meta && !Object.hasOwn(tables, name)) {
-        requireDrop(name)
+        requireDrop(name, 'Table ' + name + ' exists but is not declared', 'delete it with its rows')
         if (keep) kept = true
         else db.deleteObjectStore(name)
       }
@@ -385,7 +398,11 @@ function schema(db: IDBDatabase, options: Config<any>, upgrade?: IDBTransaction,
     const def: Definition = tables[name]
     let store = !upgrade || stores.contains(name) ? tx.objectStore(name) : undefined
     if (store && (store.keyPath !== def.key || store.autoIncrement !== def.auto)) {
-      requireDrop(name)
+      requireDrop(
+        name,
+        'The primary key of ' + name + ' changed',
+        'recreate the table without its rows',
+      )
       db.deleteObjectStore(name)
       store = undefined
     }
@@ -410,17 +427,26 @@ function schema(db: IDBDatabase, options: Config<any>, upgrade?: IDBTransaction,
               path.every((v, i) => v === fields[i]))
         )
           continue
-        requireDrop(name + '.' + key)
+        requireDrop(
+          name + '.' + key,
+          'The options of index ' + name + '.' + key + ' changed',
+          'rebuild it',
+        )
         store.deleteIndex(key)
       }
-      if (!upgrade) throw Error('Missing index. Bump version')
+      if (!upgrade)
+        throw Error('Missing index ' + name + '.' + key + ' in ' + db.name + '. ' + raise(options))
       addIndex(store, item)
     }
     // Use the current names after an upgrade has created or replaced indexes.
     if (store.indexNames.length > def.indexes.length)
       for (const key of Array.from(store.indexNames))
         if (!def.indexes.some((i) => i.fields.join('+') === key)) {
-          requireDrop(name + '.' + key)
+          requireDrop(
+            name + '.' + key,
+            'Index ' + name + '.' + key + ' exists but is not declared',
+            'remove it',
+          )
           // An old unique index could reject the rows that a migration writes.
           if (keep && !store.index(key).unique) kept = true
           else store.deleteIndex(key)
@@ -454,7 +480,7 @@ export class Database<S extends Spec = any> {
   private $channel?: BroadcastChannel
   // A scheduling hint only. The persisted value inside each transaction wins.
   private [revisionHint]: ClockHint
-  private $listeners?: Map<Listener, boolean>
+  private $listeners?: Map<Listener, { detailed?: boolean; old?: boolean }>
   private $serial = false
   readonly hooks = new Set<(tx: IDBTransaction, change: Change, fail: (e: unknown) => void) => void>()
   readonly diagnostics = new Set<(event: { type: string; detail: string; ms?: number }) => void>()
@@ -534,8 +560,13 @@ export class Database<S extends Spec = any> {
             resolve(db)
           } catch (e) {
             db.close()
+            const missing = Object.keys(this.options.tables).filter(
+              (name) => !db.objectStoreNames.contains(name),
+            )
             reject(
-              (e as DOMException)?.name === 'NotFoundError' ? Error('Missing table. Bump version') : e,
+              (e as DOMException)?.name === 'NotFoundError'
+                ? Error('Missing table ' + missing + ' in ' + this.name + '. ' + raise(this.options))
+                : e,
             )
           }
         }
@@ -589,11 +620,12 @@ export class Database<S extends Spec = any> {
     }
   }
   private $receive: Receiver = (summary, detail = summary) => {
-    this.$listeners?.forEach((expand, fn) => call(fn, expand ? detail : summary))
+    this.$listeners?.forEach((wants, fn) => call(fn, wants.detailed ? detail : summary))
   }
-  observe(fn: Listener, options?: { detailed?: boolean }) {
+  observe(fn: Listener, options: { detailed?: boolean; old?: boolean } = {}) {
     const name = this.name
     const listeners = (this.$listeners ??= new Map())
+    const track = () => (this.$receive.old = [...listeners.values()].some((wants) => wants.old))
     if (!listeners.size) {
       if (!peers.has(name)) peers.set(name, new Set())
       peers.get(name)!.add(this.$receive)
@@ -604,9 +636,11 @@ export class Database<S extends Spec = any> {
         }
       }
     }
-    listeners.set(fn, !!options?.detailed)
+    listeners.set(fn, options)
+    track()
     return () => {
       listeners.delete(fn)
+      track()
       if (!listeners.size) {
         this.$channel?.close()
         this.$channel = undefined
@@ -929,10 +963,12 @@ type Bounds = {
   openLow?: boolean
   openHigh?: boolean
 }
+type Test = [test: (row: any, ...values: any[]) => unknown, ...values: unknown[]]
 type Settings = {
   invalid?: [string, unknown]
   equal?: Record<string, any>
   ranges?: Bounds[]
+  tests?: Test[]
   order?: string
   desc?: boolean
   limit?: number
@@ -940,16 +976,7 @@ type Settings = {
 }
 export type Cursor = { key: Key; primaryKey: Key }
 export type Page<T> = { rows: T[]; cursor?: Cursor }
-const cmp = (a: Key, b: Key) => indexedDB.cmp(a, b)
 const warnings = new WeakMap<Database, Set<string>>()
-function valid(key: Key) {
-  if (key == null) return false
-  try {
-    return typeof key === 'string' || (typeof key === 'number' ? !Number.isNaN(key) : !cmp(key, key))
-  } catch {
-    return false
-  }
-}
 function invalid(name: string, value: unknown): never {
   throw new DOMException(
     name +
@@ -1060,6 +1087,8 @@ function plan(def: Definition, s: Settings) {
     suggestions.push([...new Set(filters)])
     if (scan && !s.scan) throw Error('Call scan() or add index ' + suggestions[0].join('+'))
   }
+  // No index can answer a function, so it adds nothing to the suggestions.
+  if (s.tests) remaining.push('filter()')
   const interval = { prefix, ...bounded }
   const merge = !!(
     (index && multi(def, fields[0])) ||
@@ -1080,6 +1109,15 @@ function plan(def: Definition, s: Settings) {
   }
 }
 type Plan = ReturnType<typeof plan>
+type Selection<T> = Page<T> & { total: number }
+type SelectOptions<T> = {
+  cursor?: Cursor
+  page?: boolean
+  count?: boolean
+  signal?: AbortSignal
+  // Takes each row instead of collecting them. True ends the read.
+  each?: (row: T) => unknown
+}
 function bounds(p: Plan, prefix: Key[]) {
   const { low, high, openLow, openHigh } = p.interval
   if (p.fields.length === prefix.length) {
@@ -1127,10 +1165,15 @@ function matches(def: Definition, s: Settings, row: Record<string, Key>) {
             (r.high !== undefined && cmp(row[r.field], r.high) > -Number(!!r.openHigh))
       )
         return false
-    return true
   } catch {
     return false
   }
+  // What a test throws must reach the caller, unlike a value that cannot be compared.
+  return (s.tests ?? []).every(([test, ...values]) => {
+    const passed = test(row, ...values)
+    synchronous(passed)
+    return passed
+  })
 }
 export class Query<
   T,
@@ -1179,8 +1222,15 @@ export class Query<
       ),
     )
   }
-  private with(patch: Settings) {
-    const q = new Query<T, P, F, M, Mode>(this.db, this.name, { ...this.settings, ...patch })
+  // A read of any tables, inside the transaction of this query or in a snapshot of its own.
+  protected gather<R>(tables: readonly string[], command: Job): Promise<R> {
+    if (this.commands) return Promise.resolve(this.submit<R>(command))
+    const q: Queue = [command]
+    q.readonly = true
+    return this.db.run<R>([...tables], q)
+  }
+  private with<G extends Field<T> = F>(patch: Settings) {
+    const q = new Query<T, P, G, M, Mode>(this.db, this.name, { ...this.settings, ...patch })
     if (this.commands) q.bindQueue(this.commands)
     return q as Mode extends 'readonly' ? Omit<typeof q, QueryWrite | 'db'> : typeof q
   }
@@ -1222,8 +1272,13 @@ export class Query<
       throw RangeError('Invalid limit')
     return this.with({ limit })
   }
+  // Without an index every field can be compared, so the types allow all of them from here on.
   scan() {
-    return this.with({ scan: true })
+    return this.with<Field<T>>({ scan: true })
+  }
+  // Live queries tell two tests apart by their source and these values, not by what they capture.
+  filter<V extends unknown[]>(test: (row: T, ...values: V) => unknown, ...values: V) {
+    return this.with({ tests: [...(this.settings.tests ?? []), [test, ...values]] })
   }
   explain() {
     const p = plan(this.definition, this.settings)
@@ -1238,8 +1293,12 @@ export class Query<
     return p
   }
   private orderPlan?: Plan
+  // The conditions alone, for a row that was found by its primary key.
+  private accepts(row: T) {
+    return matches(this.definition, this.settings, row as Record<string, Key>)
+  }
   matches(row: T) {
-    if (!matches(this.definition, this.settings, row as Record<string, Key>)) return false
+    if (!this.accepts(row)) return false
     // Rows with incomplete compound keys do not participate in the native index.
     const p = (this.orderPlan ??= this.explain())
     return !p.index || p.requires.every((field) => valid((row as any)[field]))
@@ -1267,12 +1326,9 @@ export class Query<
   }
   private select(
     store: IDBObjectStore,
-    done: (value: Page<T> & { total: number }, detail?: string) => void,
+    deliver: (value: Selection<T>, detail?: string) => void,
     fail: (err: unknown) => void,
-    cursor?: Cursor,
-    page = false,
-    count = false,
-    signal?: AbortSignal,
+    { cursor, page, count, signal, each }: SelectOptions<T> = {},
   ) {
     signal?.throwIfAborted()
     const s = this.settings
@@ -1305,31 +1361,33 @@ export class Query<
     }
     const p = this.explain()
     if (page && p.sort) throw Error('Cursor pagination requires indexed ordering')
-    if (empty) return done({ rows: [], total: 0 })
+    if (empty) return deliver({ rows: [], total: 0 })
     const source = p.index ? store.index(p.index) : store,
       max = s.limit ?? (page ? 100 : Infinity),
       { values, prefix } = p.interval
+    // Rows that are sorted or merged here only have an order once all of them have been read.
+    const stream = p.sort || values ? undefined : each
+    const done = guard(fail, (value: Selection<T>, detail?: string) => {
+      if (each && !stream) for (const row of value.rows) each(row)
+      deliver(value, detail)
+    })
     let examined = 0
     const detail = (n: number) =>
       this.db.diagnostics.size
         ? this.name + ' examined ' + examined + ' returned ' + Math.min(n, max)
         : undefined
-    const walk = (
-      keys: Key[],
-      cursor: Cursor | undefined,
-      done: (value: Page<T> & { total: number }, detail?: string) => void,
-    ) => {
+    const walk = (keys: Key[], cursor: Cursor | undefined, done: typeof deliver) => {
       const range = bounds(p, keys),
-        rows: T[] = []
+        rows: T[] = [],
+        records = typeof (source as any).getAllRecords === 'function'
       // A bounded first page needs one extra record to determine whether a cursor exists.
       // Resume through the cursor path to handle duplicates and deleted boundary rows.
-      if (!cursor && !p.remaining.length && !p.sort) {
+      if (!cursor && !p.remaining.length && !p.sort && !stream) {
         if (count) {
           const r = source.count(range)
           r.onsuccess = () => done({ rows, total: r.result })
           return
         }
-        const records = typeof (source as any).getAllRecords === 'function'
         // Without getAllRecords, reading every row and reversing them still beats a cursor.
         if (!page && (!s.desc || (!records && max === Infinity))) {
           const r = source.getAll(range, s.limit)
@@ -1361,12 +1419,11 @@ export class Query<
         }
       }
       if (!p.index || keys.length !== p.fields.length) lower = upper = undefined
-      const sign = s.desc ? -1 : 1,
-        start = s.desc ? upper : lower,
-        end = s.desc ? lower : upper,
-        resume = !!cursor
-      // Only a page cursor excludes its own row. matches() checks open bounds.
-      if (!cursor && start !== undefined) cursor = { key: range!.lower, primaryKey: start }
+      // Rows that are sorted afterwards arrive forwards, also for a descending order.
+      const reverse = s.desc && !p.sort,
+        sign = reverse ? -1 : 1,
+        start = reverse ? upper : lower,
+        end = reverse ? lower : upper
       let total = 0,
         last: Cursor | undefined
       const finish = (cursor?: Cursor) => done({ rows, total, cursor }, detail(total))
@@ -1376,56 +1433,131 @@ export class Query<
         rows.sort((a, b) => this.compare(a, b))
         if (rows.length > max) rows.length = max
       }
-      const request = source.openCursor(range, p.direction)
-      request.onsuccess = () => {
-        try {
-          signal?.throwIfAborted()
-          const c = request.result
-          if (!c || (end !== undefined && sign * cmp(c.primaryKey, end) > 0)) {
-            if (p.sort) trim()
+      const exhausted = () => {
+        if (p.sort) trim()
+        finish()
+      }
+      // Takes the next row. Returns true once the result is complete.
+      const visit = (row: any, at?: IDBCursor) => {
+        examined++
+        if (p.remaining.length && !matches(this.definition, s, row)) return
+        if (total >= max && !p.sort) {
+          finish(last)
+          return true
+        }
+        total++
+        if (stream) {
+          if (stream(row)) {
             finish()
-            return
+            return true
           }
-          if (cursor) {
-            const delta = sign * cmp(c.key, cursor.key)
-            if (delta < 0) {
-              c.continue(cursor.key)
-              return
-            }
-            const tie = cmp(c.primaryKey, cursor.primaryKey) * sign
-            if (!delta && (tie < 0 || (!tie && resume))) {
-              if (tie < 0 && p.index && c.continuePrimaryKey)
-                c.continuePrimaryKey(cursor.key, cursor.primaryKey)
-              else c.continue()
-              return
-            }
-            cursor = undefined
-          }
-          const row = c.value
-          examined++
-          if (!p.remaining.length || matches(this.definition, s, row)) {
-            if (total >= max && !p.sort) {
-              finish(last)
-              return
-            }
-            total++
-            if (!count) {
-              rows.push(row)
-              if (p.sort && rows.length === 2 * max) trim()
-            }
-            if (!p.sort && total === max) {
-              if (!page) {
-                finish()
+        } else if (!count) {
+          rows.push(row)
+          if (p.sort && rows.length === 2 * max) trim()
+        }
+        if (p.sort || total < max) return
+        if (!page) {
+          finish()
+          return true
+        }
+        last = { key: at!.key, primaryKey: at!.primaryKey }
+      }
+      const step = (cursor: Cursor | undefined, resume: boolean) => {
+        const request = source.openCursor(range, reverse ? 'prev' : 'next')
+        request.onsuccess = () => {
+          try {
+            signal?.throwIfAborted()
+            const c = request.result
+            if (!c || (end !== undefined && sign * cmp(c.primaryKey, end) > 0)) return exhausted()
+            if (cursor) {
+              const delta = sign * cmp(c.key, cursor.key)
+              if (delta < 0) {
+                c.continue(cursor.key)
                 return
               }
-              last = { key: c.key, primaryKey: c.primaryKey }
+              const tie = cmp(c.primaryKey, cursor.primaryKey) * sign
+              if (!delta && (tie < 0 || (!tie && resume))) {
+                if (tie < 0 && p.index && c.continuePrimaryKey)
+                  c.continuePrimaryKey(cursor.key, cursor.primaryKey)
+                else c.continue()
+                return
+              }
+              cursor = undefined
             }
+            if (!visit(c.value, c)) c.continue()
+          } catch (e) {
+            fail(e)
           }
-          c.continue()
-        } catch (e) {
-          fail(e)
         }
       }
+      const { key } = this.definition
+      // Only a page cursor excludes its own row. matches() checks open bounds.
+      if (cursor || start !== undefined || end !== undefined || page)
+        return step(
+          cursor ?? (start === undefined ? cursor : { key: range!.lower, primaryKey: start }),
+          !!cursor,
+        )
+      if ((reverse && !records) || [key, ...p.fields].some((field) => field.includes('.')))
+        return step(undefined, false)
+      // An event for every row adds up, above all where a page gets one per frame. Read batches
+      // instead. They grow only while they arrive quickly, so large values never pile up.
+      const fixed = p.index && keys.length === p.fields.length
+      const place = (row: any): Key =>
+        !p.index ? row[key] : p.fields.length > 1 ? p.fields.map((k) => row[k]) : row[p.fields[0]]
+      const batch = (from: IDBKeyRange | undefined, size: number, skip: number) => {
+        const count = skip + size,
+          begun = performance.now()
+        const r: IDBRequest<any[]> = reverse
+          ? (source as any).getAllRecords({ query: from, direction: 'prev', count })
+          : source.getAll(from, count)
+        r.onsuccess = () => {
+          try {
+            signal?.throwIfAborted()
+            const found = reverse ? r.result.map((record) => record.value) : r.result
+            const more = found.length === count,
+              tail = found[count - 1]
+            // The next batch starts at the last key again and skips the rows that share it.
+            // Find them before a callback can change a row.
+            let same = fixed ? count : 1,
+              next: Cursor | undefined
+            if (more) {
+              next = { key: fixed ? from!.lower : place(tail), primaryKey: tail[key] }
+              while (same < count && !cmp(place(found[count - 1 - same]), next.key)) same++
+            }
+            for (let i = skip; i < found.length; i++) if (visit(found[i])) return
+            if (!next) return exhausted()
+            const took = performance.now() - begun,
+              quick = took < 40
+            // Where a limit may be close, a large batch would read rows that nobody asked for.
+            if (quick)
+              size = Math.min(
+                size * (max < Infinity ? 4 : Math.max(4, Math.floor(64 / (took || 1)))),
+                1024,
+              )
+            if (same === count) {
+              // A batch cannot start between rows with one index key. Read them again with as many
+              // new ones, or continue with a cursor if they are large.
+              if (!quick) return step(next, true)
+              size = Math.max(size, count)
+            }
+            const { lower, upper, lowerOpen, upperOpen } = range ?? ({} as Partial<IDBKeyRange>)
+            batch(
+              reverse
+                ? lower === undefined
+                  ? IDBKeyRange.upperBound(next.key)
+                  : IDBKeyRange.bound(lower, next.key, lowerOpen)
+                : upper === undefined
+                  ? IDBKeyRange.lowerBound(next.key)
+                  : IDBKeyRange.bound(next.key, upper, false, upperOpen),
+              size,
+              same,
+            )
+          } catch (e) {
+            fail(e)
+          }
+        }
+      }
+      batch(range, Math.min(Math.max(max, 4), 16), 0)
     }
     if (!values) return walk(prefix, cursor, done)
     // Every interval contributes at most its first k matches. Resume each
@@ -1475,10 +1607,8 @@ export class Query<
       })
     }
   }
-  private execute(cursor?: Cursor, page = false, count = false, signal?: AbortSignal) {
-    return this.read<Page<T> & { total: number }>((store, done, fail) =>
-      this.select(store, done, fail, cursor, page, count, signal),
-    )
+  private execute(options?: SelectOptions<T>) {
+    return this.read<Selection<T>>((store, done, fail) => this.select(store, done, fail, options))
   }
   updateAll(change: Update<T, P>) {
     return this.submit<number>((tx, next, emit, fail) => {
@@ -1529,17 +1659,21 @@ export class Query<
     return this.updateAll(() => null)
   }
   async page(cursor?: Cursor): Promise<Page<T>> {
-    const { rows, cursor: next } = await this.execute(cursor, true)
+    const { rows, cursor: next } = await this.execute({ cursor, page: true })
     return { rows, cursor: next }
   }
   async toArray(signal?: AbortSignal) {
-    return (await this.execute(undefined, false, false, signal)).rows
+    return (await this.execute({ signal })).rows
+  }
+  // Goes through the rows in order without keeping them.
+  async each(visit: (row: T) => void, signal?: AbortSignal) {
+    await this.execute({ signal, each: (row) => synchronous(visit(row)) })
   }
   async first() {
     return (await this.limit(1).toArray())[0] as T | undefined
   }
   async count() {
-    return Math.min(this.settings.limit ?? Infinity, (await this.execute(undefined, false, true)).total)
+    return Math.min(this.settings.limit ?? Infinity, (await this.execute({ count: true })).total)
   }
 }
 function applyChange<T, P extends keyof T>(
@@ -1560,7 +1694,14 @@ function applyChange<T, P extends keyof T>(
   if (value != null) {
     if (target.db.hooks.size) value = snapshot(target, [value])[0]
     const id = (value as Record<string, Key>)[target.definition.key]
-    if (id !== key && (!valid(id) || cmp(id, key))) throw Error('Cannot change primary key')
+    if (id !== key && (!valid(id) || cmp(id, key)))
+      throw Error(
+        typeof change === 'function' && id === undefined
+          ? 'The callback returned a row without ' +
+              target.definition.key +
+              '. Return the whole row, such as { ...row, changed: true }'
+          : 'Cannot change primary key',
+      )
   }
   return value
 }
@@ -1630,19 +1771,25 @@ export class Store<
           }
           return next()
         }
-        // Requests finish in issue order. Reuse the private copy and attach
-        // only one completion handler, including for duplicate keys and holes.
+        // Requests finish in issue order. Reuse the private copy, also for duplicate keys and
+        // holes. Rows are converted when they are read, so take some while others are on their way.
         let last: IDBRequest | undefined
-        let i = 0
+        let i = 0,
+          taken = 0
+        const take = (end: number) => () => {
+          for (; taken < end; taken++) result[taken] = result[taken]?.result
+          if (end === result.length) done(result)
+        }
         try {
-          for (; i < result.length; i++) if (i in result) result[i] = last = store.get(result[i])
+          for (; i < result.length; i++)
+            if (i in result) {
+              result[i] = last = store.get(result[i])
+              if (i % 8 === 7) last.onsuccess = take(i + 1)
+            }
         } catch (e) {
           keyError(e, this.name, result[i])
         }
-        const finish = () => {
-          for (let i = 0; i < result.length; i++) result[i] = result[i]?.result
-          done(result)
-        }
+        const finish = take(result.length)
         if (last) last.onsuccess = finish
         else finish()
       }
@@ -1708,6 +1855,8 @@ export class Store<
       // Across contexts only table names are published, irrespective of batch size.
       const hooks = this.db.hooks.size
       const detailed = hooks || (count <= 64 && peers.has(this.db.name))
+      const replaced =
+        count <= 64 && method !== 'add' && method !== 'clear' && detailed && compared(this.db.name)
       const probe = this.commands ? undefined : schedule(this.db, tx, count)
       if (!detailed) emit({ table })
       const group = batch && !hooks && detailed ? { table } : undefined
@@ -1725,11 +1874,18 @@ export class Store<
         const end = serial ? start + 1 : !start && split ? split : count
         for (let i = start; i < end; ++i) {
           const value = values[i]
-          let req: IDBRequest
+          let req: IDBRequest, previous: IDBRequest | undefined
           try {
+            if (replaced) {
+              const id = method === 'delete' ? value : value?.[this.definition.key]
+              if (valid(id)) previous = store.get(id)
+            }
             req = store[method](value)
           } catch (e) {
+            const { key } = this.definition,
+              id = value?.[key]
             if (method === 'delete') keyError(e, table, value)
+            if ((e as DOMException)?.name === 'DataError' && !valid(id)) invalid(table + '.' + key, id)
             throw unstorable(e, table, values)
           }
           last = req
@@ -1738,10 +1894,18 @@ export class Store<
                 table,
                 key: method === 'delete' ? value : undefined,
                 deleted,
-                known: method === 'add',
+                // A key that the browser generates is always new.
+                known:
+                  method === 'add' ||
+                  (this.definition.auto && !deleted && value?.[this.definition.key] === undefined),
                 value: deleted ? undefined : value,
               }
             : undefined
+          if (previous)
+            previous.onsuccess = () => {
+              entry!.old = previous.result
+              entry!.known = true
+            }
           // Reserve the slot now and fill generated keys before publication.
           if (entry && !hooks) emit(entry, group)
           const resume = wait && i + 1 === end
@@ -1885,3 +2049,6 @@ export class Store<
     return this.write<void>('delete', keys, true)
   }
 }
+export { applyChanges } from './changes.js'
+export { summarize, type Measure, type Summary } from './summary.js'
+export { include, list, many, one, type Included, type Relation } from './relations.js'

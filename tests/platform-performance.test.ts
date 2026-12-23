@@ -38,6 +38,16 @@ test('multi-get preserves order, fractional keys, gaps, copied arguments and ind
     holes[0] = 2
     holes[3] = 9
     expect(await db.items.getMany(holes)).toEqual([record(2), undefined, undefined, record(9)])
+    // Longer lists are converted in groups. Neither their edges nor their holes move a row.
+    for (const length of [7, 8, 9, 16, 33]) {
+      const many = Array.from({ length }, (_, i) => [9, 2, 9, 5, 1.5][i % 5])
+      for (const i of [7, 8, length - 1]) if (i < length) delete many[i]
+      const rows = await db.items.getMany(many)
+      expect(rows).toHaveLength(length)
+      expect(rows).toEqual(
+        Array.from(many, (key) => (key === 9 || key === 2 ? record(key) : undefined)),
+      )
+    }
     await expect(db.items.getMany([1, NaN])).rejects.toMatchObject({ name: 'DataError' })
   } finally {
     get.mockRestore()

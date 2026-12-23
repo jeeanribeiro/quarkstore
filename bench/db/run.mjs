@@ -9,25 +9,30 @@ const reactive = process.env.REACTIVE === '1'
 const updatesOnly = process.env.ATOMIC === 'updates'
 const atomic = updatesOnly || process.env.ATOMIC === '1'
 const costs = process.env.COMMIT_COSTS === '1'
+const related = process.env.RELATED === '1'
 if (costs && (atomic || reactive)) throw Error('Choose just one workload')
 const paired = atomic || reactive || costs
-if (reads && paired) throw Error('Choose just one workload')
+if ((reads && paired) || (related && (reads || paired))) throw Error('Choose just one workload')
 const pairs = Number(process.env.PAIRS || (paired ? 100 : 40))
-const sizes = (process.env.SIZES || (costs ? '5' : paired ? '1000' : '100,1000,10000,100000,1000000'))
+const sizes = (
+  process.env.SIZES || (costs ? '5' : paired || related ? '1000' : '100,1000,10000,100000,1000000')
+)
   .split(',')
   .map(Number)
 const bundle = (
   await build({
     entryPoints: [
-      costs
-        ? 'bench/db/commits.js'
-        : reads
-          ? 'bench/db/reads.js'
-          : reactive
-            ? 'bench/db/reactive.js'
-            : atomic
-              ? 'bench/db/atomic.js'
-              : 'bench/db/workload.js',
+      related
+        ? 'bench/db/related.js'
+        : costs
+          ? 'bench/db/commits.js'
+          : reads
+            ? 'bench/db/reads.js'
+            : reactive
+              ? 'bench/db/reactive.js'
+              : atomic
+                ? 'bench/db/atomic.js'
+                : 'bench/db/workload.js',
     ],
     plugins: paired
       ? [
@@ -38,8 +43,8 @@ const bundle = (
                 path,
                 namespace: 'before',
               }))
-              build.onLoad({ filter: /.*/, namespace: 'before' }, ({ path }) => ({
-                contents: previousSource(path.endsWith('-live')),
+              build.onLoad({ filter: /.*/, namespace: 'before' }, async ({ path }) => ({
+                contents: await previousSource(path.endsWith('-live')),
                 loader: 'ts',
               }))
             },
@@ -62,15 +67,17 @@ const bundle = (
 const hash = createHash('sha256').update(bundle).digest('hex')
 const folder =
   process.env.OUTPUT ||
-  (costs
-    ? 'artifacts/db-commit-costs'
-    : reads
-      ? 'artifacts/db-shared-reads'
-      : reactive
-        ? 'artifacts/db-reactive'
-        : atomic
-          ? 'artifacts/db-atomic'
-          : 'bench/db/results')
+  (related
+    ? 'artifacts/db-related'
+    : costs
+      ? 'artifacts/db-commit-costs'
+      : reads
+        ? 'artifacts/db-shared-reads'
+        : reactive
+          ? 'artifacts/db-reactive'
+          : atomic
+            ? 'artifacts/db-atomic'
+            : 'bench/db/results')
 const worker = process.env.WORKER === undefined ? atomic : process.env.WORKER === '1'
 mkdirSync(folder, { recursive: true })
 const names = { chromium, firefox, webkit, chrome: chromium, msedge: chromium }
@@ -88,8 +95,11 @@ for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys
       isolated,
       baseline: paired ? baseline : undefined,
       commitCosts: costs || undefined,
+      related: related || undefined,
       liveBaseline: reactive
-        ? createHash('sha256').update(previousSource(true)).digest('hex')
+        ? createHash('sha256')
+            .update(await previousSource(true))
+            .digest('hex')
         : undefined,
       volumes: [],
     }
@@ -140,7 +150,7 @@ for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys
         : await page.evaluate(([size, pairs]) => Workload.bench(size, pairs), [size, pairs])
       report.volumes.push(result)
       save()
-      if (!paired && !reads && size === sizes[0] && !process.env.SKIP_EXTRAS) {
+      if (!paired && !reads && !related && size === sizes[0] && !process.env.SKIP_EXTRAS) {
         report.extras = await page.evaluate((pairs) => Workload.extras(pairs), pairs)
         save()
       }

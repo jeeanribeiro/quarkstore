@@ -4,10 +4,10 @@ The [2.0 release candidate guide](site/release-2-0.md) covers the changes since 
 
 ## Priorities after 1.1
 
-- **DB and Reactive.** Investigate same-value atomic updates and measure end-to-end latency on more physical devices. Preserve committed results, page refill, transaction isolation and the size budgets.
+- **DB and Reactive.** Related rows, totals and their live results are part of the 2.0 candidate. Next, measure them on phones and in Safari and collect feedback from real applications before the API is final. Full-text search and encryption at rest are open questions. Preserve committed results, page refill, transaction isolation and the size budgets.
 - **Key-value packages.** Compare point reads with bounded range probes under sparse, dense and mixed keys. Keep the small import paths and caller-owned transactions intact. Check rollback when an invalid entry follows valid entries.
 - **Frameworks.** Keep server imports safe and test hydration, cleanup and subscription reuse against supported framework versions.
-- **Sync.** Extend long-running interruption, quota, retention and permission-change coverage. Keep the single-instance reference server reproducible locally.
+- **Sync.** Run the Postgres server with real applications and hosted databases, and extend the coverage of long interruptions, retention and changes of permission. Keep the SQLite server reproducible locally.
 - **Developer tools.** Keep the inspector opt-in and protect record contents by default. Maintain a machine-readable catalog, source examples and reference material for coding assistants.
 
 ## Compatibility

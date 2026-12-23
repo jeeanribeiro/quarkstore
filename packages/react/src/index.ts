@@ -3,15 +3,20 @@ import {
   live,
   queryKey,
   mutation,
+  type Followable,
   type Live,
   type State,
   type ReadableQuery,
   type StatusSource,
 } from '@quarkstore/reactive'
 
-const idle = { data: [], loading: false }
-const snapshot = () => idle
-const disabled = { listen: () => () => {}, getSnapshot: snapshot, getServerSnapshot: snapshot }
+function disable<T>(data: T) {
+  const idle = { data, loading: false },
+    snapshot = () => idle
+  return { listen: () => () => {}, getSnapshot: snapshot, getServerSnapshot: snapshot }
+}
+const noRows = disable([]),
+  nothing = disable(undefined)
 
 function useSnapshot<T>(
   stream: Pick<Live<unknown, T>, 'listen' | 'getSnapshot' | 'getServerSnapshot'>,
@@ -31,19 +36,34 @@ export function useQuery<T>(
   options?: { keepPrevious?: boolean },
 ): State<T> {
   const stream = useMemo(
-    () => (query ? live(query) : disabled),
+    () => (query ? live(query) : noRows),
     [query && query.db, query && queryKey(query)],
   )
   return useSnapshot<T[]>(stream, options?.keepPrevious)
 }
 
+type Options = { keepPrevious?: boolean }
 export function useLive<T>(
   factory: () => Live<T>,
   deps: DependencyList,
-  options?: { keepPrevious?: boolean },
+  options?: Options,
+): { data: T | undefined; loading: boolean; error?: unknown }
+// A summary identifies itself, so it needs no dependency list.
+export function useLive<T>(
+  result: Followable<T> | null | undefined | false,
+  options?: Options,
+): { data: T | undefined; loading: boolean; error?: unknown }
+export function useLive<T>(
+  source: (() => Live<T>) | Followable<T> | null | undefined | false,
+  second?: DependencyList | Options,
+  third?: Options,
 ) {
-  const stream = useMemo(factory, deps)
-  return useSnapshot<T | undefined>(stream, options?.keepPrevious)
+  const factory = typeof source === 'function'
+  const stream = useMemo(
+    factory ? source : () => (source ? live(source) : nothing),
+    factory ? (second as DependencyList) : [source && source.db, source && queryKey(source)],
+  )
+  return useSnapshot<T | undefined>(stream, (factory ? third : (second as Options))?.keepPrevious)
 }
 
 export function useSyncStatus<T>(source: StatusSource<T>) {

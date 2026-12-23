@@ -66,11 +66,11 @@ const info: Record<string, [string, string]> = {
   ],
   'platform/db': [
     '@quarkstore/db API',
-    'Define tables and compound indexes, inspect query plans, paginate with cursors, run atomic transactions and migrate IndexedDB data in TypeScript.',
+    'Define tables and indexes, include related rows, compute sums and groups, run atomic transactions, test in Node and migrate IndexedDB data in TypeScript.',
   ],
   'platform/reactive': [
     '@quarkstore/reactive API',
-    'Subscribe to committed IndexedDB query results. Learn when live queries refill a page, share subscriptions or refresh across tabs.',
+    'Keep lists, related rows and totals from IndexedDB up to date on screen. Learn what each change costs and when a result is read again.',
   ],
   'platform/react': [
     '@quarkstore/react hooks',
@@ -90,7 +90,7 @@ const info: Record<string, [string, string]> = {
   ],
   'platform/sync': [
     '@quarkstore/sync client and server',
-    'Sync offline edits over HTTP with a Node.js and SQLite reference server. Configure authentication, resolve conflicts and transfer attachments.',
+    'Sync offline edits with your Postgres tables or a SQLite file. Decide who reads and writes each row, resolve conflicts and transfer attachments.',
   ],
   'platform/devtools': [
     '@quarkstore/devtools inspector',

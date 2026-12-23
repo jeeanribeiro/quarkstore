@@ -16,6 +16,7 @@ for (const file of readdirSync(dir).filter((f) => /^[a-z]+-\d+(-worker)?\.json$/
     baseline: revision,
     liveBaseline,
     commitCosts,
+    related,
   } = JSON.parse(readFileSync(dir + file))
   if (commitCosts && !volumes.every((v) => validCommitProfile(v, pairs)))
     throw Error('Incomplete commit profile in ' + file)
@@ -23,6 +24,7 @@ for (const file of readdirSync(dir).filter((f) => /^[a-z]+-\d+(-worker)?\.json$/
     for (const [operation, samples] of Object.entries(data)) {
       const a = samples[candidate],
         b = samples[baseline]
+      if (related && !b) continue
       // A group of four can finish in one clock tick. Resample matched
       // passes and compare totals for this workload, retaining zero ticks.
       const ratioOfMeans = a.reduce((s, t) => s + t, 0) / b.reduce((s, t) => s + t, 0)
@@ -65,13 +67,15 @@ for (const file of readdirSync(dir).filter((f) => /^[a-z]+-\d+(-worker)?\.json$/
     }
   }
   for (const { size, samples } of volumes)
-    for (const ref of commitCosts
-      ? ['native', 'tracked', 'previous']
-      : liveBaseline
-        ? ['previous']
-        : revision
-          ? ['dexie', 'previous']
-          : ['dexie', 'native', 'adapter'])
+    for (const ref of related
+      ? ['dexie', 'dexieRow', 'dexieEach', 'dexieCards', 'immutable']
+      : commitCosts
+        ? ['native', 'tracked', 'previous']
+        : liveBaseline
+          ? ['previous']
+          : revision
+            ? ['dexie', 'previous']
+            : ['dexie', 'native', 'adapter'])
       add('DB', size, samples, 'quark', ref)
   if (extras) {
     add('KV', 1, extras.kvSamples, 'compatibleKV', 'idb-keyval')

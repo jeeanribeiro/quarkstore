@@ -146,7 +146,9 @@ test('removing an index alongside additions requires consent and preserves previ
   old.close()
   const tables = { items: table<{ id: number; n: number }>().primaryKey('id').index(['n', 'id']) }
   const denied = database(old.name, { version: 2, tables })
-  await expect(denied.open()).rejects.toThrow('Declare drop for items.n')
+  await expect(denied.open()).rejects.toThrow(
+    "Index items.n exists but is not declared. Add drop: ['items.n'] to remove it",
+  )
   expect(await old.items.get(1)).toEqual({ id: 1, n: 1 })
   old.close()
   const allowed = database(old.name, { version: 2, tables, drop: ['items.n'] })

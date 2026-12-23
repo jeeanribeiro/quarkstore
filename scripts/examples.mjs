@@ -9,6 +9,7 @@ const dest = 'site/public/studio',
 const apps = {
   vanilla: 'Indexed queries',
   react: 'Kanban',
+  team: 'Live team board',
   vue: 'Document library',
   svelte: 'Shared tasks',
   migrate: 'Migration rehearsal',
@@ -18,7 +19,7 @@ mkdirSync(dest + '/dist', { recursive: true })
 const { metafile } = await build({
   metafile: true,
   entryPoints: [...Object.keys(apps), 'kanban'].map(
-    (k) => source + '/' + k + (k === 'react' ? '.jsx' : '.js'),
+    (k) => source + '/' + k + (['react', 'team'].includes(k) ? '.jsx' : '.js'),
   ),
   bundle: true,
   splitting: true,

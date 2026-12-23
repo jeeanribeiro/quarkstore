@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -9,6 +9,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { chromium, firefox, webkit } from 'playwright'
 import { createSyncServer, demoCredentials, restoreBackup } from '@quarkstore/sync/server'
 import { bundle } from './sync-baseline.mjs'
+import { flat } from './source.mjs'
 
 export const flush = (page) => page.evaluate(() => sync.flush())
 // Catch the expected failure in the page. Firefox reports uncaught evaluation rejections as page errors.
@@ -21,7 +22,7 @@ export const remove = (page, keys) => page.evaluate((ids) => db.tasks.bulkDelete
 
 export async function fixture(engine, run) {
   const code = await bundle()
-  const server = readFileSync(new URL(import.meta.resolve('@quarkstore/sync/server')))
+  const server = await flat('@quarkstore/sync/server')
   const sha256 = createHash('sha256').update(code).update(server).digest('hex')
   const browser = await { chromium, firefox, webkit }[engine].launch()
   const dir = mkdtempSync(join(tmpdir(), 'quark-sync-'))

@@ -6,19 +6,39 @@
 npm install @quarkstore/vue @quarkstore/db vue
 ```
 
-Use Vue 3.3 or newer. Call composables inside setup. Pass a getter when query parameters can change. Avoid deep proxies around database handles.
+Composables that show query results and keep them up to date. They work with Vue 3.3 or newer.
 
 ```ts
 import { ref } from 'vue'
-import { useQuery, useMutation, useSyncStatus } from '@quarkstore/vue'
+import { useMutation, useQuery } from '@quarkstore/vue'
+import { db } from './workspace.js'
 
 const status = ref<'open' | 'done'>('open')
-const { data, loading, error } = useQuery(() => db.tasks.where({ status: status.value }).limit(50))
-const save = useMutation((task: Task) => db.tasks.put(task))
-const connection = useSyncStatus(sync)
+const { data, loading, error } = useQuery(() =>
+  db.tasks.where({ projectId: 'work', status: status.value }).limit(50),
+)
+const finish = useMutation((id: string) => db.tasks.update(id, { status: 'done' }))
 ```
 
-Read query and mutation state through refs. Call `save.mutate(task)`. Sync status is an optional ref. The component scope releases active subscriptions. Server rendering leaves data empty and loading true.
+`workspace.js` is the [database of the DB guide](https://jeanribeiro.dev/quarkstore/platform/db#lists-with-several-conditions). Call composables inside setup. Pass a getter when query parameters can change. Avoid deep proxies around database handles.
+
+Query and mutation states are refs. Call `finish.mutate(task.id)`. With [Sync](https://jeanribeiro.dev/quarkstore/platform/sync), `useSyncStatus(sync)` returns a ref with its status, such as the number of `pending` edits. The component scope releases active subscriptions. Server rendering leaves data empty and loading true.
+
+## Related rows and totals
+
+Pass [`include`](https://jeanribeiro.dev/quarkstore/platform/db#related-rows) to `useQuery` and a [summary](https://jeanribeiro.dev/quarkstore/platform/db#counts-sums-and-groups) to `useLive`.
+
+```ts
+import { include, one, summarize } from '@quarkstore/db'
+import { useLive, useQuery } from '@quarkstore/vue'
+
+const board = useQuery(
+  include(team.tasks.where({ status: 'open' }).limit(50), { user: one(team.users, 'owner') }),
+)
+const totals = useLive(summarize(team.tasks, { tasks: 'count' }, { by: 'status' }))
+```
+
+`totals.data.value` is `undefined` until the first result. A change replaces only the objects that it affects.
 
 ## Saving reactive objects
 
@@ -36,7 +56,7 @@ await db.tasks.put({ ...toRaw(draft), title: 'Copy' })
 
 ## Optional filters and live values
 
-In setup, read reactive parameters in the getter so Vue can track them. The read callback runs later, after dependency tracking. This example uses the database from the DB quick start.
+In setup, read reactive parameters in the getter so Vue can track them. The read callback runs later, after dependency tracking.
 
 ```ts
 import { ref } from 'vue'

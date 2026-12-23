@@ -2,6 +2,7 @@ import { readable, derived, type Readable } from 'svelte/store'
 import {
   live,
   mutation,
+  type Followable,
   type Live,
   type State,
   type ReadableQuery,
@@ -45,9 +46,17 @@ export function createQuery<T>(
 }
 export { createQuery as useQuery }
 
-export function useLive<T>(source: Live<T> | Readable<Live<T>>, options?: { keepPrevious?: boolean }) {
+type Result<T> = Live<T> | Followable<T> | null | undefined | false
+export function useLive<T>(
+  source: Result<T> | Readable<Result<T>>,
+  options?: { keepPrevious?: boolean },
+) {
+  const store: Readable<Result<T>> =
+    source && !('getSnapshot' in source) && 'subscribe' in source
+      ? source
+      : readable(source as Result<T>)
   return observe<T | undefined>(
-    'getSnapshot' in source ? readable(source) : source,
+    derived(store, (value) => (value ? ('follow' in value ? live(value) : value) : undefined)),
     undefined,
     options?.keepPrevious,
   )

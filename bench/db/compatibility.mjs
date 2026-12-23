@@ -1,27 +1,15 @@
 // Integration test against the original preview. Use the checked-in schema
 // fixture in tests/web/db-contract.spec.ts when running from a shallow clone.
-import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { resolve } from 'node:path'
 import assert from 'node:assert/strict'
-import { build } from 'esbuild'
 import { chromium, firefox, webkit } from 'playwright'
+import { flat, sources } from './source.mjs'
 
 const revision = '0425ba62ca82159b7276b3120034ee32d2f13ae3'
-const original = execFileSync('git', ['show', revision + ':packages/db/src/index.ts'], {
-  encoding: 'utf8',
-})
-const preview = (
-  await build({
-    stdin: { contents: original, loader: 'ts' },
-    target: 'es2020',
-    platform: 'neutral',
-    format: 'esm',
-    tsconfigRaw: {},
-    write: false,
-  })
-).outputFiles[0].text
-const current = readFileSync(process.env.DB_MODULE || 'packages/db/dist/index.js', 'utf8')
+const preview = await flat('db', [sources({ db: 'packages/db/src/index.ts' }, revision)])
+const current = await flat(resolve(process.env.DB_MODULE || 'packages/db/dist/index.js'))
 const hash = (s) => createHash('sha256').update(s).digest('hex')
 const report = { revision, preview: hash(preview), current: hash(current), results: [] }
 for (const [name, driver] of Object.entries({
@@ -109,21 +97,26 @@ for (const [name, driver] of Object.entries({
       },
       [preview, current],
     )
+    // Later builds add exports to these and keep them.
+    const exports = ['Database', 'Query', 'Schema', 'Store', 'database', 'table']
     for (const [i, r] of records.entries()) {
-      assert.deepEqual(r, {
-        first: i,
-        exports: ['Database', 'Query', 'Schema', 'Store', 'database', 'table'],
-        data: ['publisher', 'slowPairs', 'releasePublisher'],
-        events: [
-          [5, 1],
-          [6, 1],
-        ],
-        error: 'ConstraintError',
-        rolledBack: true,
-        revision: 38,
-        count: 32,
-        remaining: 1,
-      })
+      assert.deepEqual(
+        { ...r, exports: exports.filter((name) => r.exports.includes(name)) },
+        {
+          first: i,
+          exports,
+          data: ['publisher', 'slowPairs', 'releasePublisher'],
+          events: [
+            [5, 1],
+            [6, 1],
+          ],
+          error: 'ConstraintError',
+          rolledBack: true,
+          revision: 38,
+          count: 32,
+          remaining: 1,
+        },
+      )
     }
     report.results.push({ name, version: browser.version(), records })
     console.log(name, 'both creation orders passed')

@@ -219,6 +219,21 @@ test('the current upgrade guide links to Sync and the 1.1 index comparison', asy
   }
 })
 
+test('links to the sample apps leave the documentation and open them', async ({ page }) => {
+  for (const [from, link, title] of [
+    ['./', /Open the full playground/, 'Indexed queries'],
+    ['./', /board of 5,000 tasks/, 'Live team board'],
+    ['./db.html', /React · Kanban/, 'Kanban'],
+    ['./migration.html', /import with sample data/, 'Migration rehearsal'],
+    ['./release-1-1.html', /local conflict demo/, 'Offline conflicts'],
+  ] as const) {
+    await page.goto(from)
+    await page.getByRole('link', { name: link }).click()
+    await expect(page.locator('h1')).toHaveText(title)
+    await expect(page.locator('#error')).toBeEmpty()
+  }
+})
+
 test('all public pages use English and canonical project URLs', async ({ page }) => {
   for (const slug of [
     '',

@@ -1,5 +1,7 @@
 import { defineConfig } from 'vitest/config'
+import { sources } from './vitest.sources'
 export default defineConfig({
+  resolve: { alias: sources },
   test: {
     include: ['tests/*.test.ts'],
     setupFiles: ['fake-indexeddb/auto'],

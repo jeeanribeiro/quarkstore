@@ -30,6 +30,44 @@ test('React Strict Mode board handles live paging and offline changes', async ({
     'Offline card',
   )
 })
+test('the team board keeps names, comments and totals up to date in two tabs', async ({
+  page,
+  context,
+}) => {
+  await page.goto('./studio/team.html')
+  const first = page.locator('article').first(),
+    open = page.getByRole('button', { name: /^Open · / })
+  // The first visit writes 5,000 tasks and 10,000 comments.
+  await expect(open).toContainText('1,667 tasks · 6,665 h', { timeout: 30000 })
+  await expect(first).toContainText('Review the report #49981 h · 2 comments')
+  await first.getByRole('button', { name: 'Add 1 h' }).click()
+  await expect(first).toContainText('2 h · 2 comments')
+  await expect(open).toContainText('6,666 h')
+  await first.getByRole('button', { name: 'Comment' }).click()
+  await expect(first).toContainText('3 comments · Looks good.')
+  await expect(page.locator('output')).toContainText(/after [\d.]+ ms/)
+  // One person owns several of the visible tasks.
+  await first.getByLabel('Owner').fill('Zoe')
+  await first.getByLabel('Owner').blur()
+  const owners = (tab: typeof page) =>
+    tab.getByLabel('Owner').evaluateAll((all) => all.map((e) => (e as HTMLInputElement).value))
+  await expect.poll(async () => (await owners(page)).filter((name) => name === 'Zoe').length).toBe(3)
+  const second = await context.newPage()
+  await second.goto('./studio/team.html')
+  await expect(second.locator('article').first()).toContainText('2 h · 3 comments · Looks good.')
+  expect(await owners(second)).toEqual(await owners(page))
+  await second.getByRole('button', { name: 'Move to Doing' }).first().click()
+  for (const tab of [page, second]) {
+    await expect(tab.locator('article').first()).toContainText('#4995')
+    await expect(tab.locator('article')).toHaveCount(20)
+    await expect(tab.getByRole('button', { name: /^Open · / })).toContainText('1,666 tasks · 6,664 h')
+    await expect(tab.getByRole('button', { name: /^Doing · / })).toContainText('1,668 tasks · 6,668 h')
+  }
+  // The search covers every title, not only those on the page.
+  await page.getByPlaceholder('Search all titles').fill('#12')
+  await expect(first).toContainText('Ship the onboarding #1299')
+  await expect(page.locator('article')).toHaveCount(20)
+})
 test('Vue watches indexed search and restores compressed files', async ({ page }) => {
   await page.goto('./studio/vue.html')
   const buffer = Buffer.alloc(32000, 65)
@@ -93,6 +131,10 @@ test('platform downloads and filters have separate browser and worker trials', a
   await expect(raw).toHaveAttribute('href', /v2-rc1-firefox-100\.json$/)
   await select('Dataset').selectOption('stable-summary')
   await expect(raw).toHaveAttribute('href', /v1-firefox-100\.json$/)
+  await select('Dataset').selectOption('related-summary')
+  await select('Baseline').selectOption('dexieCards')
+  await expect(rows.first()).toContainText('cards first')
+  await expect(raw).toHaveAttribute('href', /v2-rc1-related-firefox-40\.json$/)
   await select('Dataset').selectOption('summary')
   await select('Browser').selectOption('firefox')
   await select('Baseline').selectOption('tanstack')

@@ -1,5 +1,12 @@
 import { onScopeDispose, watch, shallowRef, toValue, computed, type MaybeRefOrGetter } from 'vue'
-import { live, mutation, type Live, type ReadableQuery, type StatusSource } from '@quarkstore/reactive'
+import {
+  live,
+  mutation,
+  type Followable,
+  type Live,
+  type ReadableQuery,
+  type StatusSource,
+} from '@quarkstore/reactive'
 
 function observe<T>(source: () => Live<T, T> | undefined, initial: T, keepPrevious = false) {
   const state = shallowRef<{ data: T; loading: boolean; error?: unknown }>({
@@ -44,8 +51,18 @@ export function useQuery<T>(
     options?.keepPrevious,
   )
 }
-export function useLive<T>(source: MaybeRefOrGetter<Live<T>>, options?: { keepPrevious?: boolean }) {
-  return observe<T | undefined>(() => toValue(source), undefined, options?.keepPrevious)
+export function useLive<T>(
+  source: MaybeRefOrGetter<Live<T> | Followable<T> | null | undefined | false>,
+  options?: { keepPrevious?: boolean },
+) {
+  return observe<T | undefined>(
+    () => {
+      const value = toValue(source)
+      return value ? ('follow' in value ? live(value) : value) : undefined
+    },
+    undefined,
+    options?.keepPrevious,
+  )
 }
 
 export function useSyncStatus<T>(source: StatusSource<T>) {

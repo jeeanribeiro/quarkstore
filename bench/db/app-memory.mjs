@@ -41,8 +41,8 @@ for (const variant of ['previous', 'current']) {
                   path,
                   namespace: 'previous',
                 }))
-                b.onLoad({ filter: /.*/, namespace: 'previous' }, ({ path }) => ({
-                  contents: previousSource(path.endsWith('reactive')),
+                b.onLoad({ filter: /.*/, namespace: 'previous' }, async ({ path }) => ({
+                  contents: await previousSource(path.endsWith('reactive')),
                   loader: 'ts',
                 }))
               },

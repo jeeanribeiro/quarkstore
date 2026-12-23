@@ -4,6 +4,7 @@ import { ref, computed, onMounted } from 'vue'
 import { version as dbVersion } from '../../../packages/db/package.json'
 const datasets = {
   'candidate-summary': '2.0.0-rc.1 · 100 pairs',
+  'related-summary': '2.0.0-rc.1 · related rows and live results',
   'stable-summary': '1.0 · 100 pairs',
   summary: 'Preview · volume and apps',
 }
@@ -17,6 +18,11 @@ const files = ref([]),
   baseline = ref('dexie'),
   context = ref('worker'),
   tool = ref('esbuild')
+function choose() {
+  // Related rows ran in one context per browser.
+  if (run.value === 'related-summary') context.value = ''
+  reset()
+}
 function reset() {
   if (!options('baseline').includes(baseline.value)) baseline.value = 'dexie'
   if (!options('size').includes(size.value)) size.value = ''
@@ -92,10 +98,15 @@ defineProps({ panel: String })
       <p>
         Choose a browser and a baseline to compare. Page runs on the main thread. Worker runs in the
         background. The adapter baseline is @quarkstore/dexie, while Dexie is the original library.
+        Dexie has no joins, so the related rows have a baseline for each
+        <a
+          href="https://github.com/jeeanribeiro/quarkstore/tree/feat/safer-queries-and-sync/bench/db#related-rows-totals-and-live-results"
+          >way to write them</a
+        >.
       </p>
       <div class="filters">
         <label
-          >Dataset<select v-model="run" @change="reset">
+          >Dataset<select v-model="run" @change="choose">
             <option v-for="(label, name) in datasets" :key="name" :value="name">{{ label }}</option>
           </select></label
         >

@@ -1,68 +1,32 @@
-import { createServer, type ServerResponse, type IncomingMessage } from 'node:http'
-import { once } from 'node:events'
-import type { AddressInfo } from 'node:net'
 import { DatabaseSync } from 'node:sqlite'
 import { createHash, randomBytes } from 'node:crypto'
 import { copyFileSync, constants } from 'node:fs'
 import type { Operation, Remote } from './index.js'
-export type Principal = { id: string; role: 'owner' | 'editor' | 'reader' }
-export type ServerOptions = {
-  file: string
-  authorize: (
-    token: string,
-    workspace: string,
-  ) => Principal | undefined | Promise<Principal | undefined>
-  maxRequest?: number
-  maxStorage?: number
-  maxAttachment?: number
-  maxBatch?: number
-  maxPullRows?: number
-  maxPullBytes?: number
-  receiptRetentionMs?: number
-  cors?: readonly string[] | ((origin: string) => boolean | Promise<boolean>)
-  requestsPerMinute?: number
-  log?: (event: { status: number; action: string; ms: number; error?: unknown }) => void
-}
-function check(condition: unknown, status = 400): asserts condition {
-  if (!condition) throw Object.assign(Error('Request rejected'), { status })
-}
-const day = 86400000
-const chunkSize = 65536
-const maxListenAttempts = 16
-// https://fetch.spec.whatwg.org/#port-blocking
-const blockedPorts = new Set([
-  0, 1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102, 103,
-  104, 109, 110, 111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 465, 512, 513,
-  514, 515, 526, 530, 531, 532, 540, 548, 554, 556, 563, 587, 601, 636, 989, 990, 993, 995, 1719, 1720,
-  1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080,
-])
-// Object key order and the base revision can change between attempts.
-function fingerprint({ table, key, value }: Remote) {
-  const json = JSON.stringify([table, key, value], (_, v) =>
-    v && typeof v === 'object' && !Array.isArray(v)
-      ? Object.fromEntries(
-          Object.keys(v)
-            .sort()
-            .map((key) => [key, v[key]]),
-        )
-      : v,
-  )
-  return createHash('sha256').update(json).digest()
-}
+import {
+  check,
+  chunkSize,
+  collector,
+  createService,
+  day,
+  full,
+  fingerprint,
+  formerly,
+  judge,
+  limits,
+  references,
+  rulesOf,
+  type History,
+  type Principal,
+  type Pull,
+  type Result,
+  type ServiceOptions,
+} from './service.js'
+export { demoCredentials } from './service.js'
+export type { Principal, Rules, Write } from './service.js'
+export type { Grants } from './rules.js'
+export type ServerOptions<P extends Principal = Principal> = ServiceOptions<P> & { file: string }
 
 type Usage = { live: number; receipts: number }
-export function demoCredentials(workspace = 'demo', ttl = 3600000) {
-  const token = randomBytes(32).toString('hex'),
-    expires = Date.now() + ttl
-  return {
-    token,
-    expires,
-    authorize: (value: string, space: string): Principal | undefined =>
-      value === token && space === workspace && Date.now() < expires
-        ? { id: 'demo', role: 'owner' }
-        : undefined,
-  }
-}
 // Deleting log rows leaves the AUTOINCREMENT sequence intact for both server versions.
 const latest = (db: DatabaseSync) =>
   Number(db.prepare("SELECT seq FROM sqlite_sequence WHERE name='log'").get()?.seq ?? 0)
@@ -93,7 +57,7 @@ export function restoreBackup(source: string, destination: string) {
     copy.close()
   }
 }
-export function createSyncServer(options: ServerOptions) {
+export function createSyncServer<P extends Principal>(options: ServerOptions<P>) {
   const sql = new DatabaseSync(options.file)
   sql.exec(`
  PRAGMA journal_mode=WAL;
@@ -115,20 +79,15 @@ export function createSyncServer(options: ServerOptions) {
  CREATE TABLE IF NOT EXISTS attachments(w TEXT,h TEXT,size INTEGER,complete INTEGER,modified INTEGER,refs INTEGER DEFAULT 0,PRIMARY KEY(w,h));
  CREATE INDEX IF NOT EXISTS age ON attachments(w,modified) WHERE refs=0;
  CREATE TABLE IF NOT EXISTS chunks(w TEXT,h TEXT,start INTEGER,data BLOB,PRIMARY KEY(w,h,start));
+ CREATE TABLE IF NOT EXISTS former(w TEXT,t TEXT,k TEXT,v TEXT,PRIMARY KEY(w,t,k));
+ CREATE TABLE IF NOT EXISTS rules(t TEXT PRIMARY KEY,fields TEXT);
  `)
   // Restores require an offline server. The history is immutable for this instance.
-  const restores = histories(sql).all()
+  const restores = histories(sql).all() as unknown as History[]
   const history = restores.at(-1)!.id
-  const batch = options.maxBatch ?? 500,
-    pageRows = options.maxPullRows ?? 1000,
-    pageBytes = options.maxPullBytes ?? 1024 ** 2,
-    fileLimit = options.maxAttachment ?? 32 * 1024 ** 2,
-    quota = options.maxStorage ?? 512 * 1024 ** 2,
-    retention = options.receiptRetentionMs ?? 42 * day
-  const streams = new Map<ServerResponse, string>(),
-    requests = new Map<string, { at: number; count: number }>()
-  let served = 0,
-    errors = 0
+  const bounds = limits(options),
+    { fileLimit, quota, retention } = bounds
+  const rule = rulesOf(options.tables)
   const head = sql.prepare('SELECT max(rev) AS rev FROM docs WHERE w=?')
   const revisionOf = (w: string) => Number(head.get(w)?.rev ?? 0)
   const saveReceipt = sql.prepare('INSERT OR REPLACE INTO acks VALUES(?,?,?,?,?,?)')
@@ -138,6 +97,7 @@ export function createSyncServer(options: ServerOptions) {
   const link = sql.prepare('UPDATE attachments SET refs=refs+? WHERE w=? AND h=? AND complete=1')
   const append = sql.prepare('INSERT INTO chunks VALUES(?,?,?,?)')
   const removeChunks = sql.prepare('DELETE FROM chunks WHERE w=? AND h=?')
+  const recorded = new Map<string, string[]>()
 
   // 1.1.0 reads receipts verbatim and inserts without column names. Leave its tables intact.
   function upgrade() {
@@ -146,7 +106,20 @@ export function createSyncServer(options: ServerOptions) {
       'INSERT OR REPLACE INTO floors SELECT w,max(rev) FROM log GROUP BY w RETURNING w',
     )
     for (const { w } of floors.iterate()) changed.add(String(w))
+    // It has no rules, so the whole workspace could read the rows that it changed.
+    sql.exec(`INSERT OR REPLACE INTO former
+      SELECT DISTINCT w,t,k,'true' FROM log WHERE t IN (SELECT t FROM rules)`)
     sql.exec('DELETE FROM log')
+    recorded.clear()
+    for (const { t, fields } of sql.prepare('SELECT * FROM rules').iterate())
+      recorded.set(String(t), JSON.parse(String(fields)))
+    for (const table of Object.keys(options.tables ?? {})) {
+      const known = recorded.get(table) ?? [],
+        fields = [...new Set([...known, ...(rule(table)!.read ?? [])])]
+      if (fields.length === known.length) continue
+      recorded.set(table, fields)
+      sql.prepare('INSERT OR REPLACE INTO rules VALUES(?,?)').run(table, JSON.stringify(fields))
+    }
     const now = Date.now()
     for (const { w, u, id, result } of sql.prepare('SELECT * FROM receipts').iterate()) {
       changed.add(String(w))
@@ -219,7 +192,8 @@ export function createSyncServer(options: ServerOptions) {
 
   const recount = sql.prepare(`SELECT
     (SELECT coalesce(sum(size),0) FROM attachments WHERE w=?)+
-    (SELECT coalesce(sum(length(cast(v AS blob))+length(t)+length(k)+32),0) FROM docs WHERE w=?) AS live,
+    (SELECT coalesce(sum(length(cast(v AS blob))+length(t)+length(k)+32),0) FROM docs WHERE w=?)+
+    (SELECT coalesce(sum(length(cast(v AS blob))),0) FROM former WHERE w=?) AS live,
     (SELECT coalesce(sum(length(digest)+length(id)+32),0) FROM acks WHERE w=?) AS receipts`)
   const oldest = sql.prepare(`DELETE FROM acks WHERE rowid=(
     SELECT rowid FROM acks WHERE w=? ORDER BY created,rowid LIMIT 1
@@ -229,7 +203,7 @@ export function createSyncServer(options: ServerOptions) {
     try {
       let previous = counts.get(w)
       if (!previous) {
-        const row = recount.get(w, w, w)!
+        const row = recount.get(w, w, w, w)!
         previous = { live: Number(row.live), receipts: Number(row.receipts) }
         // Eviction only costs a recount the next time this workspace is used.
         if (counts.size >= 10000) counts.delete(counts.keys().next().value!)
@@ -243,7 +217,7 @@ export function createSyncServer(options: ServerOptions) {
       ) {
         collect(w, size, Date.now() - day)
         // A workspace can start over a lowered quota. Still accept what does not add to it.
-        check(size.live <= Math.max(quota, previous.live), 507)
+        check(size.live <= Math.max(quota, previous.live), 507, full)
         while (size.live + size.receipts > quota && size.receipts > 0)
           size.receipts -= Number(oldest.get(w)!.bytes)
       }
@@ -270,47 +244,43 @@ export function createSyncServer(options: ServerOptions) {
   const clearLog = sql.prepare('DELETE FROM log WHERE w=?')
   const floor = sql.prepare('INSERT OR REPLACE INTO floors VALUES(?,?)')
   const put = sql.prepare('INSERT OR REPLACE INTO docs VALUES(?,?,?,?,?)')
+  const former = sql.prepare('SELECT v FROM former WHERE w=? AND t=? AND k=?')
+  const remember = sql.prepare('INSERT OR REPLACE INTO former VALUES(?,?,?,?)')
   // SQLite length(TEXT) counts code points up to the first NUL.
   const length = (s: string) => Array.from(s.split('\0', 1)[0]).length
-  function push(w: string, u: string, op: Operation, size: Usage) {
-    check(op && typeof op === 'object')
-    const { id, table, key, value, revision } = op,
+  function push(w: string, user: P, op: Operation, size: Usage): Result {
+    const { id, table, key, value } = op,
+      u = user.id,
       k = JSON.stringify(key)
-    check(
-      typeof id === 'string' &&
-        id.length > 0 &&
-        id.length <= 128 &&
-        typeof table === 'string' &&
-        table.length > 0 &&
-        table.length <= 128 &&
-        !table.startsWith('$'),
-    )
-    check(
-      (typeof key === 'string' || Number.isFinite(key)) &&
-        k.length <= 1024 &&
-        Number.isSafeInteger(revision) &&
-        revision >= 0,
-    )
-    check(value === null || (value && typeof value === 'object' && !Array.isArray(value)))
     const saved = receipt.get(w, u, id)
-    if (saved) {
-      check(fingerprint(op).equals(saved.digest as Uint8Array), 409)
-      return { id, remote: { table, key, value, revision: Number(saved.rev) } }
-    }
     const current = find.get(w, table, k)
-    if ((current?.rev ?? 0) !== revision)
-      return {
-        id,
-        conflict: true,
-        discardedThrough: discarded.get(w)?.rev,
-        remote: current ? document(current) : { key, table, value: null, revision: 0 },
-      }
+    const previous = current && document(current)
+    const answer = judge(
+      op,
+      user,
+      rule(table),
+      saved && {
+        same: () => fingerprint(op).equals(saved.digest as Uint8Array),
+        revision: Number(saved.rev),
+      },
+      previous,
+      discarded.get(w)?.rev as number | undefined,
+    )
+    if (answer) return answer
     if (current && String(current.v).includes('"$attachment"'))
-      for (const h of references(JSON.parse(String(current.v)))) link.run(-1, w, h)
-    for (const h of references(value)) check(link.run(1, w, h).changes, 409)
+      for (const h of references(previous!.value)) link.run(-1, w, h)
+    for (const h of references(value))
+      check(link.run(1, w, h).changes, 409, 'Upload the attachments of a row first')
     const v = JSON.stringify(value)
     const rev = Number(allocate.run(w).lastInsertRowid)
     put.run(w, table, k, v, rev)
+    const fields = recorded.get(table)
+    if (fields && previous?.value) {
+      const known = String(former.get(w, table, k)?.v ?? '')
+      const past = JSON.stringify(formerly(JSON.parse(known || '{}'), previous.value, fields))
+      remember.run(w, table, k, past)
+      size.live += Buffer.byteLength(past) - Buffer.byteLength(known)
+    }
     size.live +=
       Buffer.byteLength(v) +
       (current ? -Buffer.byteLength(String(current.v)) : length(table) + length(k) + 32)
@@ -318,16 +288,6 @@ export function createSyncServer(options: ServerOptions) {
     saveReceipt.run(w, u, id, digest, rev, Date.now())
     size.receipts += digest.length + length(id) + 32
     return { id, remote: { table, key, value, revision: rev } }
-  }
-  function references(value: any, set = new Set<string>()) {
-    if (value && typeof value === 'object') {
-      if (Object.hasOwn(value, '$attachment')) {
-        check(typeof value.$attachment === 'string' && /^[a-f0-9]{64}$/.test(value.$attachment))
-        set.add(value.$attachment)
-      }
-      for (const x of Object.values(value)) references(x, set)
-    }
-    return set
   }
   function compact(w: string) {
     return atomic(w, (size) => {
@@ -408,227 +368,62 @@ export function createSyncServer(options: ServerOptions) {
     return { offset: size, complete: !!b.end }
   }
   const rows = sql.prepare('SELECT * FROM docs WHERE w=? AND rev>? ORDER BY rev')
-  function pull(w: string, cursor: number, limit?: number) {
-    check(Number.isSafeInteger(cursor) && cursor >= 0)
-    check(limit === undefined || (Number.isSafeInteger(limit) && limit > 0))
-    const count = Math.min(limit ?? batch, pageRows)
-    const changes: Remote[] = []
-    let bytes = 0,
-      more = false
-    for (const row of rows.iterate(w, cursor)) {
-      const next = document(row)
-      bytes += Buffer.byteLength(JSON.stringify(next)) + Number(changes.length > 0)
-      const envelope = JSON.stringify({ changes: [], cursor: next.revision, more: false }).length
-      if (changes.length && bytes + envelope > pageBytes) {
-        more = true
-        break
-      }
-      changes.push(next)
-      cursor = next.revision
-      if (changes.length >= count || bytes + envelope >= pageBytes) {
-        more = revisionOf(w) > cursor
-        break
-      }
-    }
-    return { changes, cursor, more }
-  }
-  const sweep = setInterval(() => {
-    const cutoff = Date.now() - 60000
-    for (const [id, rate] of requests) if (rate.at <= cutoff) requests.delete(id)
-  }, 60000)
-  sweep.unref()
-  async function handle(req: IncomingMessage, res: ServerResponse) {
-    // Anyone can send a target such as // that is not a URL. Answer it like any bad request.
-    const url = URL.parse(req.url ?? '/', 'http://localhost')
-    const action = url?.searchParams.get('action') ?? '',
-      w = url?.searchParams.get('workspace') ?? ''
-    const reply = (data: any, status = 200) => {
-      res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' })
-      res.end(JSON.stringify(data))
-    }
-    const start = Date.now()
-    let error: unknown
-    served++
-    res.once('finish', () =>
-      options.log?.({
-        ms: Date.now() - start,
-        status: res.statusCode,
-        ...(res.statusCode === 500 && { error }),
-        action: [
-          'session',
-          'pull',
-          'push',
-          'stat',
-          'upload',
-          'download',
-          'compact',
-          'events',
-          'cleanup',
-          'metrics',
-        ].includes(action)
-          ? action
-          : 'other',
-      }),
-    )
-    try {
-      const { origin } = req.headers
-      const { cors } = options
-      res.setHeader('Vary', 'Origin')
+  function pull(w: string, user: P, request: Pull) {
+    const page = collector(user, rule, request, bounds)
+    check(request.history === undefined || request.history === history, 412)
+    const { changes } = page
+    for (const row of rows.iterate(w, page.cursor))
       if (
-        origin &&
-        (typeof cors === 'function' ? await cors(origin) : Array.isArray(cors) && cors.includes(origin))
+        !page.add(document(row), () => JSON.parse(String(former.get(w, row.t, row.k)?.v ?? 'null')))
       ) {
-        res.setHeader('Access-Control-Allow-Origin', origin)
-        if (req.method === 'OPTIONS') {
-          res.setHeader('Access-Control-Allow-Methods', 'POST, GET')
-          res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type')
-          res.setHeader('Access-Control-Max-Age', '600')
-          res.writeHead(204).end()
-          return
-        }
+        const { cursor } = page
+        return { changes, cursor, more: revisionOf(w) > cursor }
       }
-      check(url)
-      if (url.pathname === '/health') {
-        reply({ ok: !!sql.prepare('SELECT 1').get() })
-        return
-      }
-      check(url.pathname.endsWith('/v1') && req.method === 'POST' && w && w.length <= 128, 404)
-      const header = req.headers.authorization
-      check(header?.startsWith('Bearer '), 401)
-      const user = await options.authorize(header!.slice(7), w)
-      check(user?.id && ['reader', 'editor', 'owner'].includes(user.role), 403)
-      if (action !== 'session') {
-        const now = Date.now()
-        let rate = requests.get(user.id)
-        if (!rate || now - rate.at >= 60000) {
-          rate = { at: now, count: 0 }
-          requests.set(user.id, rate)
-        }
-        check(++rate.count <= (options.requestsPerMinute ?? 2400), 429)
-      }
-      const parts: Buffer[] = [],
-        limit = options.maxRequest ?? 2 * 1024 ** 2
-      let length = 0
-      for await (const chunk of req) {
-        length += chunk.length
-        // Read an oversized body to its end without keeping it. Its unread bytes would
-        // otherwise block the next request on the same connection.
-        if (length <= limit) parts.push(chunk)
-      }
-      check(length <= limit, 413)
-      let body
-      try {
-        body = JSON.parse(Buffer.concat(parts).toString() || '{}')
-      } catch {
-        check(false)
-      }
-      check(body && typeof body === 'object' && !Array.isArray(body))
-      if (action === 'session') {
-        reply({
-          id: user.id,
-          role: user.role,
-          revision: latest(sql),
-          histories: restores,
-          maxBatch: batch,
-          compactReceipts: true,
-        })
-        return
-      }
-      if (action === 'events') {
-        res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
-        streams.set(res, w)
-        res.write('event: ready\nid: ' + revisionOf(w) + '\ndata: ready\n\n')
-        const timer = setTimeout(() => res.end(), 25000)
-        res.on('close', () => {
-          clearTimeout(timer)
-          streams.delete(res)
-        })
-        return
-      }
-      // An in-flight cycle may reconnect to a restored instance with reused revisions.
-      // Legacy clients omit history. New clients restart from session on the next flush.
-      if (action === 'pull' || action === 'push')
-        check(body.history === undefined || body.history === history, 412)
-      if (action === 'pull') {
-        reply(pull(w, body.cursor ?? 0, body.limit))
-        return
-      }
-      if (action === 'stat' || action === 'download') {
-        refresh()
-        reply(file(w, action, body))
-        return
-      }
-      check(user.role !== 'reader', 403)
-      if (action === 'push') {
-        check(Array.isArray(body.operations))
-        check(body.operations.length <= batch, 413)
-        let changed = 0,
-          previous = 0
-        const results = atomic(w, (size) => {
-          previous = revisionOf(w)
-          const results = body.operations.map((op: Operation) => push(w, user.id, op, size))
-          // Use the same AUTOINCREMENT counter as 1.1.0. Its pull needs a snapshot
-          // below this floor because these revisions only live in docs.
-          if (clearLog.run(w).changes) {
-            changed = revisionOf(w)
-            floor.run(w, changed)
-          }
-          return results
-        })
-        // A client that already has everything up to `previous` need not pull its own rows.
-        reply({ results, compactReceipts: true, previous })
-        if (changed)
-          for (const [stream, workspace] of streams)
-            if (w === workspace) stream.write('id: ' + changed + '\ndata: change\n\n')
-        return
-      }
-      if (action === 'upload') {
-        const result = atomic(w, (size) => file(w, action, body, size))
-        check(!result.corrupt, 422)
-        reply(result)
-        return
-      }
-      check(user.role === 'owner', 403)
-      if (action === 'compact') reply({ cursor: compact(w) })
-      else if (action === 'cleanup') reply({ removed: cleanup(w) })
-      else if (action === 'metrics')
-        reply({ requests: served, errors, bytes: atomic(w, (size) => size.live + size.receipts) })
-      else reply({}, 404)
-    } catch (e) {
-      errors++
-      const status = (e as any)?.status ?? 500
-      error = e
-      if (!res.headersSent) reply({ error: status }, status)
-    }
+    return { changes, cursor: page.cursor, more: false }
   }
-  // A request that fails unexpectedly loses its own connection, not the whole process.
-  const server = createServer((req, res) => void handle(req, res).catch(() => res.destroy()))
-  function stopListening() {
-    return new Promise<void>((resolve) => server.close(() => resolve()))
-  }
+  // An in-flight cycle may reconnect to a restored instance with reused revisions.
+  // Legacy clients omit history. New clients restart from session on the next flush.
+  const {
+    announce: _,
+    watched: __,
+    close,
+    ...service
+  } = createService(options, {
+    health: () => sql.prepare('SELECT 1').get(),
+    session: () => ({ revision: latest(sql), histories: restores }),
+    head: revisionOf,
+    pull,
+    push(w, user, operations, known) {
+      check(known === undefined || known === history, 412)
+      return atomic(w, (size) => {
+        const previous = revisionOf(w)
+        const results = operations.map((op) => push(w, user, op, size))
+        // Use the same AUTOINCREMENT counter as 1.1.0. Its pull needs a snapshot
+        // below this floor because these revisions only live in docs.
+        const changed = clearLog.run(w).changes > 0
+        const revision = changed ? revisionOf(w) : undefined
+        if (revision) floor.run(w, revision)
+        return { results, previous, revision }
+      })
+    },
+    file(w, action, body) {
+      if (action === 'upload') return atomic(w, (size) => file(w, action, body, size))
+      refresh()
+      return file(w, action, body)
+    },
+    compact,
+    cleanup,
+    bytes: (w) => atomic(w, (size) => size.live + size.receipts),
+  })
   return {
-    server,
-    handle,
+    ...service,
     compact,
     cleanup,
     backup(path: string) {
       sql.prepare('VACUUM INTO ?').run(path)
     },
-    async listen(port = 0, host = '127.0.0.1') {
-      for (let attempt = 0; attempt < maxListenAttempts; attempt++) {
-        server.listen(port, host)
-        await once(server, 'listening')
-        const { port: assigned } = server.address() as AddressInfo
-        if (port !== 0 || !blockedPorts.has(assigned)) return 'http://' + host + ':' + assigned
-        // Stop accepting connections before the event loop can dispatch any requests.
-        await stopListening()
-      }
-      throw Error(`Could not get a port allowed by Fetch after ${maxListenAttempts} attempts`)
-    },
     async close() {
-      clearInterval(sweep)
-      for (const res of streams.keys()) res.end()
-      if (server.listening) await stopListening()
+      await close()
       sql.close()
     },
   }

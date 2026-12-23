@@ -43,26 +43,35 @@ try {
       .matchAll(/\x60\x60\x60ts\n([\s\S]*?)\x60\x60\x60/g),
     (m) => m[1],
   )
-  assert.equal(code.length, 2)
+  assert(code.length, 'Missing quick start example')
   const guide = readFileSync('site/db.md', 'utf8').replaceAll('\r\n', '\n')
-  const snippet = (header) => {
-    const body = guide.split('\x60\x60\x60' + header + '\n')[1]
+  const snippet = (header, index = 1) => {
+    const body = guide.split('\x60\x60\x60' + header + '\n')[index]
     assert(body, 'Missing quick start example ' + header)
     return body.split('\x60\x60\x60')[0]
   }
   assert.equal(snippet('ts [TypeScript]'), code[0], 'Keep the README and guide examples aligned')
-  const update = snippet('js')
+  const update = snippet('js'),
+    related = snippet('js', 2)
+  assert(related.includes('summarize('), 'Keep the related rows after the first update')
   const script = [
     "import 'fake-indexeddb/auto'",
     "import assert from 'node:assert/strict'",
     ...packages.map((p) => "await import('" + p.name + "')"),
+    "import { live } from '@quarkstore/reactive'",
     code[0],
     'assert.equal((await open.toArray()).length, 1)',
     "assert.equal(open.explain().strategy, 'index')",
-    code[1],
+    'const seen: number[] = []',
+    'const subscription = live(open).subscribe((rows) => seen.push(rows.length))',
     update,
     "assert.equal((await db.tasks.get('a'))?.status, 'done')",
     'assert.equal((await open.toArray()).length, 0)',
+    related,
+    "assert.equal((await board.first())?.user?.name, 'Ana')",
+    'assert.deepEqual((await totals.read()).map((group) => group.tasks), [1, 1])',
+    'while (seen.at(-1) !== 1 || seen.length < 2) await new Promise((resolve) => setTimeout(resolve, 5))',
+    'subscription.unsubscribe()',
     'db.close()',
   ].join('\n')
   writeFileSync(join(cwd, 'consumer.ts'), script)
@@ -85,6 +94,8 @@ try {
     update,
     "assert.equal((await db.tasks.get('a'))?.status, 'done')",
     'assert.equal((await open.toArray()).length, 0)',
+    related,
+    "assert.equal((await board.first())?.user?.name, 'Ana')",
     'db.close()',
   ].join('\n')
   writeFileSync(join(cwd, 'guide.js'), plain)

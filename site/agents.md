@@ -8,6 +8,9 @@ Use the [2.0.0-rc.1 upgrade guide](./release-2-0.md) and check the package manif
 
 - Audit `update()` callbacks. Return `null` to delete a row. Returning `undefined` now skips the write.
 - Review the Sync table list before startup. Writers upload existing untracked rows. Check conflicts even after a successful `flush()`.
+- Prefer `include` and `summarize` to loops that read one row at a time. They run in one transaction and can be live.
+- In `filter`, pass every outside value as an extra argument. A live query cannot see captured variables and would share a stale result.
+- Save a row from `include` with `update(id, patch)`. A `put` would store its related rows inside it.
 - Inspect `explain().requires` for fields that can be missing. Test a row without each optional field. Check ordering and restart pagination if the index changes.
 - Keep seed migrations enabled on fresh databases unless the application explicitly opts out. Test upgrades that skip a schema version.
 - Treat `flush()` errors as possible partial success. Preserve the complete conflict object, including `history`, and reread stale conflicts before asking the user to choose again.
@@ -32,10 +35,10 @@ and a failed transaction. Explain when to close the handle.
 
 | Goal | Start with |
 | --- | --- |
-| Indexed rows, migrations, backups | [@quarkstore/db](./platform/db) and its `/migrate` entry |
-| Committed lists and computed values | [@quarkstore/reactive](./platform/reactive) |
+| Indexed rows, related rows, totals, migrations, backups | [@quarkstore/db](./platform/db) and its `/migrate` entry |
+| Live lists, totals and computed values | [@quarkstore/reactive](./platform/reactive) |
 | Framework bindings | [React](./platform/react), [Vue](./platform/vue), [Svelte](./platform/svelte) |
-| HTTP replication and conflict handling | [@quarkstore/sync](./platform/sync) for clients and `/server` on Node |
+| HTTP replication, access rules and conflict handling | [@quarkstore/sync](./platform/sync) for clients, `/server` for SQLite and `/postgres` for Postgres on Node |
 | Local diagnostics | [@quarkstore/devtools](./platform/devtools), loaded during development |
 | Optional export compression | [@quarkstore/wasm](./platform/wasm) and `/frames` |
 | String keys | [@quarkstore/core](./packages) or [quarkstore-idb](./guide) for cache and notifications |

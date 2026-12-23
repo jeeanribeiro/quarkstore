@@ -4,6 +4,17 @@ This release candidate changes what happens when an `update()` callback returns 
 
 Upgrading from 1.0? Start with the [1.1.0 upgrade guide](./release-1-1.md) for indexes, migrations and sync recovery.
 
+## What is new
+
+- **[Related rows](./platform/db#related-rows).** Read a list of tasks with their users, labels and latest comments in one call.
+- **[Sums and groups](./platform/db#counts-sums-and-groups).** Count, add up and group rows without loading them into memory.
+- **[Live results](./platform/reactive).** Both stay up to date on screen. After a small edit they change by the difference, without another look at the table.
+- **[Conditions in JavaScript](./platform/db#conditions-in-javascript).** `filter` handles what no index can answer.
+- **[Sync with Postgres](./platform/sync#postgres-server).** Connect the tables that your other programs use, and keep using them with SQL.
+- **[Rules for each row](./platform/sync#who-can-read-and-write).** Decide who reads and writes what, on both servers.
+
+None of them needs a change in existing code or in the data on devices. The rest of this page covers what can change when you upgrade.
+
 ## Install the candidate
 
 If you run the Sync server, [back up its database with the current CLI](#upgrade-the-sync-server) before installing the candidate on the server.
@@ -84,7 +95,7 @@ In 1.1.0 a remote document whose primary key field differed from the key of its 
 
 The candidate converts receipts and uploads as soon as it opens the file. The candidate’s `backup` command converts the 1.1.0 database before copying it.
 
-You can upgrade the server first and roll out clients in stages, or upgrade clients first.
+You can upgrade the server first and roll out clients in stages, or upgrade clients first. Update every client before you add `tables` with rules or connect a table of Postgres. The server then answers clients from 1.1.0 with HTTP 426, and their edits wait on the device.
 
 - Check custom clients for malformed requests. A missing or non-array `operations` field now returns HTTP 400. A batch over `maxBatch` still returns 413. The default rises from 64 to 500 operations. Set `maxBatch: 64` if other code relies on the previous limit.
 - Retry the same operation with the same ID, table, key and value. Reusing a retained ID with different content returns HTTP 409. Give a new edit a new ID.
@@ -115,14 +126,14 @@ Back up the server again before switching versions. A test on one SQLite file fo
 
 These checks ran on Windows 11 with Node 24.13.
 
-- With coverage enabled, 526 tests passed in the unit suite, including 455 in the platform suite.
-- All 226 browser tests passed across Chromium 151, Firefox 153 and WebKit 26.5 as shipped with Playwright 1.62.1.
+- With coverage enabled, 681 tests passed in the unit suite, including 609 in the platform suite.
+- All 241 browser tests passed across Chromium 151, Firefox 153 and WebKit 26.5 as shipped with Playwright 1.62.1.
 - The [Sync reliability tests](https://github.com/jeeanribeiro/quarkstore/tree/feat/safer-queries-and-sync/bench/db#sync-reliability) check concurrent writers, interrupted transfers, quota errors and recovery. Each run compares replicas against the expected edits and checks SQLite integrity.
 - In those three browsers, a 1.1.0 tab and a candidate tab shared one database against both server versions. Every edit arrived, or stayed in an open conflict when a tab lost a reply.
 - No edit was silently lost in 505 replay cases with lost requests and lost replies. The five scenarios covered intact receipts, compaction, quota eviction, receipts discarded before the first attempt and a server rollback to 1.1.0.
 - One SQLite file went through 1.1.0 → candidate → 1.1.0 → candidate, as shown in the rollback table above.
 - In 2,997 random queues on full workspaces, about half of them on a 1.1.0 server, no edit that would have fit stayed behind.
-- The [comparison with Dexie](./db-benchmarks) covers 99 cases in five desktop browsers. The candidate took over 5% longer in two of them.
+- The [comparison with Dexie](./db-benchmarks) covers 99 cases in five desktop browsers. The candidate took over 5% longer in six of them. A [second comparison](./db-benchmarks#related-rows-and-live-results) covers related rows, totals and live results.
 - Release dry runs used the public registry with npm 11.8 and npm 10.5.
 
 ### Coverage limits and further verification
@@ -133,19 +144,22 @@ These checks ran on Windows 11 with Node 24.13.
 
 ## Bundle sizes
 
-These are bytes after esbuild minification and gzip.
+These are bytes after esbuild minification and gzip. DB counts `database` and `table`, with all that tables, queries and transactions do. Related rows and totals only reach the bundle of an app that imports `include` or `summarize`. The rows of React, Vue and Svelte include the live queries and leave out DB.
 
 <!-- prettier-ignore -->
 | Bundle | 1.1.0 | 2.0.0-rc.1 |
 | --- | ---: | ---: |
-| DB | 6,921 | 10,073 |
-| DB + live | 8,428 | 11,756 |
-| Sync client | 7,083 | 10,501 |
-| React | 1,956 | 2,359 |
-| Vue | 2,035 | 2,391 |
-| Svelte | 1,981 | 2,332 |
+| DB | 6,921 | 11,296 |
+| DB + live | 8,428 | 13,450 |
+| DB + related rows | – | 14,509 |
+| DB + totals | – | 13,283 |
+| DB + live, related rows and totals | – | 18,071 |
+| Sync client | 7,083 | 11,635 |
+| React | 1,956 | 2,597 |
+| Vue | 2,035 | 2,603 |
+| Svelte | 1,981 | 2,549 |
 | DevTools | 1,858 | 2,104 |
 
-Removing one declaration at a time attributed about 1.3 KB of DB to the query engine (`anyOf`, `startsWith`, multi-entry indexes, primary key range seeks, all `between()` conditions, `updateAll` and `deleteAll`). Awaited transactions accounted for about 0.3 KB. Checking a page before chaining its requests, with the `serial` option and its diagnostic, took another 0.37 KB. Reopening a connection that the browser closed, naming a value that cannot be stored and isolating listeners took 0.36 KB together. The rest went to index options, validation messages and cross-tab notifications.
+Removing one declaration at a time attributed about 1.3 KB of DB to the query engine (`anyOf`, `startsWith`, multi-entry indexes, primary key range seeks, all `between()` conditions, `updateAll` and `deleteAll`). Awaited transactions accounted for about 0.3 KB. Checking a page before chaining its requests, with the `serial` option and its diagnostic, took another 0.37 KB. Reopening a connection that the browser closed, naming a value that cannot be stored and isolating listeners took 0.36 KB together. The rest of the first candidate build went to index options, validation messages and cross-tab notifications. Conditions in JavaScript with batched reads, the replaced version of each row in notifications and schema errors that say what to change came later and took 1.2 KB together.
 
-In the Sync client, replaying the exact operation accounted for about 0.55 KB, uploading existing rows 0.33 KB and document validation 0.38 KB. The automatic cycle took 0.31 KB in place of a 0.23 KB `flush`. Connectivity and the shared event stream added 0.32 KB and configuration changes 0.12 KB. The subsequent handling of uncertain retries added 0.36 KB. Growing batches, skipping the pull after an undisturbed push and handling a full workspace added 0.38 KB. These are marginal costs after gzip, so they do not add up exactly.
+In the Sync client, replaying the exact operation accounted for about 0.55 KB, uploading existing rows 0.33 KB and document validation 0.38 KB. The automatic cycle took 0.31 KB in place of a 0.23 KB `flush`. Connectivity and the shared event stream added 0.32 KB and configuration changes 0.12 KB. The subsequent handling of uncertain retries added 0.36 KB. Growing batches, skipping the pull after an undisturbed push and handling a full workspace added 0.38 KB. Refused edits, changes of access and the error messages of the server added 1.1 KB. These are marginal costs after gzip, so they do not add up exactly.

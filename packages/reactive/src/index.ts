@@ -1,4 +1,11 @@
-import type { Database, Change, Commit, Transaction } from '@quarkstore/db'
+import {
+  applyChanges,
+  type Database,
+  type Change,
+  type Commit,
+  type Follower,
+  type Transaction,
+} from '@quarkstore/db'
 export interface ReadableQuery<T> {
   db: Database
   name: string
@@ -8,6 +15,14 @@ export interface ReadableQuery<T> {
   compare(a: T, b: T): number
   toArray(signal?: AbortSignal): Promise<T[]>
   explain(): { fields: string[]; sort: boolean }
+}
+/** A result that can keep itself up to date, such as a summary. */
+export interface Followable<T> {
+  db: Database
+  name: string
+  tables: readonly string[]
+  settings: object
+  follow(): Follower<T>
 }
 type Snapshot<T> = { data: T; loading: boolean; error?: unknown }
 export type State<T> = Snapshot<T[]>
@@ -35,6 +50,8 @@ function call(fn: () => void) {
   }
 }
 const groups = new WeakMap<Database, Map<string | symbol, Channel>>()
+// Results are shared by this text. A value that it cannot tell apart from others would show the
+// rows of another query, so it throws.
 function fingerprint(value: any): string {
   if (value instanceof Date) return 'D' + +value
   if (value instanceof ArrayBuffer || ArrayBuffer.isView(value))
@@ -47,25 +64,34 @@ function fingerprint(value: any): string {
       )
     )
   if (Array.isArray(value)) return JSON.stringify(value.map(fingerprint))
-  if (value && typeof value === 'object')
-    return JSON.stringify(
-      Object.keys(value)
-        .sort()
-        .map((k) => [k, fingerprint(value[k])]),
-    )
+  if (value instanceof Map || value instanceof Set)
+    return value.constructor.name + fingerprint([...value])
+  const unclear = (what: string) =>
+    TypeError('A live query cannot tell ' + what + ' from another. Pass plain data to its functions')
+  if (typeof value === 'function' && /^bound /.test(value.name)) throw unclear('a bound function')
+  if (value && typeof value === 'object') {
+    const keys = Object.keys(value).sort(),
+      type = Object.getPrototypeOf(value)
+    // A regular expression or a URL says all about itself as text.
+    if (!keys.length && type && type !== Object.prototype) {
+      const text = String(value)
+      if (text.startsWith('[object ')) throw unclear('this ' + type.constructor?.name)
+      return 'S' + text
+    }
+    return 'O' + JSON.stringify(keys.map((k) => [k, fingerprint(value[k])]))
+  }
   return typeof value + ':' + String(value)
 }
-export function queryKey(q: ReadableQuery<any>) {
+export function queryKey(q: { name: string; settings: object }) {
   return fingerprint([q.name, q.settings])
 }
-type Source =
-  | ReadableQuery<unknown>
-  | {
-      db: Database
-      name: string
-      tables: readonly string[]
-      toArray(): Promise<unknown>
-    }
+type Computation = {
+  db: Database
+  name: string
+  tables: readonly string[]
+  toArray(): Promise<unknown>
+}
+type Source = ReadableQuery<unknown> | Followable<unknown> | Computation
 class Channel {
   listeners = new Set<() => void>()
   private controller?: AbortController
@@ -74,11 +100,16 @@ class Channel {
   private rest = 0
   private stop?: () => void
   private revision?: number
+  private readonly follower?: Follower<unknown>
+  // Commits that arrive while the follower is reading.
+  private waiting: Commit[] = []
   constructor(
     readonly query: Source,
     readonly key: string | symbol,
     public state: Snapshot<unknown>,
-  ) {}
+  ) {
+    if ('follow' in query) this.follower = query.follow()
+  }
   private publish(state: Snapshot<unknown>) {
     this.state = state
     for (const notify of this.listeners) call(notify)
@@ -89,12 +120,20 @@ class Channel {
     this.timer = undefined
     this.missed = false
   }
-  refresh = async () => {
+  refresh = () =>
+    this.load(async (signal) => {
+      if (!this.follower) return (this.query as ReadableQuery<unknown>).toArray(signal)
+      const { data, revision } = await this.follower.read(signal)
+      // Every later commit goes on top of this snapshot, and no earlier one does.
+      if (!signal.aborted) this.revision = revision
+      return data
+    }, true)
+  private async load(read: (signal: AbortSignal) => Promise<unknown>, full: boolean) {
     this.cancel()
     const request = (this.controller = new AbortController()),
       start = performance.now()
     try {
-      const data = await this.query.toArray(request.signal)
+      const data = await read(request.signal)
       if (
         !request.signal.aborted &&
         (!('tables' in this.query) ||
@@ -114,8 +153,11 @@ class Channel {
       if (this.controller === request) {
         this.controller = undefined
         const now = performance.now()
-        this.rest = now + (now - start)
+        if (full) this.rest = now + (now - start)
+        const waiting = this.waiting.splice(0)
+        // The next read includes the commits that waited for this one.
         if (this.missed) this.invalidate()
+        else for (const commit of waiting) this.changed(commit)
       }
     }
   }
@@ -132,59 +174,46 @@ class Channel {
   }
   private patch(q: ReadableQuery<unknown>, changes: Change[]) {
     if (this.controller || this.timer || this.state.error || this.state.loading) return false
-    const { key } = q.definition,
-      limit = q.settings.limit ?? Infinity
-    const rows = this.state.data as unknown[]
-    let data = rows
-    for (const change of changes) {
-      const id = change.key
-      if (id === undefined) return false
-      const matches = !change.deleted && q.matches(change.value)
-      // A known insertion cannot remove an existing row. For a known update
-      // entirely outside this index range even the primary-key search is unnecessary.
-      if (!matches && change.known && (change.old === undefined || !q.matches(change.old))) continue
-      const pos =
-        change.known && change.old === undefined
-          ? -1
-          : typeof id === 'number' || typeof id === 'string'
-            ? data.findIndex((row) => (row as any)[key] === id)
-            : data.findIndex((row) => indexedDB.cmp((row as any)[key], id) === 0)
-      if (pos < 0 && !matches) continue
-      if (data.length === limit && (!matches || q.compare(change.value, data[limit - 1]) > 0)) {
-        if (pos < 0) continue
-        // An unseen row could be the replacement. Never publish a partial page.
-        return false
-      }
-      if (data === rows) data = rows.slice()
-      if (pos >= 0) {
-        if (matches && q.compare(data[pos], change.value) === 0) {
-          data[pos] = change.value
-          continue
-        }
-        data.splice(pos, 1)
-      }
-      if (matches) {
-        let lo = 0,
-          hi = data.length
-        while (lo < hi) {
-          const mid = (lo + hi) >>> 1
-          if (q.compare(data[mid], change.value) < 0) lo = mid + 1
-          else hi = mid
-        }
-        data.splice(lo, 0, change.value)
-        if (data.length > limit) data.pop()
-      }
-    }
-    if (data !== rows) this.publish({ data, loading: false })
+    const data = applyChanges(q, this.state.data as unknown[], changes)
+    if (!data) return false
+    if (data !== this.state.data) this.publish({ data, loading: false })
     return true
   }
-  private changed = ({ changes, revision, external }: Commit) => {
-    const q = this.query
+  private follow(follower: Follower<unknown>, changes: Change[], revision: number) {
+    if (this.timer || this.state.loading || 'error' in this.state) return false
+    try {
+      const next = follower.apply(changes, revision)
+      if (next instanceof Promise)
+        void this.load(async (signal) => {
+          const data = await next
+          if (data !== undefined) return data
+          if (!signal.aborted) this.missed = true
+          return this.state.data
+        }, false)
+      else if (next === undefined) return false
+      else if (!Object.is(next, this.state.data)) this.publish({ data: next, loading: false })
+      return true
+    } catch {
+      return false
+    }
+  }
+  private changed = (commit: Commit) => {
+    const q = this.query,
+      { follower } = this,
+      { changes, revision, external } = commit
+    if (follower && this.controller) {
+      this.waiting.push(commit)
+      return
+    }
     if (revision && this.revision !== undefined && revision <= this.revision) return
     const gap = this.revision !== undefined && revision > this.revision + 1
     if (revision) this.revision = revision
     if ('tables' in q) {
-      if (gap || changes.some((c) => q.tables.includes(c.table))) this.invalidate()
+      const relevant = changes.filter((c) => q.tables.includes(c.table))
+      if (!gap && !relevant.length) return
+      const followed = follower && !gap && !external && this.follow(follower, relevant, revision)
+      if (follower) q.db.report(followed ? 'patch' : 'invalidate', q.name)
+      if (!followed) this.invalidate()
       return
     }
     const relevant =
@@ -230,12 +259,14 @@ class Channel {
     const q = this.query
     if (this.listeners.size === 1) {
       q.db.report('subscribe', q.name)
-      const stop = q.db.observe(this.changed, { detailed: true })
+      const stop = q.db.observe(this.changed, { detailed: true, old: !!this.follower })
       const timer = setInterval(this.reconcile, typeof BroadcastChannel === 'undefined' ? 1000 : 30000)
       globalThis.addEventListener?.('online', this.reconcile)
       globalThis.document?.addEventListener('visibilitychange', this.reconcile)
       this.stop = () => {
         this.cancel()
+        // Nobody waits for the commits that arrived during the last read.
+        this.waiting.length = 0
         stop()
         clearInterval(timer)
         globalThis.removeEventListener?.('online', this.reconcile)
@@ -259,8 +290,9 @@ export function live<D extends Database, N extends keyof D['options']['tables'] 
   read: (tx: Transaction<D['options']['tables'], N, 'readonly'>) => T | PromiseLike<T>,
 ): Live<T>
 export function live<T>(query: ReadableQuery<T>): Live<T[], T[]>
+export function live<T>(result: Followable<T>): Live<T>
 export function live(
-  input: Database | ReadableQuery<unknown>,
+  input: Database | ReadableQuery<unknown> | Followable<unknown>,
   tables?: readonly string[],
   read?: (tx: never) => unknown,
 ): Live<unknown> {
@@ -272,10 +304,11 @@ export function live(
         name: tables.join(','),
         toArray: () => db.transaction(tables, read as () => unknown, { mode: 'readonly' }),
       }
-    : (input as ReadableQuery<unknown>)
+    : (input as ReadableQuery<unknown> | Followable<unknown>)
   // Separate computations can capture different values for the same tables.
-  const key = 'tables' in query ? Symbol() : queryKey(query)
-  const initial: Snapshot<unknown> = { loading: true, data: tables ? undefined : [] }
+  const key = 'settings' in query ? queryKey(query) : Symbol()
+  const list = !tables && 'toArray' in query
+  const initial: Snapshot<unknown> = { loading: true, data: list ? [] : undefined }
   const current = () => groups.get(query.db)?.get(key)
   const snapshot = () => current()?.state ?? initial
   const listen = (fn: () => void) => {

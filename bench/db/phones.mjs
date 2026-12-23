@@ -13,6 +13,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { createSyncServer, demoCredentials } from '@quarkstore/sync/server'
 import { baseline, previousSource } from './baseline.mjs'
+import { flat } from './source.mjs'
 import QR from '../advanced/node_modules/qrcode/lib/index.js'
 import { chromium, firefox, webkit } from 'playwright'
 const host = process.argv[2] || '127.0.0.1',
@@ -63,7 +64,7 @@ const session = digest(path).slice(0, 16)
 let group = session
 let previous
 try {
-  previous = previousSource()
+  previous = await previousSource()
 } catch {
   console.warn('Previous revision unavailable. Running without a historical comparison.')
 }
@@ -71,7 +72,7 @@ if (previous) assets['before.js'] = await bundle({ stdin: { contents: previous, 
 for (const name of ['index.js', 'worker.js', 'dist/codec.wasm'])
   assets[name] = readFileSync('packages/wasm/' + name)
 const hashes = Object.fromEntries(Object.entries(assets).map(([name, bytes]) => [name, digest(bytes)]))
-hashes.server = digest(readFileSync('packages/sync/dist/server.js'))
+hashes.server = digest(await flat('./packages/sync/dist/server.js'))
 const hash = digest(JSON.stringify(hashes))
 const folder = 'artifacts/devices-' + hash.slice(0, 12)
 mkdirSync(folder, { recursive: true })

@@ -31,12 +31,49 @@ test('the release announcement, changelog and upgrade instructions match the pac
   }
 })
 
-test('the upgrade table compares the recorded esbuild gzip sizes', () => {
+test('the published sizes match the recorded esbuild gzip sizes', () => {
   const previous = JSON.parse(read('bench/db/sizes-1.1.0.json'))
   const current = JSON.parse(read('bench/db/sizes.json'))
   expect(guide).toContain('| Bundle | 1.1.0 | ' + version('db') + ' |')
-  for (const name of ['DB', 'DB + live', 'Sync client', 'React', 'Vue', 'Svelte', 'DevTools']) {
-    const bytes = [previous, current].map((sizes) => sizes[name].esbuild.gzip.toLocaleString('en-US'))
-    expect(guide).toContain(`| ${name} | ${bytes[0]} | ${bytes[1]} |`)
+  const bytes = (sizes: typeof current, name: string) =>
+    sizes[name]?.esbuild.gzip.toLocaleString('en-US') ?? '–'
+  const added = ['DB + related rows', 'DB + totals', 'DB + live, related rows and totals']
+  for (const name of [
+    'DB',
+    'DB + live',
+    ...added,
+    'Sync client',
+    'React',
+    'Vue',
+    'Svelte',
+    'DevTools',
+  ]) {
+    expect(guide).toContain(`| ${name} | ${bytes(previous, name)} | ${bytes(current, name)} |`)
+  }
+  for (const page of [readme, read('site/answers.md')])
+    for (const name of ['DB', 'DB + live']) expect(page).toContain(bytes(current, name) + ' bytes')
+  expect(readme).toContain(`gzip-${(current.DB.esbuild.gzip / 1000).toFixed(2)}%20KB`)
+})
+
+test('the Docker image holds every file that the Sync server imports', () => {
+  const needed = new Set(['cli'])
+  for (const file of needed)
+    for (const [, name] of read(`packages/sync/src/${file}.ts`).matchAll(
+      /^(?:import|export) (?!type\b)[^']*'\.\/([\w-]+)\.js'/gm,
+    ))
+      needed.add(name)
+  expect([...needed]).toEqual(expect.arrayContaining(['cli', 'server', 'service']))
+  // Both the build context and the image have to let each file through.
+  const patterns = (text: string) =>
+    [...text.matchAll(/packages\/sync\/dist\/([\w*-]+)\.js/g)].map(
+      ([, name]) => new RegExp('^' + name.replace('*', '.*') + '$'),
+    )
+  for (const source of ['.dockerignore', 'packages/sync/Dockerfile']) {
+    const found = patterns(read(source))
+    for (const file of needed)
+      expect(
+        found.some((pattern) => pattern.test(file)),
+        `${file}.js in ${source}`,
+      ).toBe(true)
   }
 })

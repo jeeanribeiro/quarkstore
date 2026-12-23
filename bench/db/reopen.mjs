@@ -21,8 +21,8 @@ const code = (
         name: 'snapshot',
         setup(b) {
           b.onResolve({ filter: /^saved$/ }, () => ({ path: 'previous.ts', namespace: 'snapshot' }))
-          b.onLoad({ filter: /.*/, namespace: 'snapshot' }, () => ({
-            contents: previousSource(),
+          b.onLoad({ filter: /.*/, namespace: 'snapshot' }, async () => ({
+            contents: await previousSource(),
             loader: 'ts',
           }))
         },

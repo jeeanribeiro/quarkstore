@@ -4,6 +4,13 @@
 
 DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0-rc.1 together. Wasm moves to 1.1.0-rc.1. The two key-value packages and four compatibility adapters stay at 1.0.0. See the [upgrade guide from 1.1.0](site/release-2-0.md) for installation, checks and rollback.
 
+### Highlights
+
+- **Related rows.** `include` adds the user of a task, its labels or its latest comments to each result, in one transaction.
+- **Sums and groups.** `summarize` returns counts, exact sums, averages and extremes, for all rows or in groups.
+- **Live, without reading again.** Lists with related rows and totals follow a small local edit by its difference.
+- **Sync with Postgres.** A new server connects tables that other programs already use. Both servers have rules for who reads and writes each row.
+
 ### Before upgrading
 
 - **Audit `update()` callbacks.** Returning `undefined` used to delete the row. It now keeps the stored row without a write, revision or notification. Return `null` to delete.
@@ -17,6 +24,13 @@ DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0-rc.1 together.
 
 ### DB
 
+- `include(query, relations)` adds related rows with `one`, `list` and `many`. `many` accepts an order and a limit for each row, or a summary. Without an index, `scan()` reads the related table once for all rows. Relations can be nested, and results have pages and a query plan.
+- `summarize(query, measures, { by })` computes `'count'`, `sum`, `average`, `min` and `max` while it goes through the rows, without keeping them in memory. Sums do not depend on the order of the rows.
+- `query.filter(test, ...values)` applies any condition in JavaScript before the limit, also in pages, counts, `updateAll` and live queries. `query.each(visit)` goes through a large result in batches.
+- After `scan()`, TypeScript accepts every comparable field in `where`, `between` and `orderBy`. Conditions without an index and filters read rows in batches instead of one at a time.
+- `observe(listener, { old: true })` adds the replaced version of each row for writes of up to 64 rows. `applyChanges` brings the rows of a query up to date from those changes.
+- Schema errors say what to change. A table that was added without a new version used to fail with `Missing table`. The message now names the version to set, or the entry for `drop`. The same goes for changed indexes, changed primary keys, booleans in an index and a database that other code created.
+- A `put` without a key names the table and the field, and an `update` callback that returns only the changed fields is told to return the whole row. Both used to reject with a bare browser error or `Cannot change primary key`.
 - Transaction callbacks can await scoped reads and generated keys and return a result after commit. Use `mode: 'readonly'` for a multi-table snapshot.
 - Query several values with `anyOf`, match string prefixes with `startsWith` and index array elements with `multi: true`. Invalid filters and prefixes identify their table, field and value kind. Invalid primary keys in reads, updates and deletes identify their table and value kind.
 - Merge a patch with `update` or edit a selection atomically with `updateAll` and `deleteAll`. A patch that repeats the stored values writes nothing and notifies nobody.
@@ -34,6 +48,8 @@ DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0-rc.1 together.
 
 ### Live queries and bindings
 
+- `live` accepts the results of `include` and `summarize`. After a local commit of up to 64 rows, related rows and totals change in memory. Only rows that are new to a list read their relations.
+- React, Vue and Svelte accept both. `useLive(summarize(…))` needs no dependency list in React.
 - Reactive’s `live(db, tables, read)` watches a computed value from one snapshot and suppresses repeated values by identity.
 - In React, Vue and Svelte, `useQuery` accepts disabled inputs. Both `useQuery` and `useLive` support `keepPrevious`.
 - React’s `useLive` tracks a computation with a dependency list. Vue’s tracks a getter returning a computation. Svelte’s accepts a computation or a readable store of computations. Svelte also exports `createQuery` as `useQuery`.
@@ -43,6 +59,10 @@ DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0-rc.1 together.
 
 ### Sync client
 
+- An edit that the server does not accept becomes a conflict with a `refused` reason. The rest of the queue goes through, and changing the row again sends the new version.
+- When the access of a person changes, their devices remove the rows that went out of reach and download only the ones that are new to them. Edits that were waiting stay as conflicts.
+- What the server adds to a row, such as a default of its database, arrives with the reply to the push.
+- An error of a request includes the message of the server, for example that an attachment is missing.
 - An up-to-date device no longer downloads the rows that it has just sent. The push reply tells the client whether anyone else wrote in the meantime.
 - Large queues and first downloads need fewer round trips. While the device stores them quickly, pushes grow from 32 to 500 operations and pulls from 128 to 1,000 rows. `batchSize` sets a fixed number of operations.
 - Local writes look for open conflicts once per transaction, not once per row.
@@ -62,6 +82,11 @@ DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0-rc.1 together.
 
 ### Sync server
 
+- New: `@quarkstore/sync/postgres`. It takes a pool of `pg`, the `sql` of `postgres` or PGlite, on Postgres 14 or newer. It connects existing tables through triggers, so devices see what other programs commit and those programs see the edits of devices. Defaults, constraints and triggers of the database apply. Tables without `from` are stored as JSON. Several servers can share one database.
+- New: `tables` lists what clients can use, with a `read` rule by field and a `write` function that runs inside the transaction. Without it, everyone in a workspace still reads and writes every table.
+- New: `fetch` answers the requests of frameworks and runtimes with the web `Request` and `Response`.
+- A server with rules or connected tables answers clients from 1.1.0 with HTTP 426. They would keep rows that a person may no longer read.
+- Errors can include a `message`, and the log includes the error behind HTTP 409 and 507.
 - `maxBatch` now defaults to 500 operations. The session includes the limit, and push replies include the previous revision of the workspace. Clients from 1.1.0 ignore both fields.
 - A workspace that is over its quota accepts deletions and edits that do not add to its size. After you lowered a quota, it used to refuse those too.
 - Pulls return the latest change per row across compaction. Clients can request larger pages with `limit`. Event streams report the workspace revision on connection and after each committed batch.

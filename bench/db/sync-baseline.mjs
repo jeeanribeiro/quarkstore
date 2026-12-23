@@ -1,6 +1,5 @@
-import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { build, transform } from 'esbuild'
+import { build } from 'esbuild'
+import { flat, sources } from './source.mjs'
 
 // Use the same compiler and installed dependencies for both revisions.
 export async function bundle(ref, globalName = ref ? 'stable' : 'candidate') {
@@ -15,28 +14,10 @@ export async function bundle(ref, globalName = ref ? 'stable' : 'candidate') {
     tsconfigRaw: {},
     globalName,
     write: false,
-    plugins: [
-      {
-        name: 'source',
-        setup(b) {
-          b.onResolve({ filter: /^(db|sync)$/ }, ({ path }) => ({ path, namespace: 'source' }))
-          b.onLoad({ filter: /.*/, namespace: 'source' }, ({ path }) => {
-            const file = 'packages/' + path + '/src/index.ts'
-            return {
-              contents: ref ? execFileSync('git', ['show', ref + ':' + file]) : readFileSync(file),
-              loader: 'ts',
-              resolveDir: process.cwd(),
-            }
-          })
-        },
-      },
-    ],
+    plugins: [sources({ db: 'packages/db/src/index.ts', sync: 'packages/sync/src/index.ts' }, ref)],
   })
   return result.outputFiles[0].text
 }
 
-export async function serverSource(ref) {
-  const ts = execFileSync('git', ['show', ref + ':packages/sync/src/server.ts'])
-  const { code } = await transform(ts, { loader: 'ts', target: 'es2022', format: 'esm' })
-  return code
-}
+export const serverSource = (ref) =>
+  flat('server', [sources({ server: 'packages/sync/src/server.ts' }, ref)])

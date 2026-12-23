@@ -30,7 +30,8 @@ async function copy() {
           <h2>IndexedDB for offline web apps.</h2>
           <p>
             QuarkStore DB lets you save and query records in the browser with JavaScript or TypeScript.
-            Add sync when you need the same data on another device.
+            Lists, related rows and totals stay up to date on screen. Add sync when you need the same
+            data on another device.
           </p>
           <div class="actions">
             <a class="action main" :href="prefix + 'db'">Get started <span>→</span></a
@@ -101,6 +102,7 @@ async function copy() {
         <div class="paths">
           <a
             v-for="row in [
+              ['studio/team.html', 'Related rows and totals', 'Edit a board of 5,000 tasks'],
               ['db#run-an-application', 'React · Vue · Svelte', 'Run a sample app'],
               ['migration', 'Existing data', 'Plan a migration'],
               ['db-benchmarks', 'Speed and size', 'Compare DB with Dexie'],
@@ -117,8 +119,8 @@ async function copy() {
           <summary>What is QuarkStore DB?</summary>
           <p>
             QuarkStore DB is a typed local database for JavaScript and TypeScript. It runs directly on
-            IndexedDB and supports multi-entry indexes, read-only snapshots, atomic writes and schema
-            migrations.
+            IndexedDB and supports related rows, sums and groups, live results, multi-entry indexes,
+            read-only snapshots, atomic writes and schema migrations.
           </p>
         </details>
         <details>

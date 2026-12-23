@@ -38,6 +38,9 @@
       "@quarkstore/sync/server": [
         "./packages/sync/src/server.ts"
       ],
+      "@quarkstore/sync/postgres": [
+        "./packages/sync/src/postgres.ts"
+      ],
       "@quarkstore/devtools": [
         "./packages/devtools/src/index.ts"
       ]

@@ -61,6 +61,7 @@ try {
   import '@quarkstore/devtools'
   import '@quarkstore/sync'
   import '@quarkstore/sync/server'
+  import '@quarkstore/sync/postgres'
   const require = createRequire(import.meta.url)
   for (const entry of ${JSON.stringify(entries)})
     assert.equal(require(entry), await import(entry), entry)

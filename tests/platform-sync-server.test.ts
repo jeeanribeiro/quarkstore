@@ -360,6 +360,33 @@ function legacyWrite(db: DatabaseSync, id: string, key: number, value: object | 
   return result
 }
 
+test('rows that 1.1.0 changed leave the devices of everyone who cannot read them', async () => {
+  const file = database()
+  const options: Partial<ServerOptions> = {
+    file,
+    authorize: (id) => ({ id, role: 'owner', read: { team: [id === 'writer' ? 1 : 2] } }),
+    tables: { notes: { read: 'team' } },
+  }
+  const first = await start(options)
+  await first.push(op('a', 1, 0, { id: 1, team: 1 }), op('b', 2, 0, { id: 2, team: 1 }))
+  await first.close()
+  // It has no rules, so the whole workspace could read these.
+  const db = connect(file)
+  legacyWrite(db, 'c', 1, { id: 1, team: 2 })
+  legacyWrite(db, 'd', 1, { id: 1, team: 3 })
+  const again = await start(options)
+  expect((await again.call('pull', { cursor: 2 })).changes).toEqual([
+    { table: 'notes', key: 1, value: null, revision: 4 },
+  ])
+  // Later changes say who could read the row as before.
+  await again.push(op('e', 2, 2, null))
+  const { changes } = await (
+    await again.request('pull', { cursor: 2 }, 'one', { authorization: 'Bearer reader' })
+  ).json()
+  expect(changes).toEqual([{ table: 'notes', key: 1, value: null, revision: 4 }])
+  expect((await again.call('metrics')).bytes).toBeGreaterThan(0)
+})
+
 test('a 1.1.0 snapshot, retries, files and upload survive upgrade, downgrade writes and reopening', async () => {
   const file = database()
   const db = connect(file)
@@ -745,5 +772,5 @@ test('S3 workspace usage evicts the oldest count and recounts it accurately on r
     reads.mock.calls.filter((_, i) =>
       /sum\(.*from docs/i.test((reads.mock.contexts[i] as StatementSync).sourceSQL),
     ),
-  ).toEqual([['one', 'one', 'one']])
+  ).toEqual([['one', 'one', 'one', 'one']])
 })

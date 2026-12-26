@@ -40,7 +40,7 @@ Import `fake-indexeddb/auto` in a Node test and use the database as usual. The [
 
 ## Which browsers and frameworks were tested?
 
-Version 2.0.0 passed 241 browser tests across Chromium, Firefox and WebKit on Windows 11. An iPhone with Safari 16.6 and an Android phone with Chrome 159 each passed [21 functional checks](./db-benchmarks#device-checks). See [test coverage](./release-2-0.md#test-coverage) for the browser versions and where reports would help most.
+Version 2.0.0 passed 241 browser tests across Chromium, Firefox and WebKit on Windows, Linux and macOS. An iPhone with Safari 16.6 and an Android phone with Chrome 159 each passed [21 functional checks](./db-benchmarks#device-checks). See [test coverage](./release-2-0.md#test-coverage) for the browser versions and where reports would help most.
 
 Specific operating systems, private modes and quotas vary. The optional bindings cover [React 18 and 19](./platform/react), [Vue 3](./platform/vue) and [Svelte 5](./platform/svelte). The DB can also run in a worker. During server rendering, defer storage access to the client.
 

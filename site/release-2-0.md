@@ -1,5 +1,7 @@
 # QuarkStore 2.0.0
 
+December 26, 2026 · [GitHub release](https://github.com/jeeanribeiro/quarkstore/releases/tag/v2.0.0) · [Verification report](https://github.com/jeeanribeiro/quarkstore/blob/main/VERIFICATION.md#platform-200)
+
 Read related rows and totals in one call, keep them up to date on screen and sync with the Postgres database you already have.
 
 **Check two things before you upgrade an existing app.** An `update()` callback that returns `undefined` now keeps the row instead of deleting it. Sync uploads existing rows when you add it.
@@ -141,7 +143,7 @@ The checks on this computer ran on Windows 11 with Node 24.13.
 
 - **Browsers and devices.** The tests have not run in Safari on a Mac. Playwright’s WebKit ran on Windows here, and CI also runs it on macOS and Linux. The phones ran 21 checks and one comparison, without the rest of the suite or Sync timings.
 - **Applications.** All data in these tests is synthetic. Reports from applications in use would help most.
-- **CI and Docker.** Check the [workflow runs](https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml) for the exact commit under review. The Ubuntu job builds and starts the Sync Docker image.
+- **CI and Docker.** The [run on the release commit](https://github.com/jeeanribeiro/quarkstore/actions/runs/52003815042) passed on Linux, Windows and macOS, each with the 681 unit tests and the 241 browser tests. Its Linux job also builds and starts the Sync Docker image.
 - **Benchmarks.** The benchmark pages keep the measurements for the versions they name. Local Sync timings depend on the engine, operating system and workload.
 
 ## Bundle sizes

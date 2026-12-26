@@ -1,5 +1,23 @@
 # QuarkStore release verification
 
+## Platform 2.0.0
+
+December 26, 2026 · [Signed release and archives](https://github.com/jeeanribeiro/quarkstore/releases/tag/v2.0.0) · [Upgrade guide](https://jeanribeiro.dev/quarkstore/release-2-0) · [Source](https://github.com/jeeanribeiro/quarkstore/tree/67aa0441c711fc7f684f6e718772a89936351a7d)
+
+| Check | Result |
+| --- | --- |
+| Public npm registry | DB, Reactive, React, Vue, Svelte, Sync and DevTools resolved to 2.0.0 and Wasm to 1.1.0. The other six packages stayed at 1.0.0. All 14 downloads matched the release SHA-256 and SHA-512 digests. |
+| Clean consumers | All 14 packages installed by version. The TypeScript and JavaScript examples ran against fake-indexeddb. A second install with an empty cache resolved the eight updated packages by name. The dependency check passed with Node 24.13 and npm 11.8, and so did every import except the Wasm worker, which needs a browser. |
+| [CI on the release commit](https://github.com/jeeanribeiro/quarkstore/actions/runs/52003815042) | Linux, Windows and macOS on ARM64 passed with Node 22.24. Each ran 681 unit tests and 241 browser checks. The 609 platform tests are a subset. The Linux job also built and started the Sync Docker image. |
+| Archives | The seven JavaScript archives are identical to the ones that the Linux job packed. The Wasm archive depends on the build system. Its codec passed the browser checks on Windows. |
+| Same code as the candidate | In each of the eight new archives, `package.json` is the only file that differs from 2.0.0-rc.1 and Wasm 1.1.0-rc.1 on npm. |
+| Physical devices | An iPhone with Safari 16.6 and an Android phone with Chrome 159 ran the candidate. Each passed 21 checks and read the rows and the file of the other. Both stayed in the foreground while [related rows](https://jeanribeiro.dev/quarkstore/db-benchmarks#on-phones) were timed. |
+| Upgrade and rollback | Devices with 1.1.0 and 2.0 shared both servers. One SQLite file went through the servers of 1.1.0, 2.0, 1.1.0 and 2.0. In three browsers, a tab of each version shared one database. |
+
+Platform coverage in CI reached 99.58% of lines and 98.03% of branches. The tests have not run in Safari on a Mac. The [upgrade guide](https://jeanribeiro.dev/quarkstore/release-2-0#test-coverage) lists the browsers, the reliability tests and the other limits.
+
+In 99 desktop comparisons with Dexie, 2.0 took over 5% longer in six. See the [paired summary](bench/db/candidate-summary.json), [current bundle sizes](bench/db/sizes.json) and [1.1.0 sizes](bench/db/sizes-1.1.0.json).
+
 ## Platform 1.1.0
 
 December 17, 2026 · [Signed release and archives](https://github.com/jeeanribeiro/quarkstore/releases/tag/v1.1.0) · [Upgrade guide](https://jeanribeiro.dev/quarkstore/release-1-1) · [Source](https://github.com/jeeanribeiro/quarkstore/tree/f3d37b1fadd6e8c599cb15864250b21a218688c3)

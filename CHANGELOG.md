@@ -4,6 +4,8 @@
 
 DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0 together. Wasm moves to 1.1.0. The two key-value packages and four compatibility adapters stay at 1.0.0. The code is the same as in 2.0.0-rc.1 and Wasm 1.1.0-rc.1. See the [upgrade guide from 1.1.0](site/release-2-0.md) for installation, checks and rollback.
 
+[Release files](https://github.com/jeeanribeiro/quarkstore/releases/tag/v2.0.0) · [Verification](VERIFICATION.md#platform-200)
+
 ### Highlights
 
 - **Related rows.** `include` adds the user of a task, its labels or its latest comments to each result, in one transaction.

@@ -1,12 +1,14 @@
 import { defineConfig } from '@playwright/test'
-const baseURL = 'http://127.0.0.1:4188' + (process.env.QUARKSTORE_BASE || '/')
+// Windows can reserve a range of ports that includes the default one.
+const port = process.env.WEB_PORT || '4188'
+const baseURL = 'http://127.0.0.1:' + port + (process.env.QUARKSTORE_BASE || '/')
 export default defineConfig({
   testDir: 'tests/web',
   timeout: 45000,
   workers: 2,
   use: { baseURL, trace: 'retain-on-failure' },
   webServer: {
-    command: 'node scripts/serve.mjs 4188',
+    command: 'node scripts/serve.mjs ' + port,
     url: baseURL,
     reuseExistingServer: false,
   },

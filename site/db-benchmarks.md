@@ -5,9 +5,9 @@ import DatabaseLab from './.vitepress/theme/DatabaseLab.vue'
 
 # DB performance lab
 
-## Version 2.0.0-rc.1
+## Version 2.0
 
-**How fast is the candidate?** Across 99 desktop comparisons with Dexie 4.4.7, the geometric mean latency was 25.2% lower. In 58 cases QuarkStore took over 5% less time and in 35 the two were within 5% of each other. It took over 5% longer in six cases. Five were reads of 50 rows in Firefox, by 5.3% to 7.5%. The other was writing a batch in a Chrome worker, by 5.5%.
+**How fast is 2.0?** Across 99 desktop comparisons with Dexie 4.4.7, the geometric mean latency was 25.2% lower. In 58 cases QuarkStore took over 5% less time and in 35 the two were within 5% of each other. It took over 5% longer in six cases. Five were reads of 50 rows in Firefox, by 5.3% to 7.5%. The other was writing a batch in a Chrome worker, by 5.5%.
 
 | What we counted | Cases | Change in latency vs Dexie |
 | --- | ---: | ---: |
@@ -39,6 +39,8 @@ WebKit is the Windows build that ships with Playwright, not Safari. It ran only 
 
 These pages were cross-origin isolated, which gives the browser a finer clock, and both libraries now receive an update as a patch. The 1.0 run did neither. Compare QuarkStore with Dexie within one run only.
 
+We measured 2.0.0-rc.1. Version 2.0.0 has the same code and builds the same benchmark bundle, byte for byte.
+
 ## Related rows and live results
 
 **How fast are related rows and live results?** IndexedDB has no joins. We compared [related rows](./platform/db#related-rows) with the fastest join that we wrote by hand for Dexie 4.4.7, and [live results](./platform/reactive) with two ways to use its live queries. The list has 500 open tasks. Each one comes with its owner, its labels, its two newest comments and the number of comments.
@@ -69,7 +71,39 @@ QuarkStore changes the affected rows of a result in memory, so an edit took at m
 
 **Totals take longer to read.** Counting all 1,000 tasks and adding up their minutes by status took 3.4 ms in Chromium, 2.9 ms in Firefox and 3 ms in WebKit. That is 8%, 45% and 14% longer than loading the whole table with Dexie and adding in JavaScript. QuarkStore reads a table in batches, so that a large one never has to fit in memory. With `each()`, which also keeps no rows, Dexie took 6.2, 8.2 and 68 ms. After an edit, live totals took 55%, 23% and 32% less time than a Dexie live query.
 
-The board had 1,000 tasks, 200 users, 20 labels and 5,000 comments. Each case compared 40 pairs of runs, or 20 for the lists of 500 tasks. The time after an edit includes its commit. Chromium and Firefox ran on a page and WebKit in a worker. We ran everything three times and again show the quietest round. QuarkStore took less time after every kind of edit in all of them. The computer was busy during one round, which took 65% longer in total. Reading the whole list in Firefox then took 7% longer than the join by hand, against 38% and 39% less in the other two. [Read how each library was used](https://github.com/jeeanribeiro/quarkstore/tree/feat/safer-queries-and-sync/bench/db#related-rows-totals-and-live-results) or select the dataset below to see every case, also for lists of 50 tasks.
+The board had 1,000 tasks, 200 users, 20 labels and 5,000 comments. Each case compared 40 pairs of runs, or 20 for the lists of 500 tasks. The time after an edit includes its commit. Chromium and Firefox ran on a page and WebKit in a worker. We ran everything three times and again show the quietest round. QuarkStore took less time after every kind of edit in all of them. The computer was busy during one round, which took 65% longer in total. Reading the whole list in Firefox then took 7% longer than the join by hand, against 38% and 39% less in the other two. [Read how each library was used](https://github.com/jeeanribeiro/quarkstore/tree/main/bench/db#related-rows-totals-and-live-results) or select the dataset below to see every case, also for lists of 50 tasks.
+
+### On phones
+
+On December 26, 2026, an iPhone with Safari 16.6 and an Android phone with Chrome 159 ran the same comparison with the same board and code.
+
+| Median time in ms | iPhone | Android phone |
+| --- | ---: | ---: |
+| **Read the list once** | | |
+| QuarkStore | 122 | 258 |
+| Dexie, joined by hand | 127 | 281 |
+| **First live result** | | |
+| QuarkStore | 143 | 269 |
+| Dexie, one live query for the list | 149 | 304 |
+| Dexie, one live query per task | 464 | 841 |
+| **From a new task title to the updated result** | | |
+| QuarkStore | 2 | 6.3 |
+| Dexie, one live query for the list | 145 | 293 |
+| Dexie, one live query per task | 4 | 14.4 |
+| **From a new owner name to the updated result** | | |
+| QuarkStore | 2 | 10.1 |
+| Dexie, one live query for the list | 149 | 336 |
+| Dexie, one live query per task | 9 | 30.6 |
+| **From a new comment to the updated result** | | |
+| QuarkStore | 2 | 6.6 |
+| Dexie, one live query for the list | 150 | 301 |
+| Dexie, one live query per task | 9 | 28.6 |
+
+A phone needs 0.15 to 0.3 seconds to read this list again, so a result that changes in memory saves the most time there.
+
+**Where QuarkStore took longer.** Its median was higher in three of the 96 comparisons on both phones. Totals of the whole table took 66 ms on the Android phone, against 56 ms with Dexie. On the iPhone, the labels of 500 tasks took 7 ms to read, against 6, and their two newest comments 94 ms, against 93. After an edit, live totals took 1.5 ms on the iPhone and 8 ms on the Android phone. A Dexie live query took 4 and 13 ms.
+
+Lists of 500 tasks have five pairs of runs and the other cases have ten, so a difference of a few percent can be chance. Safari’s clock moves in steps of 1 ms. Both pages stayed visible. An earlier run on the Android phone went to the background, so it is not in the table. <a :href="withBase('/platform/v2-rc1-related-phones.json')" download>Download every sample, also of that run</a>.
 
 ## Version 1.1.0
 
@@ -104,11 +138,13 @@ The [test code](https://github.com/jeeanribeiro/quarkstore/tree/main/bench/db) u
 
 ## Explore the data
 
-The size table shows the bundles built for this site. The sizes given above for 1.1.0 and 1.0 describe earlier builds. The latency selector covers the candidate, 1.0 and preview datasets, each measured separately.
+The size table shows the bundles built for this site. The sizes given above for 1.1.0 and 1.0 describe earlier builds. The latency selector covers the 2.0, 1.0 and preview datasets, each measured separately.
 
 <DatabaseLab />
 
 ## Device checks
+
+On December 26, 2026, an iPhone with Safari 16.6 and an Android phone with Chrome 159 each passed 21 functional checks with the code of 2.0.0. They cover queries, update callbacks, transactions, reopening after a lost connection, exact values in a backup, related rows, totals, live results, 500 live queries, large results, a worker, migration and compression. Sync kept its edits while the network was down, followed the rules for each row and exchanged a document and a file between the phones. The same checks passed in two tabs of Chromium, Firefox, WebKit, Chrome and Edge on Windows. [Run them on your devices](https://github.com/jeeanribeiro/quarkstore/tree/main/bench/db#physical-devices).
 
 On December 17, 2026, Android Chrome and iPhone Safari each passed ten functional checks in two 1.1.0 runs, including peer replication and attachment recovery. Safari lost foreground visibility in both sessions, so its timings are inconclusive. The [1.1.0 verification report](https://github.com/jeeanribeiro/quarkstore/blob/main/VERIFICATION.md#platform-110) records 99.39% line coverage and 96.31% branch coverage for the platform suite. Coverage excludes browser and Rust runs.
 
@@ -141,7 +177,7 @@ Times are in milliseconds. Change is the geometric mean of paired candidate / ba
 
 ## Reproduce
 
-Run `npm run build`, then `npm run bench:db -- chromium`. The other browser arguments are firefox, webkit, chrome and msedge. Set SIZES to a comma-separated list of row counts and PAIRS to the number of repetitions. For a short repeat use 1000 rows and 100 pairs. Set WORKER=1 and SKIP_EXTRAS=1 for the worker matrix. The 2.0.0-rc.1 runs also set ISOLATED=1. Run `npm run bench:sync` for the SQLite loopback test. Run `npm run bench:db-report` to recalculate the summary and `npm run size:db` to measure bundles. The full matrix can require substantial time and disk space. Each raw file records a workload hash and browser version.
+Run `npm run build`, then `npm run bench:db -- chromium`. The other browser arguments are firefox, webkit, chrome and msedge. Set SIZES to a comma-separated list of row counts and PAIRS to the number of repetitions. For a short repeat use 1000 rows and 100 pairs. Set WORKER=1 and SKIP_EXTRAS=1 for the worker matrix. The 2.0 runs also set ISOLATED=1. Run `npm run bench:sync` for the SQLite loopback test. Run `npm run bench:db-report` to recalculate the summary and `npm run size:db` to measure bundles. The full matrix can require substantial time and disk space. Each raw file records a workload hash and browser version.
 
 ## Qualification limits
 

@@ -15,7 +15,7 @@ npm run wasm:build
 npm run docs:dev
 ```
 
-On a fresh Linux machine, use `npx playwright install --with-deps chromium firefox webkit`. Run `npm run examples` for the demo applications and local HTTP server. The [agent guide](AGENTS.md) maps source folders to tests.
+On a fresh Linux machine, use `npx playwright install --with-deps chromium firefox webkit`. If the browser tests stop with `EACCES` on port 4188, set `WEB_PORT` to a free one. Run `npm run examples` for the demo applications and local HTTP server. The [agent guide](AGENTS.md) maps source folders to tests.
 
 ## Make a change
 

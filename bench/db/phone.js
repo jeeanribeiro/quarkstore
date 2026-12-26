@@ -11,6 +11,8 @@ import { compareWriters } from './shared-writes.js'
 import { compareCommits } from './commit-cost.js'
 import { compareOpens } from './cold-client.js'
 import { measureOpen } from './measure-open.js'
+import { checkFeatures } from './phone-features.js'
+import { bench } from './related.js'
 const id = Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-')
 const make = (suffix) =>
   database('qs-phone-' + id + suffix, {
@@ -21,8 +23,12 @@ const db = make('main'),
   copy = make('copy'),
   other = make('import'),
   remote = make('remote')
+// The quick page runs the checks and leaves the timings out.
+const quick = document.body.dataset.mode === 'checks'
 const log = document.querySelector('pre'),
   results = [],
+  failures = [],
+  notes = {},
   times = {}
 let hidden = document.hidden
 document.addEventListener('visibilitychange', () => {
@@ -44,16 +50,39 @@ function check(name, ok) {
   results.push(name)
   log.textContent += '\n✓ ' + name
 }
+// A phone that locks its screen stops this clock together with the work.
+async function limit(seconds) {
+  for (let i = 0; i < seconds; i++) await sleep(1000)
+  throw Error('No answer in ' + seconds + ' seconds')
+}
+// A failure here does not stop the checks that follow. The server hears of each one, so a page that
+// closes early still shows how far it got.
+async function attempt(name, work) {
+  const start = performance.now()
+  try {
+    const note = await Promise.race([work(), limit(60)])
+    if (note) notes[name] = note
+    check(name, true)
+  } catch (error) {
+    failures.push(name + ': ' + error)
+    log.textContent += '\n✗ ' + name + ': ' + error
+  }
+  times.checks = { ...times.checks, [name]: Math.round(performance.now() - start) }
+  await report()
+}
 async function report(error) {
   const result = {
     id,
+    suite: 2,
+    mode: quick ? 'checks' : 'full',
     startup: location.hash.slice(1),
     hash: info.hash,
     session: info.session,
     results,
+    notes,
     times,
     hidden,
-    error,
+    error: error ?? (failures.join('\n') || undefined),
     ua: navigator.userAgent,
   }
   const response = await fetch('report', {
@@ -73,39 +102,7 @@ const config = {
   automatic: false,
   fetch: (...a) => (offline ? Promise.reject(Error('Offline')) : fetch(...a)),
 }
-async function test() {
-  const rows = Array.from({ length: 150 }, (_, n) => ({ id: String(n), status: 'open', n }))
-  const wait = performance.now()
-  const error = await opened
-  if (error) throw error
-  let t = performance.now()
-  times.waitForOpen = t - wait
-  await db.items.bulkPut(rows)
-  const saved = performance.now()
-  times.insert150 = saved - t
-  times.write150 = times.open + times.insert150
-  times.elapsed150 = saved - cold
-  t = performance.now()
-  const query = db.items.where({ status: 'open' }).orderBy('n', 'desc').limit(50)
-  const page = await query.page()
-  times.page50 = performance.now() - t
-  check('Indexed page', page.rows[0].n === 149 && (await query.page(page.cursor)).rows[0].n === 99)
-  db.close()
-  check('Reopen', (await db.items.count()) === 150)
-  const seen = [],
-    sub = live(query).subscribe((data) => seen.push([data.length, data[0]?.n]))
-  for (let i = 0; i < 100 && !seen.length; i++) await sleep(25)
-  const worker = new Worker('./write.js')
-  await new Promise((resolve, reject) => {
-    worker.onerror = reject
-    worker.onmessage = (e) => (e.data === 'ok' ? resolve() : reject(Error(e.data)))
-    worker.postMessage(db.name)
-  })
-  worker.terminate()
-  check('Worker commit', (await db.items.get('149')).status === 'done')
-  for (let i = 0; i < 150 && seen.length < 2; i++) await sleep(25)
-  sub.unsubscribe()
-  check('Reactive top 50', seen.length >= 2 && seen.every(([n]) => n === 50) && seen.at(-1)[1] === 148)
+async function measure(rows) {
   log.textContent += '\nComparing first opens on separate origins...'
   try {
     times.cold = await compareOpens(info.cold)
@@ -160,6 +157,71 @@ async function test() {
       const series = times.cold.filter((s) => s.engine === name)
       log.textContent += '\n' + name + ' frame open ' + median(series.map((s) => s.open)) + ' ms'
     }
+}
+// Related rows, totals and live results next to Dexie, with the workload of the desktop report. This
+// comes after every check, so that a page that closes too early loses timings only.
+async function measureRelated() {
+  document.querySelector('h1').textContent = 'Measuring related rows'
+  log.textContent += '\nThis takes about a minute. Keep the screen on...'
+  const start = performance.now()
+  let away = document.hidden
+  const watch = () => (away ||= document.hidden)
+  document.addEventListener('visibilitychange', watch)
+  try {
+    const { size, samples } = await bench(1000, info.pairs)
+    times.related = {
+      size,
+      samples,
+      hidden: away,
+      seconds: Math.round((performance.now() - start) / 1000),
+    }
+    log.textContent += ' done'
+  } catch (error) {
+    times.relatedError = String(error)
+    log.textContent += '\n' + times.relatedError
+  } finally {
+    document.removeEventListener('visibilitychange', watch)
+    for (const { name } of (await indexedDB.databases?.()) ?? [])
+      if (name.startsWith('related-')) indexedDB.deleteDatabase(name)
+  }
+  await report()
+}
+async function test() {
+  const rows = Array.from({ length: 150 }, (_, n) => ({ id: String(n), status: 'open', n }))
+  const wait = performance.now()
+  const error = await opened
+  if (error) throw error
+  let t = performance.now()
+  times.waitForOpen = t - wait
+  await db.items.bulkPut(rows)
+  const saved = performance.now()
+  times.insert150 = saved - t
+  times.write150 = times.open + times.insert150
+  times.elapsed150 = saved - cold
+  t = performance.now()
+  const query = db.items.where({ status: 'open' }).orderBy('n', 'desc').limit(50)
+  const page = await query.page()
+  times.page50 = performance.now() - t
+  check('Indexed page', page.rows[0].n === 149 && (await query.page(page.cursor)).rows[0].n === 99)
+  db.close()
+  check('Reopen', (await db.items.count()) === 150)
+  const seen = [],
+    sub = live(query).subscribe((data) => seen.push([data.length, data[0]?.n]))
+  for (let i = 0; i < 100 && !seen.length; i++) await sleep(25)
+  const worker = new Worker('./write.js')
+  await new Promise((resolve, reject) => {
+    worker.onerror = reject
+    worker.onmessage = (e) => (e.data === 'ok' ? resolve() : reject(Error(e.data)))
+    worker.postMessage(db.name)
+  })
+  worker.terminate()
+  check('Worker commit', (await db.items.get('149')).status === 'done')
+  for (let i = 0; i < 150 && seen.length < 2; i++) await sleep(25)
+  sub.unsubscribe()
+  check('Reactive top 50', seen.length >= 2 && seen.every(([n]) => n === 50) && seen.at(-1)[1] === 148)
+  if (!quick) await measure(rows)
+  await report()
+  await checkFeatures(id, info.token, attempt)
   const result = await importStore({ database: db.name, store: 'items' }, other.items, {
     map: (v) => v,
     chunkSize: 50,
@@ -201,7 +263,11 @@ async function test() {
       )
       times.peer = peer.id
       await report()
-      document.querySelector('h1').textContent = 'All checks passed'
+      if (info.pairs) await measureRelated()
+      document.querySelector('h1').textContent = failures.length
+        ? 'Some checks failed'
+        : 'All checks passed'
+      log.textContent += '\nThe results are on the computer. You can close this page.'
       return
     }
     await sleep(2500)
@@ -213,7 +279,7 @@ try {
 } catch (error) {
   document.querySelector('h1').textContent = 'Test interrupted'
   log.textContent += '\n' + String(error)
-  await report(String(error))
+  await report([...failures, String(error)].join('\n'))
 } finally {
   sync?.dispose()
   codec?.close()

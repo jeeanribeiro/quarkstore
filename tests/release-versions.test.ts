@@ -11,8 +11,15 @@ test('the release announcement, changelog and upgrade instructions match the pac
   const entry = read('CHANGELOG.md').split(/^## /m)[1]
   expect(entry.split(' · ')[0]).toBe(db)
   expect(entry.split('\n\n')[1]).toContain('Wasm moves to ' + version('wasm') + '.')
-  expect(readme.match(/^> \*\*QuarkStore (\S+)/m)?.[1]).toBe(db)
-  expect(readme).toContain('npm install --save-exact @quarkstore/db@' + db + '`')
+  expect(readme.match(/^> \*\*QuarkStore ([^\s*]+)/m)?.[1]).toBe(db)
+  // A candidate needs its exact version. npm installs a stable release by default.
+  const candidate = db.includes('-rc.')
+  expect(readme).toContain(
+    candidate
+      ? 'npm install --save-exact @quarkstore/db@' + db + '`'
+      : '\nnpm install @quarkstore/db\n',
+  )
+  if (!candidate) expect(readme).not.toMatch(/(release|the) candidate|@next\b|-rc\.\d/)
   expect(guide.split('\n')[0]).toBe('# QuarkStore ' + db)
   expect(read('site/agents.md')).toContain('Use @quarkstore/db ' + db + ' for local storage.')
   expect(read('site/answers.md')).toContain('## What changed in ' + db + '?')

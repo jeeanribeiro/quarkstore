@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/sync",
-  "version": "2.0.0-rc.1",
+  "version": "2.0.0",
   "description": "Offline replication for QuarkStore DB with conflict resolution and Node.js servers for SQLite and Postgres.",
   "license": "MIT",
   "type": "module",
@@ -44,7 +44,7 @@
     "quarkstore-sync": "./dist/cli.js"
   },
   "dependencies": {
-    "@quarkstore/db": "2.0.0-rc.1",
+    "@quarkstore/db": "2.0.0",
     "@noble/hashes": "1.8.0"
   },
   "peerDependencies": {},
@@ -56,7 +56,7 @@
   "homepage": "https://jeanribeiro.dev/quarkstore/platform/sync",
   "publishConfig": {
     "access": "public",
-    "tag": "next",
+    "tag": "latest",
     "registry": "https://registry.npmjs.org/"
   },
   "bugs": {

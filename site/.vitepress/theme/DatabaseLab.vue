@@ -3,8 +3,8 @@ import { withBase } from 'vitepress'
 import { ref, computed, onMounted } from 'vue'
 import { version as dbVersion } from '../../../packages/db/package.json'
 const datasets = {
-  'candidate-summary': '2.0.0-rc.1 · 100 pairs',
-  'related-summary': '2.0.0-rc.1 · related rows and live results',
+  'candidate-summary': '2.0 · 100 pairs',
+  'related-summary': '2.0 · related rows and live results',
   'stable-summary': '1.0 · 100 pairs',
   summary: 'Preview · volume and apps',
 }
@@ -100,7 +100,7 @@ defineProps({ panel: String })
         background. The adapter baseline is @quarkstore/dexie, while Dexie is the original library.
         Dexie has no joins, so the related rows have a baseline for each
         <a
-          href="https://github.com/jeeanribeiro/quarkstore/tree/feat/safer-queries-and-sync/bench/db#related-rows-totals-and-live-results"
+          href="https://github.com/jeeanribeiro/quarkstore/tree/main/bench/db#related-rows-totals-and-live-results"
           >way to write them</a
         >.
       </p>

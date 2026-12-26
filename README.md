@@ -23,16 +23,14 @@ Query data in the browser, keep every result on screen up to date and sync it wi
   <a href="https://jeanribeiro.dev/quarkstore/agents">For agents</a>
 </p>
 
-> **QuarkStore 2.0.0-rc.1 is a release candidate.** Try it with `npm install --save-exact @quarkstore/db@2.0.0-rc.1`. The main branch and public site stay on the stable release. While the candidate is out, `npm install @quarkstore/db` still installs 1.1.0.
->
-> [Upgrade from 1.1.0](site/release-2-0.md) to check your `update()` callbacks and the tables Sync will upload before you switch.
+> **QuarkStore 2.0.0** adds related rows, totals, live results that follow an edit without reading again and a Sync server for Postgres. [Upgrade from 1.1.0](https://jeanribeiro.dev/quarkstore/release-2-0) to check your `update()` callbacks and the tables Sync will upload before you switch.
 
 ## Store your first record
 
 Install the database in a web app that bundles npm imports. This example saves one task and looks up open tasks by status. It works offline without a server.
 
 ```sh
-npm install --save-exact @quarkstore/db@2.0.0-rc.1
+npm install @quarkstore/db
 ```
 
 ```ts
@@ -148,10 +146,10 @@ Back up the original store. Verify records on a copy, test rollback and then swi
 [Release verification](VERIFICATION.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
 - **Sync** in 1.1.0 took a median 113.9 ms to replicate 50 queued rows on Linux, down from 135.5 ms in 1.0.0. On Windows the median fell from 197.3 to 167.6 ms, while conflict handling at p95 rose from 49.5 to 53.7 ms. Each comparison used 100 paired Chromium runs with local SQLite. [See the workloads](https://jeanribeiro.dev/quarkstore/db-benchmarks).
-- **Bundle size** for the candidate is 11,296 bytes for DB and 13,450 bytes including live queries after esbuild minification and gzip. Related rows add 3.2 KB and totals 2.0 KB to an app that imports them. Compare [current sizes](bench/db/sizes.json) with [1.1.0](bench/db/sizes-1.1.0.json).
-- **Latency** for the candidate was 25.2% lower than Dexie by geometric mean over 99 desktop cases. Excluding timings near the clock’s resolution, reads of consecutive keys and updates that repeat a stored value reduced the advantage to 7.4%. DB was 5% to 8% slower in six cases, five reads of 50 rows in Firefox and a batch of writes in a Chrome worker. [See each operation](site/db-benchmarks.md) or [download the paired summary](bench/db/candidate-summary.json). The [1.0.0 measurements](https://jeanribeiro.dev/quarkstore/db-benchmarks) used another setup and stay separate.
-- **Live results** of 500 tasks with their owner, labels and comments followed an edit in a median 0.5 to 0.6 ms in Chromium and 0.7 to 0.9 ms in Firefox, including the commit. Dexie took 1.2 to 8.2 ms with one live query per task and 29 to 51 ms with one for the list. Reading that list once took as long as the fastest join we wrote by hand for Dexie in Chromium and 39% less time in Firefox. Totals of a whole table took up to 45% longer to read. [See the comparison](site/db-benchmarks.md#related-rows-and-live-results).
-- **Devices** passed ten functional checks each on Android Chrome and iPhone Safari with the 1.1.0 runtime, including a file exchanged through the sync server. The iPhone tab lost foreground visibility during the session, so its timings are inconclusive.
+- **Bundle size** is 11,296 bytes for DB and 13,450 bytes including live queries after esbuild minification and gzip. Related rows add 3.2 KB and totals 2.0 KB to an app that imports them. Compare [current sizes](bench/db/sizes.json) with [1.1.0](bench/db/sizes-1.1.0.json).
+- **Latency** was 25.2% lower than Dexie by geometric mean over 99 desktop cases. Excluding timings near the clock’s resolution, reads of consecutive keys and updates that repeat a stored value reduced the advantage to 7.4%. DB was 5% to 8% slower in six cases, five reads of 50 rows in Firefox and a batch of writes in a Chrome worker. [See each operation](https://jeanribeiro.dev/quarkstore/db-benchmarks) or [download the paired summary](bench/db/candidate-summary.json). The [1.0.0 measurements](https://jeanribeiro.dev/quarkstore/db-benchmarks) used another setup and stay separate.
+- **Live results** of 500 tasks with their owner, labels and comments followed an edit in a median 0.5 to 0.6 ms in Chromium and 0.7 to 0.9 ms in Firefox, including the commit. Dexie took 1.2 to 8.2 ms with one live query per task and 29 to 51 ms with one for the list. Reading that list once took as long as the fastest join we wrote by hand for Dexie in Chromium and 39% less time in Firefox. Totals of a whole table took up to 45% longer to read. [See the comparison](https://jeanribeiro.dev/quarkstore/db-benchmarks#related-rows-and-live-results).
+- **Phones** passed the same 21 checks as the desktop browsers, an iPhone with Safari 16.6 and an Android phone with Chrome 159. They exchanged a file through the sync server. The list of 500 tasks followed an edit in a median 2 ms on the iPhone and 6 to 10 ms on the Android phone. One Dexie live query for the list took 145 to 150 ms and 293 to 336 ms. Reading totals took 19% longer than Dexie on the Android phone. [See the phone results](https://jeanribeiro.dev/quarkstore/db-benchmarks#on-phones).
 - **Storage** is subject to browser quota and eviction. Keep backups. The SQLite server runs as a single instance. Several Postgres servers can share a database. Both need the authentication of your application. Public demos use local data.
 
 ## Contributing and automation

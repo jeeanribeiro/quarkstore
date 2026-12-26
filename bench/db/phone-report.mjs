@@ -8,6 +8,7 @@ import {
   validStartup,
   validLifecycle,
 } from './check-commits.mjs'
+import { complete as passed, core, features } from './phone-checks.js'
 
 const [folder, session] = process.argv.slice(2)
 if (!folder || !session)
@@ -113,16 +114,37 @@ for (const r of reports) {
       phone(other) !== device &&
       phone(other) !== 'Other',
   )
-  const complete =
-    r.results.length === 10 && !r.error && peer && peer.results.length === 10 && !peer.error
+  const complete = passed(r) && peer && passed(peer)
   if (complete) completed.add(device)
   console.log(
     device,
     r.id,
-    r.results.length + '/10',
+    r.results.length + '/' + (core.length + (r.suite === 2 ? features.length : 0)),
     r.error || (complete ? 'paired' : 'waiting'),
     r.hidden ? 'backgrounded' : 'visible',
   )
+  if (r.times.related) {
+    const { size, samples, hidden, seconds } = r.times.related
+    console.log(
+      `Related rows next to Dexie with ${size} tasks, medians in ms. The run took ${seconds} s` +
+        (hidden ? ' and the page was in the background for a part of it' : ''),
+    )
+    console.table(
+      Object.entries(samples).map(([operation, series]) => ({
+        operation,
+        samples: series.quark.length,
+        ...Object.fromEntries(
+          Object.entries(series).map(([name, values]) => [name, rounded(median(values))]),
+        ),
+      })),
+    )
+  } else if (r.times.relatedError) console.log('Related rows were not measured:', r.times.relatedError)
+  if (r.times.checks) {
+    console.log('Duration of each check in ms, with its preparation. Nothing to compare it with.')
+    console.table(
+      Object.entries(r.times.checks).map(([check, ms]) => ({ check, ms, note: r.notes[check] })),
+    )
+  }
   if (r.times.firstOpen) {
     console.log('Suite database startup in ms. Separate from the paired trials.')
     console.table([r.times.firstOpen])
@@ -310,6 +332,8 @@ console.log('Matching session', session, 'bundle', hash)
 if (!completed.has('Android') || !completed.has('iPhone')) {
   console.error('Two complete cross-device reports are still required.')
   process.exitCode = 1
+} else if (reports.every((r) => r.mode === 'checks')) {
+  console.log('Every check passed on both phones. This session does not time single operations.')
 } else if (!timed.has('Android') || !timed.has('iPhone')) {
   console.warn('Functional checks completed. Foreground paired performance evidence is incomplete.')
   process.exitCode = 2

@@ -4,7 +4,7 @@ Start with the package that matches the application's storage model. Give your a
 
 ## Upgrading from 1.1.0
 
-Use the [2.0.0-rc.1 upgrade guide](./release-2-0.md) and check the package manifests on this branch. Move DB, Reactive, React, Vue, Svelte, Sync and DevTools to 2.0.0-rc.1 together. Wasm moves to 1.1.0-rc.1. The other six packages remain at 1.0.0. From 1.0, read the [1.1.0 guide](./release-1-1.md) first.
+Use the [2.0.0 upgrade guide](./release-2-0.md). Move DB, Reactive, React, Vue, Svelte, Sync and DevTools to 2.0.0 together. Wasm moves to 1.1.0. The other six packages remain at 1.0.0. From 1.0, read the [1.1.0 guide](./release-1-1.md) first.
 
 - Audit `update()` callbacks. Return `null` to delete a row. Returning `undefined` now skips the write.
 - Review the Sync table list before startup. Writers upload existing untracked rows. Check conflicts even after a successful `flush()`.
@@ -24,7 +24,7 @@ For existing applications, [choose between keeping the original API and copying 
 ## A prompt for a new app
 
 ```text
-Use @quarkstore/db 2.0.0-rc.1 for local storage. Define a typed table with
+Use @quarkstore/db 2.0.0 for local storage. Define a typed table with
 a primary key and an index for each filter. Check the query plan with
 explain(). Keep the database handle stable and perform I/O on the client.
 Show the schema, one write, a bounded read and tests for missing keys

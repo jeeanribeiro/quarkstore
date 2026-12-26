@@ -4,7 +4,7 @@
 
 QuarkStore is a family of JavaScript and TypeScript packages for storing data in the browser. Its database, `@quarkstore/db`, runs directly on IndexedDB. It supports typed tables, compound and multi-entry indexes, related rows, sums and groups, cursor pagination, schema migrations, read-only snapshots and atomic transactions. Results can stay up to date on screen after each write.
 
-## What changed in 2.0.0-rc.1?
+## What changed in 2.0.0?
 
 Queries can include related rows and compute sums and groups, also live. Sync has a Postgres server and rules for who reads and writes each row. Returning `undefined` from an `update()` callback now keeps the row. Return `null` to delete it. DB applies every range filter. Sync uploads untracked rows at startup and can ask for review after a lost push reply. [Read the upgrade guide from 1.1.0](./release-2-0.md).
 
@@ -40,16 +40,16 @@ Import `fake-indexeddb/auto` in a Node test and use the database as usual. The [
 
 ## Which browsers and frameworks were tested?
 
-The candidate passed 241 browser tests across Chromium, Firefox and WebKit on Windows 11. See [candidate test coverage](./release-2-0.md#candidate-test-coverage) for the browser versions and where reports would help most.
+Version 2.0.0 passed 241 browser tests across Chromium, Firefox and WebKit on Windows 11. An iPhone with Safari 16.6 and an Android phone with Chrome 159 each passed [21 functional checks](./db-benchmarks#device-checks). See [test coverage](./release-2-0.md#test-coverage) for the browser versions and where reports would help most.
 
-Earlier releases were tested in Chromium, Firefox, WebKit, Chrome and Edge on desktop. For 1.1.0, physical Android Chrome and iPhone Safari each passed ten functional checks. Specific operating systems, private modes and quotas vary. The optional bindings cover [React 18 and 19](./platform/react), [Vue 3](./platform/vue) and [Svelte 5](./platform/svelte). The DB can also run in a worker. During server rendering, defer storage access to the client.
+Specific operating systems, private modes and quotas vary. The optional bindings cover [React 18 and 19](./platform/react), [Vue 3](./platform/vue) and [Svelte 5](./platform/svelte). The DB can also run in a worker. During server rendering, defer storage access to the client.
 
 ## How large is QuarkStore DB?
 
-DB 2.0.0-rc.1 measures 11,296 bytes after esbuild minification and gzip, or 13,450 bytes with live queries. [Related rows](./platform/db#related-rows) add 3.2 KB and [totals](./platform/db#counts-sums-and-groups) 2.0 KB to an app that imports them. The DB has no runtime dependencies. Wasm, UI adapters, the sync client and DevTools are separate imports. [Compare bundle sizes](./db-benchmarks).
+DB 2.0.0 measures 11,296 bytes after esbuild minification and gzip, or 13,450 bytes with live queries. [Related rows](./platform/db#related-rows) add 3.2 KB and [totals](./platform/db#counts-sums-and-groups) 2.0 KB to an app that imports them. The DB has no runtime dependencies. Wasm, UI adapters, the sync client and DevTools are separate imports. [Compare bundle sizes](./db-benchmarks).
 
 ## Is it faster than Dexie?
 
-It depends on the workload. Across 99 desktop comparisons using 1,000 records, **QuarkStore DB 2.0.0-rc.1** had 25.2% lower geometric mean latency. Reads of consecutive keys and updates account for most of that. Excluding consecutive reads, updates that repeat a stored value and timings near the clock’s resolution reduced the advantage to 7.4%. Six cases took 5% to 8% longer, five reads of 50 rows in Firefox and a batch of writes in a Chrome worker.
+It depends on the workload. Across 99 desktop comparisons using 1,000 records, **QuarkStore DB 2.0** had 25.2% lower geometric mean latency. Reads of consecutive keys and updates account for most of that. Excluding consecutive reads, updates that repeat a stored value and timings near the clock’s resolution reduced the advantage to 7.4%. Six cases took 5% to 8% longer, five reads of 50 rows in Firefox and a batch of writes in a Chrome worker.
 
-The difference is larger for [live results with related rows](./db-benchmarks#related-rows-and-live-results). With 500 tasks in Chromium, an edit reached the result in 0.5 to 0.6 ms. Dexie took 1.2 to 3.0 ms with one live query per task and about 29 ms with one for the whole list. Adding up a whole table takes longer than loading it with Dexie. The [benchmark lab](./db-benchmarks) lists every case and keeps the 1.0 measurements separate.
+The difference is larger for [live results with related rows](./db-benchmarks#related-rows-and-live-results). With 500 tasks in Chromium, an edit reached the result in 0.5 to 0.6 ms. Dexie took 1.2 to 3.0 ms with one live query per task and about 29 ms with one for the whole list. [On two phones](./db-benchmarks#on-phones) the edit took 2 to 10 ms, against 4 to 31 ms and 145 to 336 ms. Adding up a whole table takes longer than loading it with Dexie. The [benchmark lab](./db-benchmarks) lists every case and keeps the 1.0 measurements separate.

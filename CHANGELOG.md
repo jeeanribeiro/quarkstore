@@ -1,8 +1,8 @@
 # Changelog
 
-## 2.0.0-rc.1 · 2026-12-18
+## 2.0.0 · 2026-12-26
 
-DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0-rc.1 together. Wasm moves to 1.1.0-rc.1. The two key-value packages and four compatibility adapters stay at 1.0.0. See the [upgrade guide from 1.1.0](site/release-2-0.md) for installation, checks and rollback.
+DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0 together. Wasm moves to 1.1.0. The two key-value packages and four compatibility adapters stay at 1.0.0. The code is the same as in 2.0.0-rc.1 and Wasm 1.1.0-rc.1. See the [upgrade guide from 1.1.0](site/release-2-0.md) for installation, checks and rollback.
 
 ### Highlights
 
@@ -19,7 +19,7 @@ DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0-rc.1 together.
 - **Check schema names.** TypeScript rejects reserved public names. Rename conflicting declarations and plan a migration for any stored data.
 - **Review the Sync table list before startup.** Writers now queue existing unsynchronized rows for upload. Use explicit JSON values for properties that other devices need. Undefined object properties stay local and are omitted from replication.
 - **Check conflicts after `start()` and `flush()`.** Both wait for edits committed to active tables before the call, including newer edits queued behind a failed push. Success can still leave conflicts. Review both versions if receipt eviction or server rollback makes a retry uncertain and the two possible histories disagree.
-- **Back up the Sync server before switching versions.** Use the current server’s CLI before installing the candidate on the server. The candidate’s `backup` command converts the 1.1.0 database before copying it. Existing files and partial uploads convert automatically. On downgrade, 1.1.0 can read rows and continue writing. Upload chunk-only files again or upgrade again to read them. Only the newer server can see compact receipts.
+- **Back up the Sync server before switching versions.** Use the current server’s CLI before installing 2.0 on the server. The `backup` command of 2.0 converts a 1.1.0 database before copying it. Existing files and partial uploads convert automatically. On downgrade, 1.1.0 can read rows and continue writing. Upload chunk-only files again or upgrade again to read them. Only the newer server can see compact receipts.
 - **Check custom Sync requests.** Malformed requests, including a missing or non-array `operations` field, return HTTP 400. Lists larger than `maxBatch` still return 413. Its default is now 500, so set `maxBatch: 64` to keep the previous limit. Reusing a retained operation ID with different content returns 409. Use a fresh ID for each new edit.
 
 ### DB

@@ -1,10 +1,10 @@
 # QuarkStore roadmap
 
-The [2.0 release candidate guide](site/release-2-0.md) covers the changes since [stable 1.1.0](VERIFICATION.md). The [1.1.0 upgrade guide](site/release-1-1.md) covers skipped schema versions, live queries during sustained writes and recovery after a server restore. The [public catalog](https://jeanribeiro.dev/quarkstore/platform/packages.json) lists stable versions, exports, dependencies and downloads.
+The [2.0 upgrade guide](site/release-2-0.md) covers the changes since 1.1.0. The [1.1.0 upgrade guide](site/release-1-1.md) covers skipped schema versions, live queries during sustained writes and recovery after a server restore. The [public catalog](https://jeanribeiro.dev/quarkstore/platform/packages.json) lists stable versions, exports, dependencies and downloads.
 
-## Priorities after 1.1
+## Priorities after 2.0
 
-- **DB and Reactive.** Related rows, totals and their live results are part of the 2.0 candidate. Next, measure them on phones and in Safari and collect feedback from real applications before the API is final. Full-text search and encryption at rest are open questions. Preserve committed results, page refill, transaction isolation and the size budgets.
+- **DB and Reactive.** Related rows, totals and their live results are part of 2.0 and [were measured on an iPhone and an Android phone](site/db-benchmarks.md#on-phones). Next, measure them in Safari on a Mac, collect feedback from real applications and read the totals of a whole table faster. Full-text search and encryption at rest are open questions. Preserve committed results, page refill, transaction isolation and the size budgets.
 - **Key-value packages.** Compare point reads with bounded range probes under sparse, dense and mixed keys. Keep the small import paths and caller-owned transactions intact. Check rollback when an invalid entry follows valid entries.
 - **Frameworks.** Keep server imports safe and test hydration, cleanup and subscription reuse against supported framework versions.
 - **Sync.** Run the Postgres server with real applications and hosted databases, and extend the coverage of long interruptions, retention and changes of permission. Keep the SQLite server reproducible locally.

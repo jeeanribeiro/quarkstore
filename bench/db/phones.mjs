@@ -5,18 +5,27 @@ import {
   validStartup,
   validLifecycle,
 } from './check-commits.mjs'
+import { complete } from './phone-checks.js'
 import { createStartup } from './startup-server.mjs'
 import { build } from 'esbuild'
 import { openOrigins } from './cold-origins.mjs'
 import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { createServer } from 'node:http'
+import { isIP } from 'node:net'
 import { createSyncServer, demoCredentials } from '@quarkstore/sync/server'
 import { baseline, previousSource } from './baseline.mjs'
 import { flat } from './source.mjs'
 import QR from '../advanced/node_modules/qrcode/lib/index.js'
 import { chromium, firefox, webkit } from 'playwright'
-const host = process.argv[2] || '127.0.0.1',
+// Pass a private address for phones, or the browsers for a rehearsal. The default is all of them.
+const options = process.argv.slice(2),
+  // Runs every check and leaves the timings out.
+  quick = options.includes('--checks'),
+  host = options.find(isIP) || '127.0.0.1',
+  // Runs of each case with related rows, next to Dexie. A rehearsal has none unless asked for.
+  pairs = Number(process.env.PAIRS ?? (host === '127.0.0.1' ? 0 : 10)),
+  lifetime = Number(process.env.PHONE_HOURS || 1) * 3600000,
   path =
     '/' +
     (/^[0-9a-f]{32}$/.test(process.env.PHONE_SESSION ?? '')
@@ -24,10 +33,22 @@ const host = process.argv[2] || '127.0.0.1',
       : randomBytes(16).toString('hex')) +
     '/'
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
-const demo = demoCredentials(),
+const demo = demoCredentials('demo', lifetime),
   service = createSyncServer({
     file: ':memory:',
     authorize: demo.authorize,
+    maxStorage: 32 * 1024 ** 2,
+  }),
+  // The token of this one also names a person and the projects that the person can see.
+  rules = createSyncServer({
+    file: ':memory:',
+    authorize: (token, workspace) => {
+      const [secret, id, projects = ''] = token.split('.')
+      return demo.authorize(secret, 'demo') && workspace.startsWith('rules-')
+        ? { id, role: 'editor', read: { project: projects.split(',') } }
+        : undefined
+    },
+    tables: { notes: { read: 'project', write: ({ current }) => current?.locked !== true } },
     maxStorage: 32 * 1024 ** 2,
   })
 const bundle = async (opts) =>
@@ -47,6 +68,19 @@ const assets = {
   'probe.js': await bundle({ entryPoints: ['bench/db/cold-probe.js'] }),
   'cold-client.js': await bundle({ entryPoints: ['bench/db/cold-client.js'] }),
   'phone.js': await bundle({ entryPoints: ['bench/db/phone.js'] }),
+  // Edits the board of the live results from another context.
+  'edit.js': await bundle({
+    format: 'iife',
+    stdin: {
+      resolveDir: process.cwd(),
+      contents: `
+import {openBoard,editBoard} from './bench/db/related-checks.js'
+let db
+self.onmessage=async({data})=>{
+ try{await editBoard(db??=openBoard(data.name),data.seed);postMessage('ok')}catch(e){postMessage(String(e))}
+}`,
+    },
+  }),
   'write.js': await bundle({
     format: 'iife',
     stdin: {
@@ -63,11 +97,12 @@ self.onmessage=async e=>{
 const session = digest(path).slice(0, 16)
 let group = session
 let previous
-try {
-  previous = await previousSource()
-} catch {
-  console.warn('Previous revision unavailable. Running without a historical comparison.')
-}
+if (!quick)
+  try {
+    previous = await previousSource()
+  } catch {
+    console.warn('Previous revision unavailable. Running without a historical comparison.')
+  }
 if (previous) assets['before.js'] = await bundle({ stdin: { contents: previous, loader: 'ts' } })
 for (const name of ['index.js', 'worker.js', 'dist/codec.wasm'])
   assets[name] = readFileSync('packages/wasm/' + name)
@@ -78,21 +113,23 @@ const folder = 'artifacts/devices-' + hash.slice(0, 12)
 mkdirSync(folder, { recursive: true })
 writeFileSync(folder + '/hashes.json', JSON.stringify(hashes, null, 2))
 const reports = new Map()
-const trials = await openOrigins(host, path, assets['probe.js'])
+const trials = quick ? undefined : await openOrigins(host, path, assets['probe.js'])
 const server = createServer(async (req, res) => {
   try {
     if (!req.url.startsWith(path)) throw Error()
     const key = req.url.slice(path.length)
     res.setHeader('cache-control', 'no-store')
     if (key.startsWith('sync/v1?')) return service.handle(req, res)
+    if (key.startsWith('rules/v1?')) return rules.handle(req, res)
     if (key === 'info') {
       res.setHeader('Content-Type', 'application/json')
       return res.end(
         JSON.stringify({
           token: demo.token,
-          cold: trials.urls,
+          pairs,
+          cold: trials?.urls,
           sharedFile: process.env.TRACKED === '1',
-          trace: startup.count === 36,
+          trace: startup?.count === 36,
           hash,
           session,
           group,
@@ -109,7 +146,7 @@ const server = createServer(async (req, res) => {
       const report = JSON.parse(data)
       if (report.hash !== hash || report.session !== session || !/^[0-9-]{5,48}$/.test(report.id))
         throw Error()
-      if (!report.diagnostic) {
+      if (startup && !report.diagnostic) {
         const run = startup.runs.get(report.startup)
         if (
           !run ||
@@ -151,9 +188,12 @@ const server = createServer(async (req, res) => {
       </script>`)
     }
     if (!key) {
+      console.log('opened by', req.headers['user-agent'])
       res.setHeader('Content-Type', 'text/html;charset=utf-8')
       return res.end(
-        '<meta name="viewport" content="width=device-width,initial-scale=1"><title>QuarkStore test</title><body style="font:16px system-ui;background:#070f1b;color:#7af3cd;padding:5vw"><strong>QUARKSTORE / ' +
+        '<meta name="viewport" content="width=device-width,initial-scale=1"><title>QuarkStore test</title><body data-mode="' +
+          (quick ? 'checks' : 'full') +
+          '" style="font:16px system-ui;background:#070f1b;color:#7af3cd;padding:5vw"><strong>QUARKSTORE / ' +
           hash.slice(0, 10) +
           '</strong><h1>Testing local storage</h1><p>Keep both devices open. This test sends synthetic data, timings and browser identification to the local test server.</p><pre style="white-space:pre-wrap"></pre><script type=module src=phone.js></script>',
       )
@@ -168,16 +208,28 @@ const server = createServer(async (req, res) => {
 })
 await new Promise((resolve) => server.listen(Number(process.env.PHONE_PORT ?? 0), host, resolve))
 const url = 'http://' + host + ':' + server.address().port + path
-const startup = await createStartup(host, assets['trial.js'], url)
+const startup = quick ? undefined : await createStartup(host, assets['trial.js'], url)
+const close = () => {
+  startup?.close()
+  trials?.close()
+  server.close()
+  server.closeAllConnections()
+  return Promise.all([service.close(), rules.close()])
+}
 if (host === '127.0.0.1') {
   try {
-    for (const [engine, channel] of [
+    const browsers = [
       [chromium],
       [firefox],
       [webkit],
       [chromium, 'chrome'],
       [chromium, 'msedge'],
-    ]) {
+    ].filter(([engine, channel], _, all) => {
+      const known = all.map(([engine, channel]) => channel ?? engine.name()),
+        chosen = options.filter((option) => known.includes(option))
+      return !chosen.length || chosen.includes(channel ?? engine.name())
+    })
+    for (const [engine, channel] of browsers) {
       group = session + '-' + (channel ?? engine.name())
       const browser = await engine.launch({ channel })
       try {
@@ -190,17 +242,25 @@ if (host === '127.0.0.1') {
             tab.on('console', (message) => {
               if (message.type() === 'error') console.log(message.text())
             })
-            await tab.goto(startup.url, { waitUntil: 'commit' })
+            await tab.goto(startup?.url ?? url, { waitUntil: 'commit' })
             // This deadline covers the entire desktop rehearsal, including
             // 36 navigations. Protocol 8 runs 100 write passes instead of 40.
             const timeout = previous && startup.count === 36 ? 1_200_000 : 480_000
-            await tab.getByRole('heading', { name: /passed|interrupted/i }).waitFor({ timeout })
+            await tab.getByRole('heading', { name: /passed|interrupted|failed/i }).waitFor({ timeout })
             if (!(await tab.locator('h1').textContent()).includes('passed'))
               throw Error(await tab.locator('pre').textContent())
           }),
         )
         if (reports.size !== 2) throw Error('Expected two independent reports')
         for (const result of reports.values()) {
+          if (!complete(result)) throw Error('Missing checks after ' + result.results.at(-1))
+          if (reports.get(result.times.peer)?.times.peer !== result.id)
+            throw Error('Peer evidence mismatch')
+          if (result.times.relatedError) throw Error(result.times.relatedError)
+          if (quick) {
+            console.log(result.times.checks, result.notes)
+            continue
+          }
           const { series, protocol } = result.times.paired
           if (
             protocol !== (previous ? (startup.count === 36 ? 8 : startup.count === 18 ? 5 : 4) : 3) ||
@@ -235,28 +295,18 @@ if (host === '127.0.0.1') {
           if (result.times.top?.length !== startup.count) throw Error('Incomplete top-level trials')
           if (result.times.cold?.length !== 8)
             throw Error(result.times.coldError || 'Incomplete open comparison')
-          if (reports.get(result.times.peer)?.times.peer !== result.id)
-            throw Error('Peer evidence mismatch')
         }
       } finally {
         await browser.close()
       }
     }
   } finally {
-    startup.close()
-    trials.close()
-    server.close()
-    await service.close()
+    await close()
   }
 } else {
-  await QR.toFile('artifacts/db-phones.png', startup.url, { width: 440, margin: 3 })
-  await QR.toFile('artifacts/db-cold.png', url + 'cold', { width: 440, margin: 3 })
-  console.log(startup.url, folder, session, url)
-  setTimeout(() => {
-    startup.close()
-    trials.close()
-    server.close()
-    server.closeAllConnections()
-    void service.close()
-  }, 3600000)
+  const first = startup?.url ?? url
+  await QR.toFile('artifacts/db-phones.png', first, { width: 440, margin: 3 })
+  if (!quick) await QR.toFile('artifacts/db-cold.png', url + 'cold', { width: 440, margin: 3 })
+  console.log(first, folder, session, url)
+  setTimeout(() => void close(), lifetime)
 }

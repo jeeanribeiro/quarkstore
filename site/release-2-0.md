@@ -1,6 +1,8 @@
-# QuarkStore 2.0.0-rc.1
+# QuarkStore 2.0.0
 
-This release candidate changes what happens when an `update()` callback returns `undefined`. It also uploads existing rows when you add Sync. Check both before you run the candidate against an existing database.
+Read related rows and totals in one call, keep them up to date on screen and sync with the Postgres database you already have.
+
+**Check two things before you upgrade an existing app.** An `update()` callback that returns `undefined` now keeps the row instead of deleting it. Sync uploads existing rows when you add it.
 
 Upgrading from 1.0? Start with the [1.1.0 upgrade guide](./release-1-1.md) for indexes, migrations and sync recovery.
 
@@ -15,37 +17,35 @@ Upgrading from 1.0? Start with the [1.1.0 upgrade guide](./release-1-1.md) for i
 
 None of them needs a change in existing code or in the data on devices. The rest of this page covers what can change when you upgrade.
 
-## Install the candidate
+## Upgrade from 1.1.0
 
-If you run the Sync server, [back up its database with the current CLI](#upgrade-the-sync-server) before installing the candidate on the server.
+If you run the Sync server, [back up its database with the current CLI](#upgrade-the-sync-server) before installing 2.0 on the server. Save your current manifest and lockfile so you can go back.
 
-While the candidate is on npm’s `next` tag, `npm install @quarkstore/db` still installs 1.1.0. The main branch and public site stay on the stable release. Save your current manifest and lockfile so you can go back.
-
-Upgrade the platform packages you use together. For example, for an app with DB, live queries, React and Sync, pin the exact versions in one install.
+Upgrade the platform packages you use together. For example, for an app with DB, live queries, React and Sync, use one install.
 
 ```sh
-npm install --save-exact @quarkstore/db@2.0.0-rc.1 @quarkstore/reactive@2.0.0-rc.1 @quarkstore/react@2.0.0-rc.1 @quarkstore/sync@2.0.0-rc.1
+npm install @quarkstore/db@2.0.0 @quarkstore/reactive@2.0.0 @quarkstore/react@2.0.0 @quarkstore/sync@2.0.0
 ```
 
-Substitute `@quarkstore/vue@2.0.0-rc.1` or `@quarkstore/svelte@2.0.0-rc.1` for React as needed. Include `@quarkstore/devtools@2.0.0-rc.1` if you use it. Keep development dependencies in their existing group.
+Substitute `@quarkstore/vue@2.0.0` or `@quarkstore/svelte@2.0.0` for React as needed. Include `@quarkstore/devtools@2.0.0` if you use it. Keep development dependencies in their existing group.
 
 Wasm has its own version. Its JavaScript entry points now support `require()` on Node 22.12 and newer, and `/frames` has a Node10 type mapping. If you use Wasm, install it alongside the other packages.
 
 ```sh
-npm install --save-exact @quarkstore/wasm@1.1.0-rc.1
+npm install @quarkstore/wasm@1.1.0
 ```
 
-The key-value packages and compatibility adapters stay at 1.0.0.
+The key-value packages and compatibility adapters stay at 1.0.0. If you tried the release candidate, the code is the same. Install the versions above in its place.
 
 ## Check every update callback
 
 In 1.1.0, returning `undefined` deleted the row. Forgetting a return on one branch could delete data. Now `undefined` keeps the stored row, discards changes to the callback argument and skips the write, revision and notification. Return `null` to delete.
 
 ```js
-// 1.1.0 deleted completed tasks. The candidate keeps them.
+// 1.1.0 deleted completed tasks. 2.0 keeps them.
 await db.tasks.update(id, (task) => (task.status === 'done' ? undefined : task))
 
-// In the candidate, delete completed tasks explicitly.
+// In 2.0, delete completed tasks explicitly.
 await db.tasks.update(id, (task) => (task.status === 'done' ? null : task))
 ```
 
@@ -65,7 +65,7 @@ function traceUpdate(change) {
 await db.tasks.update(id, traceUpdate(editTask))
 ```
 
-Run this on a test copy. The wrapper passes the result through, so on 1.1.0 it still allows a deletion. For each trace, return the edited row to save it, `null` to delete it or `undefined` to skip it on the candidate.
+Run this on a test copy. The wrapper passes the result through, so on 1.1.0 it still allows a deletion. For each trace, return the edited row to save it, `null` to delete it or `undefined` to skip it on 2.0.
 
 ## Check queries, transactions and table names
 
@@ -85,15 +85,15 @@ Object properties set to `undefined` stay local and count as absent on the wire.
 
 After a lost reply, the client retries the original push before sending a newer edit to that row. If the server has lost the receipt, the client may be unable to tell whether the first push succeeded. It merges from both possible starting points and asks for review unless both merges succeed and agree. Compare `base` with `alternative` when present. See [Offline operations in the Sync README](../packages/sync/README.md#offline-operations).
 
-A tab that still runs 1.1.0 after you deploy the candidate shares the database and the queue with the new tabs. If a new tab loses a reply, the old tab does not know about that attempt and can record a conflict between your own versions. Both versions stay in the conflict for review. Ask people to reload old tabs.
+A tab that still runs 1.1.0 after you deploy 2.0 shares the database and the queue with the new tabs. If a new tab loses a reply, the old tab does not know about that attempt and can record a conflict between your own versions. Both versions stay in the conflict for review. Ask people to reload old tabs.
 
-In 1.1.0 a remote document whose primary key field differed from the key of its row stopped every pull with `Remote primary key mismatch`. The candidate keeps the device’s own row, records a conflict whose `fields` include the primary key and syncs everything else. Choose `'local'` or pass a document that carries the key of its row. 1.1.0 clients on the same workspace still stop at such a row.
+In 1.1.0 a remote document whose primary key field differed from the key of its row stopped every pull with `Remote primary key mismatch`. 2.0 keeps the device’s own row, records a conflict whose `fields` include the primary key and syncs everything else. Choose `'local'` or pass a document that carries the key of its row. 1.1.0 clients on the same workspace still stop at such a row.
 
 ## Upgrade the Sync server
 
-**Before installing the candidate on the server, back up the SQLite database with the CLI that matches the running server.** For a 1.1.0 server, point `QUARK_DB` at the server file and run `npx --no-install quarkstore-sync backup snapshot.sqlite` from the 1.1.0 installation. Test the backup on a separate database.
+**Before installing 2.0 on the server, back up the SQLite database with the CLI that matches the running server.** For a 1.1.0 server, point `QUARK_DB` at the server file and run `npx --no-install quarkstore-sync backup snapshot.sqlite` from the 1.1.0 installation. Test the backup on a separate database.
 
-The candidate converts receipts and uploads as soon as it opens the file. The candidate’s `backup` command converts the 1.1.0 database before copying it.
+2.0 converts receipts and uploads as soon as it opens the file. Its `backup` command also converts a 1.1.0 database before copying it.
 
 You can upgrade the server first and roll out clients in stages, or upgrade clients first. Update every client before you add `tables` with rules or connect a table of Postgres. The server then answers clients from 1.1.0 with HTTP 426, and their edits wait on the device.
 
@@ -111,34 +111,36 @@ npm install --save-exact @quarkstore/db@1.1.0 @quarkstore/reactive@1.1.0 @quarks
 
 Return any other platform packages to 1.1.0 and Wasm to 1.0.0. Use the last saved Sync configuration. The latest edit stays at the queue key used by 1.1.0. After a lost reply and a further edit, that client can ask you to resolve a conflict between your own versions. Review the local version before choosing.
 
-Back up the server again before switching versions. A test on one SQLite file followed 1.1.0 → candidate → 1.1.0 → candidate.
+Back up the server again before switching versions. A test on one SQLite file followed 1.1.0 → 2.0 → 1.1.0 → 2.0.
 
-| Data                                     | What happened                                                                                                                                                            |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Rows and cursors                         | Rows remained correct at every step. Devices caught up from any cursor.                                                                                                  |
-| Files completed before the first upgrade | The old server could still read them.                                                                                                                                    |
-| Files uploaded on the candidate          | The old server returned 404 until the same bytes were uploaded again or the server was upgraded again.                                                                   |
-| Partial uploads                          | Transfers restarted from zero on 1.1.0.                                                                                                                                  |
-| Repeated uploads                         | Uploading the same bytes on 1.1.0 worked. After the second upgrade each file appeared once and the usage count was exact.                                                |
-| Push receipts                            | The old server could not see the candidate’s receipts. A retry there can leave the original outcome uncertain, as described under [Sync client](#check-the-sync-client). |
+| Data                                     | What happened                                                                                                                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rows and cursors                         | Rows remained correct at every step. Devices caught up from any cursor.                                                                                             |
+| Files completed before the first upgrade | The old server could still read them.                                                                                                                               |
+| Files uploaded on 2.0                    | The old server returned 404 until the same bytes were uploaded again or the server was upgraded again.                                                              |
+| Partial uploads                          | Transfers restarted from zero on 1.1.0.                                                                                                                             |
+| Repeated uploads                         | Uploading the same bytes on 1.1.0 worked. After the second upgrade each file appeared once and the usage count was exact.                                           |
+| Push receipts                            | The old server could not see the receipts of 2.0. A retry there can leave the original outcome uncertain, as described under [Sync client](#check-the-sync-client). |
 
-## Candidate test coverage
+## Test coverage
 
-These checks ran on Windows 11 with Node 24.13.
+The checks on this computer ran on Windows 11 with Node 24.13.
 
 - With coverage enabled, 681 tests passed in the unit suite, including 609 in the platform suite.
-- All 241 browser tests passed across Chromium 151, Firefox 153 and WebKit 26.5 as shipped with Playwright 1.62.1.
-- The [Sync reliability tests](https://github.com/jeeanribeiro/quarkstore/tree/feat/safer-queries-and-sync/bench/db#sync-reliability) check concurrent writers, interrupted transfers, quota errors and recovery. Each run compares replicas against the expected edits and checks SQLite integrity.
-- In those three browsers, a 1.1.0 tab and a candidate tab shared one database against both server versions. Every edit arrived, or stayed in an open conflict when a tab lost a reply.
-- No edit was silently lost in 505 replay cases with lost requests and lost replies. The five scenarios covered intact receipts, compaction, quota eviction, receipts discarded before the first attempt and a server rollback to 1.1.0.
-- One SQLite file went through 1.1.0 → candidate → 1.1.0 → candidate, as shown in the rollback table above.
-- In 2,997 random queues on full workspaces, about half of them on a 1.1.0 server, no edit that would have fit stayed behind.
-- The [comparison with Dexie](./db-benchmarks) covers 99 cases in five desktop browsers. The candidate took over 5% longer in six of them. A [second comparison](./db-benchmarks#related-rows-and-live-results) covers related rows, totals and live results.
+- All 241 browser tests passed across Chromium 151, Firefox 153 and WebKit 26.5 as shipped with Playwright 1.62.1. The installed Chrome 159 and Edge 159 also passed the 81 tests that Chromium runs.
+- An iPhone with Safari 16.6 and an Android phone with Chrome 159 each passed [21 checks](./db-benchmarks#device-checks) of queries, transactions, live results, migration, workers and Sync. Each phone received the rows and the file that the other one sent.
+- The [Sync reliability tests](https://github.com/jeeanribeiro/quarkstore/tree/main/bench/db#sync-reliability) passed in the three browsers. They ran ten rounds of ten faults, such as a lost reply, a closed tab and a restored server. Up to 20 tabs sent 100,000 edits in Chromium, 20,000 in Firefox and 1,000 in WebKit. Two devices exchanged edits for 30 minutes in Chromium and 15 in Firefox while replies got lost. Each run compares the devices with the expected rows and checks SQLite integrity.
+- In those three browsers, a 1.1.0 tab and a 2.0 tab shared one database against both server versions. Every edit arrived, or stayed in an open conflict when a tab lost a reply.
+- The unit suite repeats pushes after a lost request or a lost reply, with the receipt intact, compacted, evicted by quota or gone after a server rollback to 1.1.0. Each edit arrives or waits in an open conflict with both versions.
+- One SQLite file went through 1.1.0 → 2.0 → 1.1.0 → 2.0, as shown in the rollback table above.
+- In about 3,000 random queues on full workspaces, half of them on a 1.1.0 server, no edit that would have fit stayed behind.
+- The [comparison with Dexie](./db-benchmarks) covers 99 cases in five desktop browsers. 2.0 took over 5% longer in six of them. A [second comparison](./db-benchmarks#related-rows-and-live-results) covers related rows, totals and live results, also on the two phones.
 - Release dry runs used the public registry with npm 11.8 and npm 10.5.
 
 ### Coverage limits and further verification
 
-- **Browsers and devices.** The functional tests did not run in the Chrome and Edge release channels. Reports from those, Safari itself, and physical Android and iPhone devices would help most. WebKit ran only on Windows. The last physical device checks were for 1.1.0.
+- **Browsers and devices.** The tests have not run in Safari on a Mac. Playwright’s WebKit ran on Windows here, and CI also runs it on macOS and Linux. The phones ran 21 checks and one comparison, without the rest of the suite or Sync timings.
+- **Applications.** All data in these tests is synthetic. Reports from applications in use would help most.
 - **CI and Docker.** Check the [workflow runs](https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml) for the exact commit under review. The Ubuntu job builds and starts the Sync Docker image.
 - **Benchmarks.** The benchmark pages keep the measurements for the versions they name. Local Sync timings depend on the engine, operating system and workload.
 
@@ -147,7 +149,7 @@ These checks ran on Windows 11 with Node 24.13.
 These are bytes after esbuild minification and gzip. DB counts `database` and `table`, with all that tables, queries and transactions do. Related rows and totals only reach the bundle of an app that imports `include` or `summarize`. The rows of React, Vue and Svelte include the live queries and leave out DB.
 
 <!-- prettier-ignore -->
-| Bundle | 1.1.0 | 2.0.0-rc.1 |
+| Bundle | 1.1.0 | 2.0.0 |
 | --- | ---: | ---: |
 | DB | 6,921 | 11,296 |
 | DB + live | 8,428 | 13,450 |
@@ -160,6 +162,6 @@ These are bytes after esbuild minification and gzip. DB counts `database` and `t
 | Svelte | 1,981 | 2,549 |
 | DevTools | 1,858 | 2,104 |
 
-Removing one declaration at a time attributed about 1.3 KB of DB to the query engine (`anyOf`, `startsWith`, multi-entry indexes, primary key range seeks, all `between()` conditions, `updateAll` and `deleteAll`). Awaited transactions accounted for about 0.3 KB. Checking a page before chaining its requests, with the `serial` option and its diagnostic, took another 0.37 KB. Reopening a connection that the browser closed, naming a value that cannot be stored and isolating listeners took 0.36 KB together. The rest of the first candidate build went to index options, validation messages and cross-tab notifications. Conditions in JavaScript with batched reads, the replaced version of each row in notifications and schema errors that say what to change came later and took 1.2 KB together.
+Removing one declaration at a time attributed about 1.3 KB of DB to the query engine (`anyOf`, `startsWith`, multi-entry indexes, primary key range seeks, all `between()` conditions, `updateAll` and `deleteAll`). Awaited transactions accounted for about 0.3 KB. Checking a page before chaining its requests, with the `serial` option and its diagnostic, took another 0.37 KB. Reopening a connection that the browser closed, naming a value that cannot be stored and isolating listeners took 0.36 KB together. Conditions in JavaScript with batched reads, the replaced version of each row in notifications and schema errors that say what to change took 1.2 KB together. The rest went to index options, validation messages and cross-tab notifications.
 
 In the Sync client, replaying the exact operation accounted for about 0.55 KB, uploading existing rows 0.33 KB and document validation 0.38 KB. The automatic cycle took 0.31 KB in place of a 0.23 KB `flush`. Connectivity and the shared event stream added 0.32 KB and configuration changes 0.12 KB. The subsequent handling of uncertain retries added 0.36 KB. Growing batches, skipping the pull after an undisturbed push and handling a full workspace added 0.38 KB. Refused edits, changes of access and the error messages of the server added 1.1 KB. These are marginal costs after gzip, so they do not add up exactly.

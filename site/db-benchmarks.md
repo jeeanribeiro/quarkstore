@@ -39,7 +39,7 @@ WebKit is the Windows build that ships with Playwright, not Safari. It ran only 
 
 These pages were cross-origin isolated, which gives the browser a finer clock, and both libraries now receive an update as a patch. The 1.0 run did neither. Compare QuarkStore with Dexie within one run only.
 
-We measured 2.0.0-rc.1. Version 2.0.0 has the same code and builds the same benchmark bundle, byte for byte.
+We measured 2.0.0-rc.1. Version 2.0.0 has the same code and builds the same benchmark bundle, byte for byte. 2.0.1 sends the requests of callbacks and files in another order. In a [direct comparison](https://github.com/jeeanribeiro/quarkstore/tree/main/bench/evidence/2026-12-27#db-201-compared-with-200) of 128 cases it took as long as 2.0.0, with a mean difference of 0.2%.
 
 ## Related rows and live results
 

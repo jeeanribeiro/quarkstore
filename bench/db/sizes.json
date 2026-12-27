@@ -1,74 +1,74 @@
 {
   "DB": {
     "esbuild": {
-      "min": 28245,
-      "gzip": 11296,
-      "brotli": 10304
+      "min": 29407,
+      "gzip": 11789,
+      "brotli": 10776
     },
     "rollup": {
-      "min": 28550,
-      "gzip": 10843,
-      "brotli": 9896
+      "min": 29739,
+      "gzip": 11328,
+      "brotli": 10361
     }
   },
   "DB + live": {
     "esbuild": {
-      "min": 34676,
-      "gzip": 13450,
-      "brotli": 12294
+      "min": 35838,
+      "gzip": 13922,
+      "brotli": 12704
     },
     "rollup": {
-      "min": 35025,
-      "gzip": 12917,
-      "brotli": 11787
+      "min": 36214,
+      "gzip": 13383,
+      "brotli": 12276
     }
   },
   "DB + related rows": {
     "esbuild": {
-      "min": 36711,
-      "gzip": 14509,
-      "brotli": 13231
+      "min": 37873,
+      "gzip": 14980,
+      "brotli": 13633
     },
     "rollup": {
-      "min": 37138,
-      "gzip": 13861,
-      "brotli": 12652
+      "min": 38327,
+      "gzip": 14347,
+      "brotli": 13063
     }
   },
   "DB + totals": {
     "esbuild": {
-      "min": 33575,
-      "gzip": 13283,
-      "brotli": 12153
+      "min": 34734,
+      "gzip": 13755,
+      "brotli": 12533
     },
     "rollup": {
-      "min": 33926,
-      "gzip": 12788,
-      "brotli": 11664
+      "min": 35109,
+      "gzip": 13258,
+      "brotli": 12162
     }
   },
   "DB + live, related rows and totals": {
     "esbuild": {
-      "min": 47139,
-      "gzip": 18071,
-      "brotli": 16435
+      "min": 48300,
+      "gzip": 18554,
+      "brotli": 16904
     },
     "rollup": {
-      "min": 47702,
-      "gzip": 17340,
-      "brotli": 15768
+      "min": 48888,
+      "gzip": 17814,
+      "brotli": 16222
     }
   },
   "Migration": {
     "esbuild": {
-      "min": 5568,
-      "gzip": 2491,
-      "brotli": 2268
+      "min": 6236,
+      "gzip": 2787,
+      "brotli": 2546
     },
     "rollup": {
-      "min": 5652,
-      "gzip": 2458,
-      "brotli": 2240
+      "min": 6320,
+      "gzip": 2741,
+      "brotli": 2487
     }
   },
   "React": {

@@ -41,6 +41,14 @@ The extended GitHub Actions workflow runs both comparisons and saves the raw sam
 
 The initial main-page runs used the early engine before compound-prefix corrections. The shared browser workload begins with SHA-256 2c643c746073. Worker runs use the corrected build with digest prefix 3096b48d9. Read each raw JSON file for the full browser version and bundle digest. Small values, quantized timers, overlapping background tasks and repeated writes can affect the outcome. Treat these as exploratory measurements.
 
+## Comparison with an earlier release
+
+Set `VERSIONS=1`, `ISOLATED=1`, `BASELINE_REF=v2.0.0`, `PAIRS=200` and `OUTPUT=artifacts/db-versions`. Run `npm run bench:db` with `WORKER=0` and again with `WORKER=1`, then `npm run bench:db-report` with the same output directory. Use `PAIRS=12` for a WebKit page on Windows, where every callback waits for a display frame. `BASELINE_REF` takes any Git revision from 2.0.0 on.
+
+The DB of the working tree, the DB of that revision and Dexie run the same 16 operations on 1,000 records. The report names them `quark`, `previous` and `dexie`. Chromium reads the database that was filled last more slowly, by up to 10%. Each half of the pairs therefore fills the databases in the opposite order, on an origin of its own, and the effect cancels out. The general matrix always fills the one of Dexie first and those of its adapter and QuarkStore next.
+
+Run it once with `BASELINE_REF=HEAD` and no change in the sources to see the noise. With the same code on both sides, the mean of 64 cases differed by 0.3% and single cases by up to 6%.
+
 ## Atomic update regression
 
 Set `ATOMIC=1` and run `npm run bench:db -- chrome webkit`. By default the comparison reads the Git object for commit `0425ba62ca82159b7276b3120034ee32d2f13ae3`. Set `BASELINE_TS` to the path of a saved `packages/db/src/index.ts` to pin a different source. After 1.1.0 that file imports others, so save them in the same folder. The runner records the SHA-256 digest of all of them. Use the same environment variable when starting a phone comparison. It runs in a dedicated worker by default with 1,000 records and 100 measured pairs. Set `WORKER=0` to run on the page. Use `ATOMIC=updates` to restrict the comparison to single puts and the three update cases. Set `OUTPUT=artifacts/db-atomic` before both the run and `npm run bench:db-report`. Use separate output directories for the atomic and general workloads. The same OUTPUT override is available for `bench:sync` and `size:db`.

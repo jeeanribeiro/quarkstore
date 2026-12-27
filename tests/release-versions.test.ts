@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 
 const read = (path: string) => readFileSync(path, 'utf8')
@@ -11,7 +11,8 @@ test('the release announcement, changelog and upgrade instructions match the pac
   // Changes that wait for the next release come first, without a version.
   const entry = read('CHANGELOG.md').split(/^## (?!Unreleased\n)/m)[1]
   expect(entry.split(' · ')[0]).toBe(db)
-  expect(entry.split('\n\n')[1]).toContain('Wasm moves to ' + version('wasm') + '.')
+  const wasm = ['moves to', 'stays at'].map((verb) => 'Wasm ' + verb + ' ' + version('wasm'))
+  expect(wasm.some((text) => entry.split('\n\n')[1].includes(text))).toBe(true)
   expect(readme.match(/^> \*\*QuarkStore ([^\s*]+)/m)?.[1]).toBe(db)
   // A candidate needs its exact version. npm installs a stable release by default.
   const candidate = db.includes('-rc.')
@@ -37,6 +38,17 @@ test('the release announcement, changelog and upgrade instructions match the pac
     const pins = (install + '\n' + readme).match(new RegExp('@quarkstore/' + id + '@[^\\s`]+', 'g'))
     expect(new Set(pins), id).toEqual(new Set([expected]))
   }
+})
+
+test('every package has a changelog entry, and the pages name the current string-key packages', () => {
+  const entries = read('CHANGELOG.md').matchAll(/^## (\S+) · \d{4}-\d\d-\d\d$/gm)
+  const versions = [...entries].map(([, name]) => name)
+  for (const id of readdirSync('packages')) expect(versions, id).toContain(version(id))
+  const standalone = version('quarkstore')
+  for (const page of ['agents', 'packages'])
+    expect(read('site/' + page + '.md'), page).toContain(standalone)
+  const links = read('site/guide.md').match(/quarkstore-idb-\d[^']*?\.tgz/g)
+  expect(new Set(links)).toEqual(new Set(['quarkstore-idb-' + standalone + '.tgz']))
 })
 
 test('the published sizes match the recorded esbuild gzip sizes', () => {

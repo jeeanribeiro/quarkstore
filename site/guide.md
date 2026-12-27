@@ -14,7 +14,7 @@ For typed tables and indexed queries, [start with DB](./db). For compatibility w
 npm install quarkstore-idb
 ```
 
-You can also <a :href="withBase('/quarkstore-idb-1.0.0.tgz')" download>download the archive</a> and verify its <a :href="withBase('/quarkstore-idb-1.0.0.tgz.sha256')" download>SHA-256 digest</a>. This is the standalone key-value package. Use `@quarkstore/idb` for the idb API.
+You can also <a :href="withBase('/quarkstore-idb-1.0.1.tgz')" download>download the archive</a> and verify its <a :href="withBase('/quarkstore-idb-1.0.1.tgz.sha256')" download>SHA-256 digest</a>. This is the standalone key-value package. Use `@quarkstore/idb` for the idb API.
 
 For JavaScript, omit the schema and call `createStore({ name: 'notebook' })`. TypeScript can check keys and values before you run the app.
 

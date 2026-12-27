@@ -1,6 +1,6 @@
 {
   "name": "quarkstore-idb",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Typed IndexedDB storage with optional microtask batching, localForage compatibility and bounded caches.",
   "license": "MIT",
   "homepage": "https://jeanribeiro.dev/quarkstore/",

@@ -1,6 +1,6 @@
 {
   "name": "@quarkstore/vue",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Vue 3 composables for live QuarkStore DB queries, mutations and sync status.",
   "license": "MIT",
   "type": "module",
@@ -21,8 +21,8 @@
     "README.md"
   ],
   "dependencies": {
-    "@quarkstore/reactive": "2.0.0",
-    "@quarkstore/db": "2.0.0"
+    "@quarkstore/reactive": "2.0.1",
+    "@quarkstore/db": "2.0.1"
   },
   "peerDependencies": {
     "vue": "^3.3"

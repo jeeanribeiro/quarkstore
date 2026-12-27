@@ -1,14 +1,16 @@
-# QuarkStore 2.0.0
+# QuarkStore 2.0.1
 
-December 26, 2026 · [GitHub release](https://github.com/jeeanribeiro/quarkstore/releases/tag/v2.0.0) · [Verification report](https://github.com/jeeanribeiro/quarkstore/blob/main/VERIFICATION.md#platform-200)
+December 27, 2026 · [Changelog](https://github.com/jeeanribeiro/quarkstore/blob/main/CHANGELOG.md) · [2.0.0 release](https://github.com/jeeanribeiro/quarkstore/releases/tag/v2.0.0) · [2.0.0 verification](https://github.com/jeeanribeiro/quarkstore/blob/main/VERIFICATION.md#platform-200)
 
-Read related rows and totals in one call, keep them up to date on screen and sync with the Postgres database you already have.
+Read related rows and totals in one call, keep them up to date on screen and sync with the Postgres database you already have. 2.0.1 fixes a file that could block a table in private windows.
 
-**Check two things before you upgrade an existing app.** An `update()` callback that returns `undefined` now keeps the row instead of deleting it. Sync uploads existing rows when you add it.
+**On 2.0.0?** [Install 2.0.1](#upgrade-from-2-0-0). Your code and the data on devices stay as they are.
+
+**On 1.1.0? Check two things before you upgrade an existing app.** An `update()` callback that returns `undefined` now keeps the row instead of deleting it. Sync uploads existing rows when you add it.
 
 Upgrading from 1.0? Start with the [1.1.0 upgrade guide](./release-1-1.md) for indexes, migrations and sync recovery.
 
-## What is new
+## What is new in 2.0
 
 - **[Related rows](./platform/db#related-rows).** Read a list of tasks with their users, labels and latest comments in one call.
 - **[Sums and groups](./platform/db#counts-sums-and-groups).** Count, add up and group rows without loading them into memory.
@@ -19,6 +21,22 @@ Upgrading from 1.0? Start with the [1.1.0 upgrade guide](./release-1-1.md) for i
 
 None of them needs a change in existing code or in the data on devices. The rest of this page covers what can change when you upgrade.
 
+## Upgrade from 2.0.0
+
+2.0.1 keeps the API, the format on disk and the Sync protocol. Install the platform packages that you use together, because each of them needs the same version of DB.
+
+```sh
+npm install @quarkstore/db@2.0.1 @quarkstore/reactive@2.0.1 @quarkstore/react@2.0.1 @quarkstore/sync@2.0.1
+```
+
+- **Files in private windows.** WebKit, the engine of Safari, does not store a `Blob` or a `File` in a private window. On 2.0.0 such a write could stay without an answer and block its table until the page was loaded again. It now rejects and the database keeps working. Handle the error where your app saves files. [Read how the database sends files](./platform/db#files-and-callbacks-in-webkit).
+- **Transactions with a callback** send fewer requests. In WebKit for Windows, saving two rows in one took 82 ms instead of 125 ms.
+- **DB grows by 0.5 KB** after minification and gzip. See the [sizes](#bundle-sizes).
+
+Core, `quarkstore-idb` and the localForage and idb-keyval adapters have fixes of their own in 1.0.1. If you use one of them, [read what could get lost](https://github.com/jeeanribeiro/quarkstore/blob/main/CHANGELOG.md#101--2026-12-27) in 1.0.0 and how to copy back values that the localForage adapter left in localStorage.
+
+To return to 2.0.0, restore the previous manifest and lockfile and run `npm ci`.
+
 ## Upgrade from 1.1.0
 
 If you run the Sync server, [back up its database with the current CLI](#upgrade-the-sync-server) before installing 2.0 on the server. Save your current manifest and lockfile so you can go back.
@@ -26,10 +44,10 @@ If you run the Sync server, [back up its database with the current CLI](#upgrade
 Upgrade the platform packages you use together. For example, for an app with DB, live queries, React and Sync, use one install.
 
 ```sh
-npm install @quarkstore/db@2.0.0 @quarkstore/reactive@2.0.0 @quarkstore/react@2.0.0 @quarkstore/sync@2.0.0
+npm install @quarkstore/db@2.0.1 @quarkstore/reactive@2.0.1 @quarkstore/react@2.0.1 @quarkstore/sync@2.0.1
 ```
 
-Substitute `@quarkstore/vue@2.0.0` or `@quarkstore/svelte@2.0.0` for React as needed. Include `@quarkstore/devtools@2.0.0` if you use it. Keep development dependencies in their existing group.
+Substitute `@quarkstore/vue@2.0.1` or `@quarkstore/svelte@2.0.1` for React as needed. Include `@quarkstore/devtools@2.0.1` if you use it. Keep development dependencies in their existing group.
 
 Wasm has its own version. Its JavaScript entry points now support `require()` on Node 22.12 and newer, and `/frames` has a Node10 type mapping. If you use Wasm, install it alongside the other packages.
 
@@ -37,7 +55,7 @@ Wasm has its own version. Its JavaScript entry points now support `require()` on
 npm install @quarkstore/wasm@1.1.0
 ```
 
-The key-value packages and compatibility adapters stay at 1.0.0. If you tried the release candidate, the code is the same. Install the versions above in its place.
+The string-key packages move to 1.0.1, as described [above](#upgrade-from-2-0-0). The idb and Dexie adapters stay at 1.0.0. If you tried the release candidate, install the versions above in its place.
 
 ## Check every update callback
 
@@ -126,6 +144,18 @@ Back up the server again before switching versions. A test on one SQLite file fo
 
 ## Test coverage
 
+### 2.0.1
+
+These checks ran on December 27, 2026, on Windows 11 with Node 24.13.
+
+- With coverage enabled, 713 tests passed in the unit suite, including 615 in the platform suite.
+- 252 browser tests passed across Chromium 151, Firefox 153 and WebKit 26.5. Three more were skipped in Firefox or WebKit, which cannot set up their conditions. The installed Chrome 159 and Edge 159 also passed the 85 tests that Chromium runs.
+- The published packages and the new ones opened the same databases in Chromium, Firefox and WebKit, first in turns and then in two tabs at once. They read the same values and lost no edit. This covers DB 2.0.0 and 2.0.1, and Core, `quarkstore-idb` and the localForage and idb-keyval adapters 1.0.0 and 1.0.1.
+- The test suites of localForage and idb-keyval passed in the three browsers.
+- In a [comparison with 2.0.0](https://github.com/jeeanribeiro/quarkstore/tree/main/bench/evidence/2026-12-27#db-201-compared-with-200), 2.0.1 took as long in Chromium, Firefox, Chrome and Edge. In a WebKit window, a transaction that reads two rows and saves both took 77 ms instead of 111 ms.
+
+### 2.0.0
+
 The checks on this computer ran on Windows 11 with Node 24.13.
 
 - With coverage enabled, 681 tests passed in the unit suite, including 609 in the platform suite.
@@ -141,9 +171,9 @@ The checks on this computer ran on Windows 11 with Node 24.13.
 
 ### Coverage limits and further verification
 
-- **Browsers and devices.** The tests have not run in Safari on a Mac. Playwright’s WebKit ran on Windows here, and CI also runs it on macOS and Linux. The phones ran 21 checks and one comparison, without the rest of the suite or Sync timings.
+- **Browsers and devices.** The tests have not run in Safari on a Mac. Playwright’s WebKit ran on Windows here, and CI also runs it on macOS and Linux. The phones ran 2.0.0, not 2.0.1, with 21 checks and one comparison. They did not run the rest of the suite or Sync timings.
 - **Applications.** All data in these tests is synthetic. Reports from applications in use would help most.
-- **CI and Docker.** The [run on the release commit](https://github.com/jeeanribeiro/quarkstore/actions/runs/52003815042) passed on Linux, Windows and macOS, each with the 681 unit tests and the 241 browser tests. Its Linux job also builds and starts the Sync Docker image.
+- **CI and Docker.** For 2.0.1, check the [workflow runs](https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml) for the exact commit under review. The [run on the 2.0.0 release commit](https://github.com/jeeanribeiro/quarkstore/actions/runs/52003815042) passed on Linux, Windows and macOS, each with the 681 unit tests and the 241 browser tests. Its Linux job also builds and starts the Sync Docker image.
 - **Benchmarks.** The benchmark pages keep the measurements for the versions they name. Local Sync timings depend on the engine, operating system and workload.
 
 ## Bundle sizes
@@ -151,19 +181,19 @@ The checks on this computer ran on Windows 11 with Node 24.13.
 These are bytes after esbuild minification and gzip. DB counts `database` and `table`, with all that tables, queries and transactions do. Related rows and totals only reach the bundle of an app that imports `include` or `summarize`. The rows of React, Vue and Svelte include the live queries and leave out DB.
 
 <!-- prettier-ignore -->
-| Bundle | 1.1.0 | 2.0.0 |
+| Bundle | 1.1.0 | 2.0.1 |
 | --- | ---: | ---: |
-| DB | 6,921 | 11,296 |
-| DB + live | 8,428 | 13,450 |
-| DB + related rows | – | 14,509 |
-| DB + totals | – | 13,283 |
-| DB + live, related rows and totals | – | 18,071 |
+| DB | 6,921 | 11,789 |
+| DB + live | 8,428 | 13,922 |
+| DB + related rows | – | 14,980 |
+| DB + totals | – | 13,755 |
+| DB + live, related rows and totals | – | 18,554 |
 | Sync client | 7,083 | 11,635 |
 | React | 1,956 | 2,597 |
 | Vue | 2,035 | 2,603 |
 | Svelte | 1,981 | 2,549 |
 | DevTools | 1,858 | 2,104 |
 
-Removing one declaration at a time attributed about 1.3 KB of DB to the query engine (`anyOf`, `startsWith`, multi-entry indexes, primary key range seeks, all `between()` conditions, `updateAll` and `deleteAll`). Awaited transactions accounted for about 0.3 KB. Checking a page before chaining its requests, with the `serial` option and its diagnostic, took another 0.37 KB. Reopening a connection that the browser closed, naming a value that cannot be stored and isolating listeners took 0.36 KB together. Conditions in JavaScript with batched reads, the replaced version of each row in notifications and schema errors that say what to change took 1.2 KB together. The rest went to index options, validation messages and cross-tab notifications.
+Removing one declaration at a time attributed about 1.3 KB of DB to the query engine (`anyOf`, `startsWith`, multi-entry indexes, primary key range seeks, all `between()` conditions, `updateAll` and `deleteAll`). Awaited transactions accounted for about 0.3 KB. Checking a page before chaining its requests, with the `serial` option and its diagnostic, took another 0.37 KB. Reopening a connection that the browser closed, naming a value that cannot be stored and isolating listeners took 0.36 KB together. Conditions in JavaScript with batched reads, the replaced version of each row in notifications and schema errors that say what to change took 1.2 KB together. The rest went to index options, validation messages and cross-tab notifications. In 2.0.1, sending files alone in WebKit windows and leaving out requests in callbacks took 0.5 KB.
 
 In the Sync client, replaying the exact operation accounted for about 0.55 KB, uploading existing rows 0.33 KB and document validation 0.38 KB. The automatic cycle took 0.31 KB in place of a 0.23 KB `flush`. Connectivity and the shared event stream added 0.32 KB and configuration changes 0.12 KB. The subsequent handling of uncertain retries added 0.36 KB. Growing batches, skipping the pull after an undisturbed push and handling a full workspace added 0.38 KB. Refused edits, changes of access and the error messages of the server added 1.1 KB. These are marginal costs after gzip, so they do not add up exactly.

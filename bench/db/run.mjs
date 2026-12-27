@@ -10,8 +10,10 @@ const updatesOnly = process.env.ATOMIC === 'updates'
 const atomic = updatesOnly || process.env.ATOMIC === '1'
 const costs = process.env.COMMIT_COSTS === '1'
 const related = process.env.RELATED === '1'
-if (costs && (atomic || reactive)) throw Error('Choose just one workload')
-const paired = atomic || reactive || costs
+const versions = process.env.VERSIONS === '1'
+if ([costs, atomic, reactive, versions].filter(Boolean).length > 1)
+  throw Error('Choose just one workload')
+const paired = atomic || reactive || costs || versions
 if ((reads && paired) || (related && (reads || paired))) throw Error('Choose just one workload')
 const pairs = Number(process.env.PAIRS || (paired ? 100 : 40))
 const sizes = (
@@ -32,7 +34,9 @@ const bundle = (
               ? 'bench/db/reactive.js'
               : atomic
                 ? 'bench/db/atomic.js'
-                : 'bench/db/workload.js',
+                : versions
+                  ? 'bench/db/versions.js'
+                  : 'bench/db/workload.js',
     ],
     plugins: paired
       ? [
@@ -65,6 +69,8 @@ const bundle = (
   })
 ).outputFiles[0].text
 const hash = createHash('sha256').update(bundle).digest('hex')
+// Two versions run in both orders. Each order has its own origin, so its storage starts empty.
+const runs = sizes.flatMap((size) => (versions ? [false, true] : [false]).map((r) => [size, r]))
 const folder =
   process.env.OUTPUT ||
   (related
@@ -77,7 +83,9 @@ const folder =
           ? 'artifacts/db-reactive'
           : atomic
             ? 'artifacts/db-atomic'
-            : 'bench/db/results')
+            : versions
+              ? 'artifacts/db-versions'
+              : 'bench/db/results')
 const worker = process.env.WORKER === undefined ? atomic : process.env.WORKER === '1'
 mkdirSync(folder, { recursive: true })
 const names = { chromium, firefox, webkit, chrome: chromium, msedge: chromium }
@@ -96,6 +104,7 @@ for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys
       baseline: paired ? baseline : undefined,
       commitCosts: costs || undefined,
       related: related || undefined,
+      versions: versions || undefined,
       liveBaseline: reactive
         ? createHash('sha256')
             .update(await previousSource(true))
@@ -108,9 +117,10 @@ for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys
         folder + '/' + name + '-' + pairs + (worker ? '-worker' : '') + '.json',
         JSON.stringify(report),
       )
-    for (const size of sizes) {
+    for (const [size, reverse] of runs) {
       const page = await browser.newPage()
-      await page.route('http://127.0.0.1/**', (route) =>
+      const origin = 'http://127.0.0.1' + (reverse ? ':8080' : '')
+      await page.route(origin + '/**', (route) =>
         route.fulfill({
           body: '<!doctype html>',
           contentType: 'text/html',
@@ -122,14 +132,14 @@ for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys
             : undefined,
         }),
       )
-      await page.goto('http://127.0.0.1/')
+      await page.goto(origin + '/')
       if (isolated && !(await page.evaluate(() => crossOriginIsolated)))
         throw Error('Isolation unavailable')
       await page.addScriptTag({ content: bundle })
       console.log(name, size, pairs, new Date().toISOString())
       const result = worker
         ? await page.evaluate(
-            ([source, size, pairs]) =>
+            ([source, ...options]) =>
               new Promise((resolve, reject) => {
                 const code =
                   source +
@@ -143,12 +153,16 @@ for (const name of process.argv.length > 2 ? process.argv.slice(2) : Object.keys
                   if (data.error) reject(Error(data.error))
                   else resolve(data.value)
                 }
-                thread.postMessage([size, pairs])
+                thread.postMessage(options)
               }),
-            [bundle, size, pairs],
+            [bundle, size, pairs, reverse],
           )
-        : await page.evaluate(([size, pairs]) => Workload.bench(size, pairs), [size, pairs])
-      report.volumes.push(result)
+        : await page.evaluate((options) => Workload.bench(...options), [size, pairs, reverse])
+      if (reverse) {
+        const { samples } = report.volumes.at(-1)
+        for (const [operation, series] of Object.entries(result.samples))
+          for (const [name, times] of Object.entries(series)) samples[operation][name].push(...times)
+      } else report.volumes.push(result)
       save()
       if (!paired && !reads && !related && size === sizes[0] && !process.env.SKIP_EXTRAS) {
         report.extras = await page.evaluate((pairs) => Workload.extras(pairs), pairs)

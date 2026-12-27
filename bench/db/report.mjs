@@ -17,6 +17,7 @@ for (const file of readdirSync(dir).filter((f) => /^[a-z]+-\d+(-worker)?\.json$/
     liveBaseline,
     commitCosts,
     related,
+    versions,
   } = JSON.parse(readFileSync(dir + file))
   if (commitCosts && !volumes.every((v) => validCommitProfile(v, pairs)))
     throw Error('Incomplete commit profile in ' + file)
@@ -84,7 +85,9 @@ for (const file of readdirSync(dir).filter((f) => /^[a-z]+-\d+(-worker)?\.json$/
   }
   const ratios = rows
     .filter(
-      (r) => r.file === file && r.baseline === (liveBaseline || commitCosts ? 'previous' : 'dexie'),
+      (r) =>
+        r.file === file &&
+        r.baseline === (liveBaseline || commitCosts || versions ? 'previous' : 'dexie'),
     )
     .map((r) => r.ratio)
   console.log(

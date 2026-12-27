@@ -2,9 +2,13 @@
 
 Start with the package that matches the application's storage model. Give your assistant the [documentation index](./llms.txt), the [complete Markdown reference](./llms-full.txt) or the [machine-readable catalog](./platform/packages.json). The catalog lists every package, export path, version, peer dependency, archive and digest.
 
-## Upgrading from 1.1.0
+## Upgrading
 
-Use the [2.0.0 upgrade guide](./release-2-0.md). Move DB, Reactive, React, Vue, Svelte, Sync and DevTools to 2.0.0 together. Wasm moves to 1.1.0. The other six packages remain at 1.0.0. From 1.0, read the [1.1.0 guide](./release-1-1.md) first.
+Use the [2.0 upgrade guide](./release-2-0.md). Move DB, Reactive, React, Vue, Svelte, Sync and DevTools to 2.0.1 together. Core, `quarkstore-idb` and the localForage and idb-keyval adapters move to 1.0.1. Wasm moves to 1.1.0. The idb and Dexie adapters remain at 1.0.0.
+
+From 2.0.0 and 1.0.0 no code has to change. Handle a rejected write wherever the app stores a `File` or a `Blob`, because WebKit refuses both in private windows. If an app opened many localForage stores at once with 1.0.0, [copy back the values](https://github.com/jeeanribeiro/quarkstore/blob/main/packages/localforage/README.md#values-that-100-left-in-localstorage) that went to localStorage.
+
+From 1.1.0, check these points. From 1.0, read the [1.1.0 guide](./release-1-1.md) first.
 
 - Audit `update()` callbacks. Return `null` to delete a row. Returning `undefined` now skips the write.
 - Review the Sync table list before startup. Writers upload existing untracked rows. Check conflicts even after a successful `flush()`.
@@ -24,7 +28,7 @@ For existing applications, [choose between keeping the original API and copying 
 ## A prompt for a new app
 
 ```text
-Use @quarkstore/db 2.0.0 for local storage. Define a typed table with
+Use @quarkstore/db 2.0.1 for local storage. Define a typed table with
 a primary key and an index for each filter. Check the query plan with
 explain(). Keep the database handle stable and perform I/O on the client.
 Show the schema, one write, a bounded read and tests for missing keys

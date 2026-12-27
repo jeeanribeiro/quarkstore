@@ -51,10 +51,14 @@ for (const [name, expected] of Object.entries(fixtures)) {
     name === 'mocha.js'
       ? 'https://cdn.jsdelivr.net/npm/mocha@11.8.0/mocha.js'
       : 'https://raw.githubusercontent.com/' + ref + '/test/' + name
-  const response = await fetch(url, {
-    signal: AbortSignal.timeout(30000),
-  })
-  if (!response.ok) throw Error('Unable to fetch ' + name)
+  let response
+  // The hosts turn away a request now and then.
+  for (let attempt = 1; !response?.ok && attempt <= 4; attempt++) {
+    if (attempt > 1) await new Promise((resolve) => setTimeout(resolve, attempt * 2000))
+    response = await fetch(url, { signal: AbortSignal.timeout(30000) }).catch(() => undefined)
+  }
+  if (!response?.ok)
+    throw Error('Unable to fetch ' + name + ' (' + (response?.status ?? 'no answer') + ')')
   const data = Buffer.from(await response.arrayBuffer())
   if (createHash('sha256').update(data).digest('hex') !== expected)
     throw Error('Unexpected upstream fixture ' + name)

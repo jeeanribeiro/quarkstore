@@ -5,7 +5,7 @@ import { flat, sources } from './source.mjs'
 
 // Use the same source for the two-device comparison and the desktop A/B run.
 const { BASELINE_TS: db, BASELINE_LIVE_TS: live } = process.env
-const commit = '0425ba62ca82159b7276b3120034ee32d2f13ae3'
+const commit = process.env.BASELINE_REF || '0425ba62ca82159b7276b3120034ee32d2f13ae3'
 // The digest covers a saved entry file and those that it imports.
 function digest(entry) {
   const files = new Set([resolve(entry)]),

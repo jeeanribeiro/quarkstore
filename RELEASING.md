@@ -8,7 +8,7 @@ Publish candidates from a release branch so `main` and the public site it deploy
 
 1. Set each package's version and `publishConfig.tag` together. Use `x.y.z` with `latest` for stable releases and `x.y.z-rc.n` with `next` for candidates. Pin internal dependencies to their exact workspace versions. Update the package documentation and changelog, refresh the lockfile and review its diff.
 2. Use a clean checkout and the [contributor setup](CONTRIBUTING.md). Build the codec with `npm run wasm:build`. Run `npm run release:check` and check CI for each OS. Only unpublished versions get a dry run. CI's `npm run release:artifacts` reports changed bytes under published versions. Both `release:check` and `release:pack` reject them. All three require the public registry.
-3. Review the package licenses, generated README, exports and tarballs. Verify the DB contract, consumer checks and benchmark claims. Record device or browser coverage gaps explicitly.
+3. Review the package licenses, generated README, exports and tarballs. Verify the DB contract, consumer checks and benchmark claims. When the DB changed, [compare it with the last release](bench/db/README.md#comparison-with-an-earlier-release). Record device or browser coverage gaps explicitly.
 4. Keep `artifacts/release.json` and `artifacts/SHA256SUMS` with all 14 reviewed files. The manifest records each package's tag and checks the embedded name. npm gives quarkstore-idb and @quarkstore/idb the same default filename, so the scoped archive has a scoped- prefix on disk.
 
 ## Publish the reviewed bytes

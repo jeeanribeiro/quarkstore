@@ -12,7 +12,7 @@ export default defineConfig({
       provider: 'v8',
       thresholds: { branches: 95, lines: 95 },
       reportsDirectory: 'coverage/platform',
-      include: ['packages/{db,reactive,react,vue,svelte,devtools,sync}/src/**/*.ts'],
+      include: ['packages/{db,reactive,react,vue,svelte,devtools,sync,tanstack-db}/src/**/*.ts'],
       reporter: ['text', 'json-summary', 'html'],
     },
   },

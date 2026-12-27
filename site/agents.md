@@ -42,6 +42,7 @@ and a failed transaction. Explain when to close the handle.
 | Indexed rows, related rows, totals, migrations, backups | [@quarkstore/db](./platform/db) and its `/migrate` entry |
 | Live lists, totals and computed values | [@quarkstore/reactive](./platform/reactive) |
 | Framework bindings | [React](./platform/react), [Vue](./platform/vue), [Svelte](./platform/svelte) |
+| Collections for TanStack DB | [@quarkstore/tanstack-db](./platform/tanstack-db) |
 | HTTP replication, access rules and conflict handling | [@quarkstore/sync](./platform/sync) for clients, `/server` for SQLite and `/postgres` for Postgres on Node |
 | Local diagnostics | [@quarkstore/devtools](./platform/devtools), loaded during development |
 | Optional export compression | [@quarkstore/wasm](./platform/wasm) and `/frames` |

@@ -122,6 +122,7 @@ Most apps need one storage package and the binding for their framework. The bind
 | React 18 and 19 | [@quarkstore/react](packages/react) | [Kanban](https://jeanribeiro.dev/quarkstore/studio/react.html) |
 | Vue 3 | [@quarkstore/vue](packages/vue) | [Document library](https://jeanribeiro.dev/quarkstore/studio/vue.html) |
 | Svelte 5 | [@quarkstore/svelte](packages/svelte) | [Tasks](https://jeanribeiro.dev/quarkstore/studio/svelte.html) |
+| TanStack DB collections that read only what they show | [@quarkstore/tanstack-db](packages/tanstack-db) | [Collections](https://jeanribeiro.dev/quarkstore/platform/tanstack-db) |
 | Offline edits, with servers for Postgres and SQLite | [@quarkstore/sync](packages/sync) | [Conflict demo](https://jeanribeiro.dev/quarkstore/studio/conflict.html) |
 | Embedded development inspector | [@quarkstore/devtools](packages/devtools) | [Playground](https://jeanribeiro.dev/quarkstore/studio/vanilla.html) |
 | Optional Rust/LZ4 compression | [@quarkstore/wasm](packages/wasm) | [Codec guide](https://jeanribeiro.dev/quarkstore/platform/wasm) |

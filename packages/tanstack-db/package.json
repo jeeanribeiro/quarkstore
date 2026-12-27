@@ -1,0 +1,51 @@
+{
+  "name": "@quarkstore/tanstack-db",
+  "version": "2.0.1",
+  "description": "TanStack DB collections that read only the rows their live queries need from an indexed IndexedDB table.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@quarkstore/db": "^2.0.1",
+    "@tanstack/db": "^1.0.0-rc.1.8"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jeeanribeiro/quarkstore.git",
+    "directory": "packages/tanstack-db"
+  },
+  "homepage": "https://jeanribeiro.dev/quarkstore/platform/tanstack-db",
+  "publishConfig": {
+    "access": "public",
+    "tag": "latest",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "bugs": {
+    "url": "https://github.com/jeeanribeiro/quarkstore/issues"
+  },
+  "keywords": [
+    "tanstack",
+    "tanstack-db",
+    "indexeddb",
+    "typescript",
+    "offline-first",
+    "local-first",
+    "live-query",
+    "quarkstore"
+  ]
+}

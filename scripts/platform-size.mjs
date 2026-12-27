@@ -20,6 +20,7 @@ const modules = {
   React: from('@quarkstore/react'),
   Vue: from('@quarkstore/vue'),
   Svelte: from('@quarkstore/svelte'),
+  'TanStack DB': from('@quarkstore/tanstack-db'),
   'Sync client': from('@quarkstore/sync'),
   DevTools: from('@quarkstore/devtools'),
   'Wasm JS': from('@quarkstore/wasm') + from('@quarkstore/wasm/frames'),
@@ -27,7 +28,7 @@ const modules = {
   'Dexie adapter': from('@quarkstore/dexie', 'default as Dexie'),
 }
 // The rows of the bindings leave the database out. The app imports it anyway.
-const bindings = ['React', 'Vue', 'Svelte']
+const bindings = ['React', 'Vue', 'Svelte', 'TanStack DB']
 const result = {}
 const metrics = (code) => ({
   min: Buffer.byteLength(code),
@@ -58,6 +59,7 @@ for (const [label, code] of Object.entries(modules)) {
     'react',
     'vue',
     'svelte/store',
+    '@tanstack/db',
     ...(bindings.includes(label) ? ['@quarkstore/db'] : []),
   ]
   const es = await build({

@@ -43,6 +43,9 @@
       ],
       "@quarkstore/devtools": [
         "./packages/devtools/src/index.ts"
+      ],
+      "@quarkstore/tanstack-db": [
+        "./packages/tanstack-db/src/index.ts"
       ]
     }
   },

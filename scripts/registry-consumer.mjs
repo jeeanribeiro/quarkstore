@@ -27,6 +27,7 @@ try {
       '@types/react@19',
       'vue@3',
       'svelte@5',
+      '@tanstack/db@^1.0.0-rc.1.8',
     ],
     cwd,
   )

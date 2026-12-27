@@ -84,6 +84,10 @@ const info: Record<string, [string, string]> = {
     '@quarkstore/svelte stores',
     'Connect QuarkStore DB to Svelte 5 with readable stores, local mutations and sync status.',
   ],
+  'platform/tanstack-db': [
+    '@quarkstore/tanstack-db collections',
+    'Use IndexedDB tables as TanStack DB collections. Live queries read only the rows they need through indexes and follow the changes of other tabs.',
+  ],
   'platform/wasm': [
     '@quarkstore/wasm compression',
     'Compress binary exports with an optional Rust and WebAssembly LZ4 codec. Reuse workers, bound output sizes and verify framed backups.',

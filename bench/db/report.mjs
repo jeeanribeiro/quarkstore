@@ -18,6 +18,7 @@ for (const file of readdirSync(dir).filter((f) => /^[a-z]+-\d+(-worker)?\.json$/
     commitCosts,
     related,
     versions,
+    tanstack,
   } = JSON.parse(readFileSync(dir + file))
   if (commitCosts && !volumes.every((v) => validCommitProfile(v, pairs)))
     throw Error('Incomplete commit profile in ' + file)
@@ -25,7 +26,7 @@ for (const file of readdirSync(dir).filter((f) => /^[a-z]+-\d+(-worker)?\.json$/
     for (const [operation, samples] of Object.entries(data)) {
       const a = samples[candidate],
         b = samples[baseline]
-      if (related && !b) continue
+      if ((related || tanstack) && !b) continue
       // A group of four can finish in one clock tick. Resample matched
       // passes and compare totals for this workload, retaining zero ticks.
       const ratioOfMeans = a.reduce((s, t) => s + t, 0) / b.reduce((s, t) => s + t, 0)
@@ -67,17 +68,21 @@ for (const file of readdirSync(dir).filter((f) => /^[a-z]+-\d+(-worker)?\.json$/
       })
     }
   }
-  for (const { size, samples } of volumes)
-    for (const ref of related
-      ? ['dexie', 'dexieRow', 'dexieEach', 'dexieCards', 'immutable']
-      : commitCosts
-        ? ['native', 'tracked', 'previous']
-        : liveBaseline
-          ? ['previous']
-          : revision
-            ? ['dexie', 'previous']
-            : ['dexie', 'native', 'adapter'])
+  for (const { size, samples, memory } of volumes)
+    for (const ref of tanstack
+      ? ['official', 'indexed', 'dexie']
+      : related
+        ? ['dexie', 'dexieRow', 'dexieEach', 'dexieCards', 'immutable']
+        : commitCosts
+          ? ['native', 'tracked', 'previous']
+          : liveBaseline
+            ? ['previous']
+            : revision
+              ? ['dexie', 'previous']
+              : ['dexie', 'native', 'adapter']) {
       add('DB', size, samples, 'quark', ref)
+      if (memory) add('Heap bytes', size, memory, 'quark', ref)
+    }
   if (extras) {
     add('KV', 1, extras.kvSamples, 'compatibleKV', 'idb-keyval')
     add('KV', 1, extras.kvSamples, 'compatibleLF', 'localForage')
@@ -87,7 +92,8 @@ for (const file of readdirSync(dir).filter((f) => /^[a-z]+-\d+(-worker)?\.json$/
     .filter(
       (r) =>
         r.file === file &&
-        r.baseline === (liveBaseline || commitCosts || versions ? 'previous' : 'dexie'),
+        r.baseline ===
+          (tanstack ? 'official' : liveBaseline || commitCosts || versions ? 'previous' : 'dexie'),
     )
     .map((r) => r.ratio)
   console.log(

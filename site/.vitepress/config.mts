@@ -86,7 +86,17 @@ export default defineConfig({
           { text: 'What’s new in 1.1.0', link: '/release-1-1' },
           { text: 'Questions and answers', link: '/answers' },
           { text: 'DB performance', link: '/db-benchmarks' },
-          ...['db', 'reactive', 'react', 'vue', 'svelte', 'wasm', 'sync', 'devtools'].map((id) => ({
+          ...[
+            'db',
+            'reactive',
+            'react',
+            'vue',
+            'svelte',
+            'tanstack-db',
+            'wasm',
+            'sync',
+            'devtools',
+          ].map((id) => ({
             text: '@quarkstore/' + id,
             link: '/platform/' + id,
           })),

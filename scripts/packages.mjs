@@ -19,4 +19,4 @@ export function npm(args, cwd = process.cwd()) {
     stdio: ['ignore', 'pipe', 'inherit'],
   })
 }
-export const platform = ['db', 'reactive', 'react', 'vue', 'svelte', 'sync', 'devtools']
+export const platform = ['db', 'reactive', 'react', 'vue', 'svelte', 'sync', 'devtools', 'tanstack-db']

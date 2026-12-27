@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **A collection for TanStack DB.** The new package [`@quarkstore/tanstack-db`](packages/tanstack-db/README.md) reads only the rows that the live queries of TanStack DB ask for, through the indexes of a table. It follows writes from other tabs and confirms its own after the IndexedDB transaction has committed. It needs DB 2.0.1 and TanStack DB 1.0. The next page and totals take longer than with the collection of TanStack DB, which holds the whole table in memory. [Compare them](packages/tanstack-db/README.md#when-to-use-another-collection) before you choose.
+
 ## 2.0.1 · 2026-12-27
 
 DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.1 together. Only DB has new code. The other six depend on one exact version of it. `@quarkstore/core`, `@quarkstore/localforage`, `@quarkstore/idb-keyval` and `quarkstore-idb` have fixes of their own in [1.0.1](#101--2026-12-27). Wasm stays at 1.1.0 and the idb and Dexie adapters at 1.0.0. The public APIs and the formats on disk stay the same. See the [upgrade guide](site/release-2-0.md) for installation.

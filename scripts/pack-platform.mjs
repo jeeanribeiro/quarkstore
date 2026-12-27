@@ -46,6 +46,7 @@ try {
       'jsdom@26',
       'svelte@5',
       'vue@3',
+      '@tanstack/db@^1.0.0-rc.1.8',
     ],
     cwd,
   )
@@ -59,6 +60,7 @@ try {
   import '@quarkstore/vue'
   import '@quarkstore/svelte'
   import '@quarkstore/devtools'
+  import '@quarkstore/tanstack-db'
   import '@quarkstore/sync'
   import '@quarkstore/sync/server'
   import '@quarkstore/sync/postgres'

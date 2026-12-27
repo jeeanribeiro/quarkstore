@@ -114,7 +114,7 @@ test('platform downloads and filters have separate browser and worker trials', a
   request,
 }) => {
   await page.goto('./db.html')
-  await expect(page.locator('.file a[download]')).toHaveCount(16)
+  await expect(page.locator('.file a[download]')).toHaveCount(18)
   for (const { archive, sha } of await (await request.get('./platform/manifest.json')).json()) {
     const bytes = await (await request.get('./platform/' + archive)).body()
     const { createHash } = await import('node:crypto')

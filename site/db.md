@@ -184,6 +184,7 @@ npm install @quarkstore/db @quarkstore/reactive
 | [React](./platform/react) | Optional queries, live values and mutation hooks |
 | [Vue](./platform/vue) | Queries and live values with refs |
 | [Svelte](./platform/svelte) | Readable queries, live values and mutations |
+| [TanStack DB](./platform/tanstack-db) | Collections that read only the rows of their live queries |
 | [Wasm](./platform/wasm) | Optional worker compression |
 | [Sync](./platform/sync) | Offline changes, access rules, Postgres and SQLite servers |
 | [DevTools](./platform/devtools) | Inspect queries and export diagnostics |

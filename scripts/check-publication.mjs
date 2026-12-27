@@ -7,7 +7,7 @@ import { formatPlan, packageTag, publicationPlan, registry, strictRelease } from
 
 // This command is always a dry run. No branch, tag or environment variable enables publishing.
 const releases = JSON.parse(readFileSync('artifacts/release.json', 'utf8'))
-assert.equal(releases.length, 14)
+assert.equal(releases.length, 15)
 for (const id of [...platform, ...scoped, 'wasm', 'quarkstore']) {
   const { archive, pkg } = metadata(id)
   const entry = releases.find((p) => p.name === pkg.name)

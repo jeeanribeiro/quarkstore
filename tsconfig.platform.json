@@ -13,6 +13,7 @@
     "packages/vue/src/**/*.ts",
     "packages/svelte/src/**/*.ts",
     "packages/sync/src/**/*.ts",
-    "packages/devtools/src/**/*.ts"
+    "packages/devtools/src/**/*.ts",
+    "packages/tanstack-db/src/**/*.ts"
   ]
 }

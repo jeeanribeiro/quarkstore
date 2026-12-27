@@ -48,7 +48,7 @@ const archives = [...platform, ...scoped, 'wasm', 'quarkstore'].map((id) => {
 })
 
 export const releases = dependencyOrder(archives)
-assert.equal(releases.length, 14)
+assert.equal(releases.length, 15)
 writeFileSync('artifacts/release.json', JSON.stringify(releases, null, 2) + '\n')
 writeFileSync('artifacts/SHA256SUMS', releases.map((p) => p.sha256 + '  ' + p.archive + '\n').join(''))
 console.log('Verified', releases.length, 'distinct package archives')

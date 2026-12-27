@@ -75,6 +75,107 @@ test('the published sizes match the recorded esbuild gzip sizes', () => {
   expect(readme).toContain(`gzip-${(current.DB.esbuild.gzip / 1000).toFixed(2)}%20KB`)
 })
 
+test('the comparison with other TanStack DB collections matches its measurements', () => {
+  const page = read('packages/tanstack-db/README.md')
+  type Row = {
+    name: string
+    version: string
+    size: number
+    pairs: number
+    section: string
+    operation: string
+    baseline: string
+    p50: number
+    base: number
+  }
+  const rows = JSON.parse(read('bench/db/tanstack-summary.json')) as Row[]
+  const short = (value: number) =>
+    value < 10 ? value.toFixed(1) : Math.round(value).toLocaleString('en-US')
+  type Name = 'quark' | 'official' | 'indexed' | 'dexie'
+  // The median of one collection as the README writes it.
+  const median = (browser: string, size: number, operation: string, name: Name, memory = false) => {
+    const found = rows.filter(
+      (row) =>
+        row.name === browser &&
+        row.size === size &&
+        row.operation === operation &&
+        row.section === (memory ? 'Heap bytes' : 'DB'),
+    )
+    const value =
+      name === 'quark' ? found[0].p50 : found.find(({ baseline }) => baseline === name)!.base
+    return memory ? short(value / 1e6) + ' MB' : short(value) + ' ms'
+  }
+  const line = (label: string, ...args: [string, number, string, boolean?]) => {
+    const [browser, size, operation, memory] = args,
+      cells = (['quark', 'official', 'dexie'] as const).map((name) =>
+        median(browser, size, operation, name, memory),
+      )
+    expect(page).toContain(`| ${[label, ...cells].join(' | ')} |`)
+  }
+  const about = (browser: string) => rows.find(({ name }) => name === browser)!
+  for (const [label, operation, memory] of [
+    ['First 50 tasks on a new page', 'open'],
+    ['Memory with these tasks', 'open', true],
+    ['Next 50 tasks', 'next'],
+    ['First 50 tasks of a project', 'filter'],
+    ['Save a change and show it', 'updateShown'],
+    ['Save a new task and show it', 'insertShown'],
+    ['Save 1,000 new tasks', 'insert1000'],
+    ['Show a change from another tab', 'ask'],
+    ['Count the tasks by status', 'count'],
+    ['Count them on a new page', 'openCount'],
+  ] as const)
+    line(label, 'chromium', 100_000, operation, memory)
+  for (const browser of ['Firefox', 'WebKit']) {
+    const name = browser.toLowerCase()
+    line('First 50 tasks on a new page, ' + browser, name, 100_000, 'open')
+    line('Save 1,000 new tasks, ' + browser, name, 100_000, 'insert1000')
+    line('Count the tasks by status, ' + browser, name, 100_000, 'count')
+  }
+  const slower = (browser: string, size: number, baseline: string) =>
+    rows
+      .filter(
+        (row) =>
+          row.name === browser &&
+          row.size === size &&
+          row.baseline === baseline &&
+          row.section === 'DB' &&
+          row.p50 > row.base,
+      )
+      .map(({ operation }) => operation)
+  for (const browser of ['chromium', 'firefox', 'webkit']) {
+    expect(slower(browser, 100_000, 'dexie')).toEqual(expect.arrayContaining(['next', 'count']))
+    expect(slower(browser, 100_000, 'official')).toEqual(
+      expect.arrayContaining(['next', 'count', 'ask']),
+    )
+  }
+  expect(slower('chromium', 1000, 'official')).toEqual([
+    'next',
+    'filter',
+    'filterAgain',
+    'update',
+    'updateShown',
+    'insert',
+    'insertShown',
+    'count',
+    'ask',
+  ])
+  const each = (operation: string) =>
+    (['quark', 'official', 'dexie'] as const).map((name) => median('chromium', 1000, operation, name))
+  const [first, total] = ['open', 'count'].map(each)
+  for (const claim of [
+    `shows another project in ${median('chromium', 100_000, 'filterAgain', 'indexed')}`,
+    `holds ${median('chromium', 100_000, 'open', 'indexed', true)}`,
+    `saves a change in ${median('chromium', 100_000, 'update', 'dexie')}`,
+    `takes ${first[0]} with QuarkStore, ${first[1]} with TanStack DB and ${first[2]} with`,
+    `The total takes ${total[0]}, ${total[1]} and ${total[2]}.`,
+    `100,000 tasks in Chromium ${parseInt(about('chromium').version)}`,
+    `100,000 tasks in Firefox ${parseInt(about('firefox').version)} and WebKit ${about('webkit').version}`,
+    `from ${about('chromium').pairs} runs in Chromium, ${about('firefox').pairs} in Firefox and ${about('webkit').pairs} in a worker of WebKit`,
+  ])
+    expect(page).toContain(claim)
+})
+
 test('the Docker image holds every file that the Sync server imports', () => {
   const needed = new Set(['cli'])
   for (const file of needed)

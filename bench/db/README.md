@@ -91,6 +91,37 @@ Dexie has no joins, so each of its columns is a way to write them by hand:
 
 The runner compares the results of all providers before and after each group. Each provider takes every position and follows every other one equally often, after three warmup passes and with a pause of 5 ms between samples. Lists of 500 rows use half of the pairs.
 
+## Collections of TanStack DB
+
+Run `node bench/db/tanstack.mjs chromium firefox`, then `node bench/db/tanstack.mjs webkit` with `WORKER=1`, and `npm run bench:db-report` with `OUTPUT=artifacts/db-tanstack`. The default is 40 pairs with 1,000, 10,000 and 100,000 rows. Set `PAIRS` and `SIZES` for a shorter run. A run that was cut off goes on after its last complete round. Build the packages first with `npm run build`.
+
+Every provider has its own database on disk with the same tasks, and runs the same live queries on the same copy of TanStack DB. It is the copy that npm installs with the Dexie adapter, or the one of this repository without `DEXIE_ADAPTER`. The samples name its version.
+
+| Provider | How it works |
+| --- | --- |
+| `quark` | `quarkStoreCollectionOptions()` on a table with the indexes `['status', 'updated']` and `['project', 'updated']` |
+| `official` | `indexedDBCollectionOptions()` of TanStack DB with its default settings, which keep no index in memory |
+| `indexed` | The same collection with `autoIndex: 'eager'` and `BTreeIndex` |
+| `dexie` | `dexieCollectionOptions()` of `tanstack-dexie-db-collection`. This repository does not depend on it. Install it in another folder and pass its path in `DEXIE_ADAPTER` |
+
+| Operation | What it measures |
+| --- | --- |
+| `open` | From nothing to the 50 newest open tasks on a fresh page. The database exists already |
+| `next` | The 50 tasks after those |
+| `filter`, `filterAgain` | The 50 newest tasks of one project, then those of another one |
+| `update`, `insert` | From the call until the write is confirmed, with the first list open |
+| `updateShown`, `insertShown` | From the call until that list shows the saved row |
+| `insert1000` | 1,000 tasks that no list shows, from the call until the write is confirmed |
+| `count` | The number of tasks by status, with the first list open |
+| `ask` | From a write in one tab to the live query of another tab. It is half of a round trip, over three round trips after one that warms up both tabs |
+| `openCount` | The number of tasks by status as the only query of a fresh page |
+
+Each round uses three fresh pages for each provider. It also writes and deletes 1,000 rows, so a table of 1,000 rows gets a new database in every round and one of 10,000 rows after ten. The order rotates and then reverses, after one warmup round. The runner calculates the expected rows itself and stops at the first wrong result. Before the next step and before it closes a page it waits until no tab reads the table, because the Dexie adapter reads all of it again after its first load and after each write. That adapter confirms a write before this read. Until the read ends, the list shows the row as it was before the write. In Chromium, `memory` has the JavaScript heap after a forced collection, before the collection opens (`empty`) and with the first list (`open`).
+
+A collection that holds the whole table answers later queries without IndexedDB, so the comparison includes the cases that favour it: small tables, the next page, totals and changes from another tab.
+
+The files `results/tanstack-*.json` hold every sample, and `tanstack-summary.json` compares them. A ratio below one means that QuarkStore took less time. These runs have 16 rounds in Chromium and 8 in Firefox and in a worker of WebKit, on a Windows 11 computer that was also running other programs. The timer of WebKit has steps of 1 ms.
+
 ## Physical devices
 
 Install the existing QR dependency with `npm ci --prefix bench/advanced --workspaces=false --ignore-scripts`. Run `npm run test:db-phones` without arguments to verify two contexts on each desktop engine. Run `npm run test:db-phones -- 192.168.1.23` with this computer's actual private Wi-Fi address for LAN testing. Use a trusted test network. The server defaults to an ephemeral port and a random session URL. It runs for one hour, or for the number of hours in `PHONE_HOURS`, and stores only synthetic test documents in an in-memory SQLite database.

@@ -18,7 +18,7 @@ const root = 'https://jeanribeiro.dev/quarkstore/'
 // Published archives can differ from local packs in executable bits and Wasm build output.
 const release = process.env.QUARKSTORE_RELEASE_DIR
 const reviewed = release && JSON.parse(readFileSync(join(release, 'release.json'), 'utf8'))
-if (release) assert.equal(reviewed.length, 14)
+if (release) assert.equal(reviewed.length, 15)
 mkdirSync(dir, { recursive: true })
 const manifest = []
 const packages = []
@@ -41,7 +41,7 @@ const index = [
   '- [Package metadata](' +
     root +
     'platform/packages.json): Exports, dependencies, peers, versions and hashes.',
-  '- [Complete reference](' + root + 'llms-full.txt): Plain Markdown for all 14 packages.',
+  '- [Complete reference](' + root + 'llms-full.txt): Plain Markdown for all 15 packages.',
   '- [Measurements](' + root + 'db-benchmarks): Methods, slower cases and raw samples.',
   '',
   '## Packages',
@@ -114,7 +114,7 @@ try {
 } finally {
   rmSync(stage, { recursive: true, force: true })
 }
-assert.equal(new Set(packages.map((p) => p.archive)).size, 14)
+assert.equal(new Set(packages.map((p) => p.archive)).size, 15)
 writeFileSync(dir + 'manifest.json', JSON.stringify(manifest, null, 2))
 writeFileSync(dir + 'packages.json', JSON.stringify(packages, null, 2) + '\n')
 writeFileSync('site/public/llms.txt', index.join('\n') + '\n')

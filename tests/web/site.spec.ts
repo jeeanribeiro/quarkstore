@@ -499,8 +499,8 @@ test('query demo reads the selected index and exposes agent resources', async ({
     expect(await response.text()).toContain('@quarkstore/db')
   }
   const catalog = await (await request.get('./platform/packages.json')).json()
-  expect(catalog).toHaveLength(14)
-  expect(new Set(catalog.map((p: { archive: string }) => p.archive)).size).toBe(14)
+  expect(catalog).toHaveLength(15)
+  expect(new Set(catalog.map((p: { archive: string }) => p.archive)).size).toBe(15)
   const versions = new Map(
     readdirSync('packages').map((id) => {
       const pkg = JSON.parse(readFileSync('packages/' + id + '/package.json', 'utf8'))

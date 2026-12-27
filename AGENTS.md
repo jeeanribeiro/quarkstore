@@ -6,6 +6,7 @@ This is an npm workspace. Use English for repository content, examples, document
 
 - `packages/db/src/index.ts` contains the native IndexedDB implementation. `relations.ts` holds `include` and `summary.ts` holds `summarize`, so an app that imports neither leaves both out of its bundle. The separate migration entry is in `packages/db/src/migrate.ts`. Keep the database independent of frameworks, Dexie, Wasm and HTTP.
 - `packages/reactive` owns invalidation and subscriptions. React, Vue and Svelte bindings consume the same results.
+- `packages/tanstack-db` turns the requests of TanStack DB into indexed reads. `request.ts` translates a request and `loader.ts` keeps its rows current. It takes both databases as peer dependencies.
 - `packages/sync` includes a browser client and two Node-only servers, `server.ts` for SQLite and `postgres.ts` for Postgres. Both use the protocol in `service.ts`. Keep server imports off the client path. Preserve the transaction that records the outbox intent.
 - `packages/core` is the string-key API. `packages/quarkstore` ships as `quarkstore-idb`. The distinct `packages/idb` ships as `@quarkstore/idb`. Read the localForage, idb-keyval and Dexie READMEs before changing compatibility behavior.
 - `site/` contains VitePress source. Platform pages include the package READMEs. `scripts/platform-site.mjs` produces the catalog, archives and agent documentation at build time.

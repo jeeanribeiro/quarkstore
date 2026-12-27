@@ -4,6 +4,7 @@ import { createStore, get, set, setMany, type UseStore } from '../packages/idb-k
 import { getManyDense, setManySettled } from '../packages/idb-keyval/src/batch.js'
 import { createCache } from '../packages/quarkstore/src/cache.js'
 import { drop } from '../packages/quarkstore/src/engine.js'
+import { privateWindow } from './private-window.js'
 const store = () => createStore(crypto.randomUUID(), 'files')
 const ids = Array.from({ length: 48 }, (_, i) => 'file-' + String(i).padStart(2, '0'))
 
@@ -155,6 +156,7 @@ test('factory-scoped caches isolate identical names, TTL and eviction', async ()
 test('batch recovery does not replay a quota failure or an unknown commit outcome', async () => {
   const use = store()
   await set('stable', 'old', use)
+  const { put } = IDBObjectStore.prototype
   const issue = vi.spyOn(IDBObjectStore.prototype, 'put')
   try {
     issue.mockImplementationOnce(() => {
@@ -172,29 +174,83 @@ test('batch recovery does not replay a quota failure or an unknown commit outcom
     expect(issue).toHaveBeenCalledTimes(1)
     expect(await get('stable', use)).toBe('old')
     issue.mockClear()
-    const commit = vi.spyOn(IDBTransaction.prototype, 'commit')
-    const failure = new Error('commit interrupted')
-    try {
-      commit.mockImplementationOnce(function (this: IDBTransaction) {
-        this.abort()
-        throw failure
-      })
-      await expect(
-        setManySettled(
-          [
-            ['stable', 1],
-            ['two', 2],
-          ],
-          use,
-        ),
-      ).rejects.toBe(failure)
-      expect(issue).toHaveBeenCalledTimes(2)
-      expect(await get('stable', use)).toBe('old')
-    } finally {
-      commit.mockRestore()
-    }
+    issue.mockClear()
+    // The browser gives up after it has accepted both requests.
+    issue.mockImplementation(function (this: IDBObjectStore, value, key) {
+      const request = put.call(this, value, key)
+      if (key === 'two') request.onsuccess = () => this.transaction.abort()
+      return request
+    })
+    await expect(
+      setManySettled(
+        [
+          ['stable', 1],
+          ['two', 2],
+        ],
+        use,
+      ),
+    ).rejects.toMatchObject({ name: 'AbortError' })
+    expect(issue).toHaveBeenCalledTimes(2)
+    expect(await get('stable', use)).toBe('old')
+    expect(await get('two', use)).toBeUndefined()
   } finally {
     issue.mockRestore()
+  }
+})
+
+test('files in a batch wait for the request before them and a refused one stores nothing', async () => {
+  const use = store()
+  await set('a', 'old', use)
+  const commit = vi.spyOn(IDBTransaction.prototype, 'commit')
+  const file = (text: string) => ({ file: new Blob([text]) })
+  const text = async (key: string) => (await get<{ file: Blob }>(key, use))!.file.text()
+  try {
+    vi.stubGlobal('navigator', { vendor: 'Apple Computer, Inc.' })
+    const results = await setManySettled(
+      [
+        ['a', 1],
+        ['b', file('b')],
+        ['c', new Map([['file', file('c')]])],
+        ['d', 4],
+        ['e', file('e')],
+      ],
+      use,
+    )
+    expect(results.every((result) => result.status === 'fulfilled')).toBe(true)
+    expect(await get('a', use)).toBe(1)
+    expect(await text('b')).toBe('b')
+    expect(await text('e')).toBe('e')
+    // One bad value sends the others alone.
+    const mixed = await setManySettled(
+      [
+        ['a', 2],
+        ['b', file('new')],
+        ['c', () => 0],
+      ],
+      use,
+    )
+    expect(mixed.map((result) => result.status)).toEqual(['fulfilled', 'fulfilled', 'rejected'])
+    expect(await text('b')).toBe('new')
+    // Only the two single writes that followed committed early.
+    expect(commit).toHaveBeenCalledTimes(2)
+    const refused = privateWindow()
+    for (const entries of [
+      ['new', file('b')],
+      [file('a'), 'new'],
+      ['new', 'new', file('c'), file('d')],
+    ])
+      await expect(
+        setManySettled(
+          entries.map((entry, i) => ['abcd'[i], entry]),
+          use,
+        ),
+      ).rejects.toMatchObject({ name: 'UnknownError' })
+    expect(refused).toHaveLength(3)
+    expect(await get('a', use)).toBe(2)
+    expect(await text('b')).toBe('new')
+  } finally {
+    vi.unstubAllGlobals()
+    commit.mockRestore()
   }
 })
 

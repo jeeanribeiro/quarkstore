@@ -1,4 +1,4 @@
-import { cmp, guard, meta, synchronous, valid } from './internal.js'
+import { cmp, guard, holdsBlob, inOrder, meta, quiet, synchronous, valid, webkit } from './internal.js'
 
 type Key = IDBValidKey
 export type Field<T> = {
@@ -748,7 +748,9 @@ export class Database<S extends Spec = any> {
       let serial = false,
         predict: unknown,
         rowFirst: unknown,
-        clock: IDBRequest | undefined
+        clock: IDBRequest | undefined,
+        asked = 0,
+        slow = false
       let prediction = 0,
         index = 0,
         revision = 0,
@@ -806,19 +808,21 @@ export class Database<S extends Spec = any> {
         if (q.resume && (e as DOMException)?.name === 'TransactionInactiveError') idle()
         else fail(e)
       }
-      // A native request also proves that this continuation is still in an
-      // active transaction task, even if another request has yet to complete.
-      const check = () => {
+      // IndexedDB looks at the transaction before it looks at the key. NaN is no key, so it
+      // sends no request and only tells whether this task may still use the transaction, even
+      // while a request has yet to complete. A valid key also keeps the transaction open until
+      // its result shows whether the callback went on.
+      const check = (key: number) => {
         checking = false
         try {
-          internal.getKey(0).onsuccess = () => {
+          internal.getKey(key).onsuccess = () => {
             if (q.active && !current) idle()
           }
-          if (q.failure) fail(q.failure.error)
-          else if (!current && !q.active) next()
         } catch (e) {
-          requestFailed(e)
+          if ((e as DOMException).name !== 'DataError') return requestFailed(e)
         }
+        if (q.failure) fail(q.failure.error)
+        else if (!current && !q.active) next()
       }
       const next = (value?: unknown, request?: IDBRequest) => {
         try {
@@ -827,6 +831,18 @@ export class Database<S extends Spec = any> {
             current.request = request
             current.done = true
             current.resolve?.(result(current))
+            if (asked) {
+              const now = performance.now()
+              if (now - asked < 8) {
+                asked = 0
+                clock ??= internal.get('revision')
+              } else {
+                // A chained revision comes at once on such a page. A predicted one takes a frame.
+                if (slow) predict = false
+                slow = true
+                asked = now
+              }
+            }
           }
           // Drain queued writes iteratively, including large synchronous batches.
           while (index < q.length) {
@@ -841,14 +857,15 @@ export class Database<S extends Spec = any> {
           }
           if (q.active) {
             current = undefined
-            // Let the ticket reaction and its await continuation issue the
-            // next request first. Longer microtask chains can still resume.
-            queueMicrotask(() =>
-              queueMicrotask(() => {
-                if (!current && q.active) check()
-              }),
-            )
-            return
+            // Let the callback issue its next request first, also after a helper of its own or
+            // Promise.all. Longer microtask chains can still resume.
+            let hops = 10
+            const wait = () => {
+              if (current || !q.active) return
+              if (hops--) queueMicrotask(wait)
+              else check(0)
+            }
+            return wait()
           }
           // A callback's requests never wait behind a check. Its results are events of this
           // transaction, and a browser can resume a wait on something else inside one of them,
@@ -860,7 +877,7 @@ export class Database<S extends Spec = any> {
           last = value as R
           resultRequest = request
           if (!changes.length) return
-          const req = clock ?? internal.get('revision')
+          const req = (clock ??= internal.get('revision'))
           // The revision may already be available by the time the updater runs.
           if (req.readyState === 'done') {
             internal.put((revision = (req.result ?? 0) + 1), 'revision')
@@ -893,8 +910,17 @@ export class Database<S extends Spec = any> {
         // first. A warm updater can overlap the row and revision requests.
         const pipeline = !q.readonly && !serial && commands.length
         predict = pipeline && !hint.stale
-        rowFirst = predict && warm && hint.value && (commands[0] as UpdateCommand<unknown>)[updating]
-        if (pipeline && !rowFirst) clock = internal.get('revision')
+        // An ordinary write in WebKit sends its row first too, because the row can hold a Blob.
+        // A callback there reads the revision along with its second request, or last if results
+        // take a frame each. The revision would hold the first result back for one more.
+        const late = pipeline && q.active !== undefined && webkit()
+        if (late) asked = performance.now()
+        else {
+          rowFirst = (commands[0] as UpdateCommand<unknown>)?.[updating]
+            ? predict && warm && hint.value
+            : pipeline && webkit()
+          if (pipeline && !rowFirst) clock = internal.get('revision')
+        }
         if (q.failure) return fail(q.failure.error)
         if (q.active)
           q.resume = () => {
@@ -902,7 +928,7 @@ export class Database<S extends Spec = any> {
             else if (!checking) {
               // One activity check covers a synchronous burst or callback settlement.
               checking = true
-              queueMicrotask(check)
+              queueMicrotask(() => check(NaN))
             }
           }
         next()
@@ -1617,38 +1643,39 @@ export class Query<
       this.select(
         store,
         ({ rows }) => {
-          let last: unknown
+          const edits: Change[] = []
+          let last: unknown,
+            pending = 0
+          const broken = (e: unknown) => fail(unstorable(e, this.name, [last]))
           try {
-            let changed = 0,
-              pending = 0
             for (const row of rows) {
               const old = structuredClone(row),
                 key = old[this.definition.key as P] as Key
-              const value = applyChange(this, row, change, key)
-              last = value
-              if (value === undefined) continue
-              const write = value === null ? store.delete(key) : store.put(value)
-              changed++
-              pending++
-              write.onsuccess = () => {
-                try {
-                  emit({
-                    table: this.name,
-                    key,
-                    old,
-                    value: value ?? undefined,
-                    known: true,
-                    deleted: value === null,
-                  })
-                  if (!--pending) next(changed)
-                } catch (e) {
-                  fail(e)
-                }
-              }
+              last = applyChange(this, row, change, key)
+              if (last !== undefined)
+                edits.push({
+                  table: this.name,
+                  key,
+                  old,
+                  value: last ?? undefined,
+                  known: true,
+                  deleted: last === null,
+                })
             }
-            if (!pending) next(0)
+            pending = edits.length
+            if (!pending) return next(0)
+            const values = edits.map(({ value }) => value)
+            const send = (i: number) => {
+              last = values[i]
+              const write = edits[i].deleted ? store.delete(edits[i].key!) : store.put(last)
+              write.onsuccess = guard(fail, () => {
+                emit(edits[i])
+                if (!--pending) next(edits.length)
+              })
+            }
+            inOrder(store, values, send, broken)
           } catch (e) {
-            fail(unstorable(e, this.name, [last]))
+            broken(e)
           }
         },
         fail,
@@ -1862,8 +1889,11 @@ export class Store<
       const group = batch && !hooks && detailed ? { table } : undefined
       const deleted = method === 'delete' || method === 'clear'
       const split = !serial && probe?.remaining && count > 8 ? 6 : 0
-      const wait = serial || split || hooks || waitForResult
-      if (detailed || split || (serial && count > 1)) {
+      // The only request of a transaction needs no look at its value.
+      const files =
+        !deleted && (count > 1 || replaced || this.commands) && webkit() ? values.map(holdsBlob) : []
+      const wait = serial || split || hooks || waitForResult || files.includes(true)
+      if (detailed || split || files.includes(true) || (serial && count > 1)) {
         values =
           method === 'delete' ? values.map((key) => exactKey(table, key).lower) : snapshot(this, values)
       }
@@ -1871,12 +1901,14 @@ export class Store<
       // result before the callback can resume.
       let last: IDBRequest | undefined
       const send = (start: number) => {
-        const end = serial ? start + 1 : !start && split ? split : count
+        let end = serial ? start + 1 : !start && split ? split : count
+        // A row with a Blob waits for the rows before it, unless they end with another Blob.
+        for (let i = start + 1; i < end; ++i) if (files[i] && !files[i - 1]) end = i
         for (let i = start; i < end; ++i) {
           const value = values[i]
           let req: IDBRequest, previous: IDBRequest | undefined
           try {
-            if (replaced) {
+            if (replaced && !files[i]) {
               const id = method === 'delete' ? value : value?.[this.definition.key]
               if (valid(id)) previous = store.get(id)
             }
@@ -1921,10 +1953,10 @@ export class Store<
               }
               if (!resume) return
               if (end === count) return next(batch ? undefined : req.result)
-              if (split !== end) return send(end)
+              if (split !== end) return proceed(end)
               const rest = () => {
                 serial = probe!.serial
-                send(end)
+                proceed(end)
               }
               // The first requests looked slow. Find out why before sending the rest.
               if (unsettled(probe)) calibrate(probe!, store, rest, fail)
@@ -1935,7 +1967,12 @@ export class Store<
           }
         }
       }
-      send(0)
+      const proceed = (start: number) => {
+        // Only the first row of an ordinary write has nothing ahead of it.
+        if (files[start] && (start || this.commands)) quiet(store, fail, () => send(start))
+        else send(start)
+      }
+      proceed(0)
       if (!wait) {
         if (!this.commands && !batch) return next(undefined, last)
         if (!batch) cmd.request = last
@@ -1961,6 +1998,7 @@ export class Store<
       const store = tx.objectStore(this.name)
       const apply = (row: T | undefined, cursor?: IDBCursorWithValue | null) => {
         let value: T | undefined
+        const broken = (e: unknown) => fail(unstorable(e, this.name, [value]))
         try {
           if (row === undefined) return next()
           const observed =
@@ -1978,47 +2016,53 @@ export class Store<
           // changes the object. Only scalar data properties can be copied.
           const copy =
             !observed && command.following && value !== undefined ? flatSnapshot(value) : undefined
-          const write =
-            value === undefined
-              ? cursor
-                ? cursor.delete()
-                : store.delete(key as Key)
-              : cursor
-                ? cursor.update(value)
-                : store.put(value)
-          const entry: Change = observed
-            ? {
-                table: this.name,
-                key: key as Key,
-                old,
-                value,
-                known: true,
-                deleted: value === undefined,
-              }
-            : { table: this.name }
-          // No success callback or retained row for an ordinary point update.
-          // The outer promise still settles only at transaction completion.
-          if (!serial && !copy && !this.db.hooks.size && !(observed && this.commands)) {
-            emit(entry)
-            next(value)
-            return
-          }
-          write.onsuccess = () => {
-            try {
-              if (
-                copy &&
-                Object.hasOwn(copy, this.definition.key) &&
-                (copy as Record<string, unknown>)[this.definition.key] === key
-              )
-                command.following!.row = copy
+          const send = () => {
+            const write =
+              value === undefined
+                ? cursor
+                  ? cursor.delete()
+                  : store.delete(key as Key)
+                : cursor
+                  ? cursor.update(value)
+                  : store.put(value)
+            const entry: Change = observed
+              ? {
+                  table: this.name,
+                  key: key as Key,
+                  old,
+                  value,
+                  known: true,
+                  deleted: value === undefined,
+                }
+              : { table: this.name }
+            // No success callback or retained row for an ordinary point update.
+            // The outer promise still settles only at transaction completion.
+            if (!serial && !copy && !this.db.hooks.size && !(observed && this.commands)) {
               emit(entry)
-              next(this.commands?.active ? structuredClone(value) : value)
-            } catch (error) {
-              fail(error)
+              next(value)
+              return
+            }
+            write.onsuccess = () => {
+              try {
+                if (
+                  copy &&
+                  Object.hasOwn(copy, this.definition.key) &&
+                  (copy as Record<string, unknown>)[this.definition.key] === key
+                )
+                  command.following!.row = copy
+                emit(entry)
+                next(this.commands?.active ? structuredClone(value) : value)
+              } catch (error) {
+                fail(error)
+              }
             }
           }
+          if (webkit() && holdsBlob(value)) {
+            value = structuredClone(value)
+            quiet(store, broken, send)
+          } else send()
         } catch (e) {
-          fail(unstorable(e, this.name, [value]))
+          broken(e)
         }
       }
       if (command.row) {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { resolve } from 'node:path'
 
 declare global {
@@ -15,7 +15,7 @@ declare global {
   }
 }
 
-test.beforeEach(async ({ page }) => {
+async function prepare(page: Page) {
   const modules = {
     core: 'packages/core/dist/index.js',
     localforage: 'packages/localforage/dist/index.js',
@@ -51,7 +51,30 @@ test.beforeEach(async ({ page }) => {
   `,
   })
   await page.waitForFunction(() => !!window.scoped)
-})
+}
+
+async function prepareBatches(page: Page) {
+  for (const file of ['batch', 'index', 'batch-worker', 'compact']) {
+    await page.route('**/' + file + '.js', (route) =>
+      route.fulfill({
+        path: resolve('packages/idb-keyval/dist/' + file + '.js'),
+        contentType: 'text/javascript',
+      }),
+    )
+  }
+  await page.addScriptTag({
+    type: 'module',
+    content: `
+    import * as batch from './batch.js'
+    import * as compact from './compact.js'
+    window.batchApi=batch
+    window.compactApi=compact
+  `,
+  })
+  await page.waitForFunction(() => !!window.compactApi)
+}
+
+test.beforeEach(({ page }) => prepare(page))
 
 test('scoped core opens RC4 data and preserves independent transaction boundaries', async ({
   page,
@@ -130,6 +153,55 @@ test('scoped localForage reads both ways, using effective names and a non-creati
       }
     }),
   ).toEqual(['asyncStorage', 'keep', null, 4, 9, 2, 'NotFoundError', true])
+})
+
+test('many new localForage stores that start together all reach IndexedDB, also from two pages', async ({
+  page,
+  context,
+}) => {
+  const other = await context.newPage()
+  await prepare(other)
+  const write = (target: Page, name: string, stores: string[]) =>
+    target.evaluate(
+      async ([name, stores]) => {
+        const { lf } = window.scoped
+        const all = stores.map((storeName) => lf.createInstance({ name, storeName }))
+        await Promise.all(all.map((db) => db.setItem('key', db.config('storeName'))))
+        const drivers = all.map((db) => db.driver())
+        all.forEach((db) => db.close())
+        return drivers
+      },
+      [name, stores] as const,
+    )
+  const read = (name: string, stores: string[]) =>
+    page.evaluate(
+      async ([name, stores]) => {
+        const { lf } = window.scoped
+        const all = stores.map((storeName) => lf.createInstance({ name, storeName }))
+        const values = await Promise.all(all.map((db) => db.getItem('key')))
+        all.forEach((db) => db.close())
+        return { values, local: localStorage.length }
+      },
+      [name, stores] as const,
+    )
+  const names = (prefix: string, length: number) => Array.from({ length }, (_, i) => prefix + i)
+  const all = names('store', 16)
+  const idb = all.map(() => 'asyncStorage')
+  // A first visit, an update that adds fifteen stores, and two pages with eight stores each.
+  expect(await write(page, 'many-first', all)).toEqual(idb)
+  await write(page, 'many-update', all.slice(0, 1))
+  expect(await write(page, 'many-update', all)).toEqual(idb)
+  const pages = await Promise.all([
+    write(page, 'many-pages', all.slice(0, 8)),
+    write(other, 'many-pages', all.slice(8)),
+  ])
+  expect(pages.flat()).toEqual(idb)
+  // The next visit finds every record.
+  await other.close()
+  await page.reload()
+  await prepare(page)
+  for (const name of ['many-first', 'many-update', 'many-pages'])
+    expect(await read(name, all)).toEqual({ values: all, local: 0 })
 })
 
 test('scoped idb-keyval preserves key identity and both directions of custom store access', async ({
@@ -353,24 +425,7 @@ test('scoped localForage reads dense and sparse groups without fetching unrelate
 test('compact and a real batch worker share records, recover failed files and preserve constraints', async ({
   page,
 }) => {
-  for (const file of ['batch', 'index', 'batch-worker', 'compact']) {
-    await page.route('**/' + file + '.js', (route) =>
-      route.fulfill({
-        path: resolve('packages/idb-keyval/dist/' + file + '.js'),
-        contentType: 'text/javascript',
-      }),
-    )
-  }
-  await page.addScriptTag({
-    type: 'module',
-    content: `
-    import * as batch from './batch.js'
-    import * as compact from './compact.js'
-    window.batchApi=batch
-    window.compactApi=compact
-  `,
-  })
-  await page.waitForFunction(() => !!window.compactApi)
+  await prepareBatches(page)
   const results = await page.evaluate(async () => {
     const compact = window.compactApi
     const keyval = window.scoped.kv
@@ -454,4 +509,183 @@ test('compact and a real batch worker share records, recover failed files and pr
     true,
     ['number', 'text', { a: 42 }],
   ])
+})
+
+test('a file inside a value is stored or rejected, alone and behind other writes', async ({ page }) => {
+  await prepareBatches(page)
+  const { native, results } = await page.evaluate(async () => {
+    const { core, lf, kv } = window.scoped
+    const file = () => ({ file: new Blob(['hello']) })
+    // A private window of WebKit refuses files. Ask the browser without a library.
+    const native = await new Promise<string>((resolve) => {
+      const open = indexedDB.open('native')
+      open.onupgradeneeded = () => open.result.createObjectStore('files')
+      open.onsuccess = () => {
+        const tx = open.result.transaction('files', 'readwrite')
+        tx.objectStore('files').put(file(), 'b')
+        tx.oncomplete = () => resolve('stored')
+        tx.onabort = () => resolve(tx.error!.name)
+      }
+    })
+    const single = lf.createInstance({ name: 'files', storeName: 'single' })
+    const group = lf.createInstance({ name: 'files', storeName: 'group', batching: 'atomic' })
+    const plain = core.createStore<Record<string, unknown>>({ name: 'files', storeName: 'plain' })
+    const atomic = core.createStore<Record<string, unknown>>({
+      name: 'files',
+      storeName: 'atomic',
+      batching: 'atomic',
+    })
+    const use = kv.createStore('keyval-files', 'files')
+    const forage = (db: typeof single) => ({
+      set: (key: string, value: unknown) => db.setItem(key, value),
+      get: (key: string) => db.getItem(key),
+    })
+    const stores = {
+      single: forage(single),
+      group: forage(group),
+      plain,
+      atomic,
+      keyval: {
+        set: (key: string, value: unknown) => kv.set(key, value, use),
+        get: (key: string) => kv.get(key, use),
+      },
+    }
+    const settled = async (entries: [string, unknown][]) => {
+      for (const result of await window.batchApi.setManySettled(entries, use))
+        if (result.status === 'rejected') throw result.reason
+    }
+    const cases: [keyof typeof stores, boolean, () => Promise<unknown>][] = [
+      ['single', false, () => single.setItem('b', file())],
+      ['group', true, () => Promise.all([group.setItem('a', 'new'), group.setItem('b', file())])],
+      ['plain', false, () => plain.set('b', file())],
+      ['plain', false, () => plain.update('b', file)],
+      [
+        'plain',
+        true,
+        () =>
+          plain.setMany([
+            ['a', 'new'],
+            ['b', file()],
+          ]),
+      ],
+      ['atomic', true, () => Promise.all([atomic.set('a', 'new'), atomic.set('b', file())])],
+      ['atomic', true, () => Promise.all([atomic.set('b', file()), atomic.set('a', 'new')])],
+      ['keyval', false, () => kv.set('b', file(), use)],
+      ['keyval', false, () => kv.update('b', file, use)],
+      ['keyval', false, () => window.compactApi.set('b', file(), use)],
+      [
+        'keyval',
+        true,
+        () =>
+          kv.setMany(
+            [
+              ['b', file()],
+              ['a', 'new'],
+            ],
+            use,
+          ),
+      ],
+      [
+        'keyval',
+        true,
+        () =>
+          settled([
+            ['a', 'new'],
+            ['b', file()],
+          ]),
+      ],
+    ]
+    const results = []
+    for (const [name, batch, write] of cases) {
+      const store = stores[name]
+      await store.set('a', 'old')
+      await store.set('b', 'old')
+      const outcome = await write().then(
+        () => 'stored',
+        (error) => error.name,
+      )
+      const b: any = await store.get('b')
+      results.push([batch, outcome, await store.get('a'), b?.file ? await b.file.text() : b])
+    }
+    for (const db of [single, group, plain, atomic]) db.close()
+    return { native, results }
+  })
+  expect(results).toHaveLength(12)
+  for (const [batch, ...result] of results)
+    expect(result).toEqual(
+      native === 'stored' ? ['stored', batch ? 'new' : 'old', 'hello'] : [native, 'old', 'old'],
+    )
+})
+
+test('a value that does not fit rejects, and the rest of its batch is not stored', async ({
+  playwright,
+  browserName,
+  baseURL,
+}) => {
+  test.skip(browserName === 'webkit', 'WebKit has no setting for a small quota.')
+  const browser = await playwright[browserName].launch(
+    browserName === 'firefox'
+      ? { firefoxUserPrefs: { 'dom.quotaManager.temporaryStorage.fixedLimit': 4096 } }
+      : {},
+  )
+  try {
+    const page = await browser.newPage({ baseURL })
+    if (browserName === 'chromium') {
+      const session = await page.context().newCDPSession(page)
+      const { origin } = new URL(baseURL!)
+      await session.send('Storage.overrideQuotaForOrigin', { origin, quotaSize: 2e6 })
+    }
+    await prepare(page)
+    await prepareBatches(page)
+    const results = await page.evaluate(async () => {
+      const { core, lf, kv } = window.scoped
+      const big = new Uint8Array(6e6)
+      for (let i = 0; i < big.length; i += 65536) crypto.getRandomValues(big.subarray(i, i + 65536))
+      const entries: [string, unknown][] = [
+        ['a', 'new'],
+        ['b', big],
+        ['c', 'new'],
+      ]
+      const group = lf.createInstance({ name: 'full', storeName: 'group', batching: 'atomic' })
+      const store = core.createStore<Record<string, unknown>>({
+        name: 'full',
+        storeName: 'core',
+        batching: 'atomic',
+      })
+      const use = kv.createStore('full-keyval', 'files')
+      const writes: (() => Promise<unknown>)[] = [
+        () => group.setItem('b', big),
+        () => Promise.all(entries.map(([key, value]) => group.setItem(key, value))),
+        () => store.set('b', big),
+        () => store.setMany(entries),
+        () => Promise.all(entries.map(([key, value]) => store.set(key, value))),
+        () => kv.set('b', big, use),
+        () => kv.setMany(entries, use),
+        () => window.batchApi.setManySettled(entries, use),
+      ]
+      const names = []
+      for (const write of writes) {
+        names.push(
+          await write().then(
+            () => 'stored',
+            (error) => error.name,
+          ),
+        )
+        // The next writing transaction of Firefox only takes deletions.
+        await Promise.all([group.removeItem('x'), store.delete('x'), kv.del('x', use)])
+      }
+      const left = [await group.keys(), await store.keys(), await kv.keys(use)]
+      // Small values still fit.
+      await Promise.all([group.setItem('a', 1), store.set('a', 1), kv.set('a', 1, use)])
+      group.close()
+      store.close()
+      return { names, left }
+    })
+    expect(results).toEqual({
+      names: Array(8).fill('QuotaExceededError'),
+      left: [[], [], []],
+    })
+  } finally {
+    await browser.close()
+  }
 })

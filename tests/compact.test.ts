@@ -113,21 +113,24 @@ test('compact retries asynchronous open failures and rejects constraint failures
   expect(await tiny.get('a', store)).toBeUndefined()
 })
 
-test('serial submission keeps one transaction, aborts late errors and never replays a failed commit', async () => {
+test('serial submission keeps one transaction, aborts late errors and never replays them', async () => {
   vi.stubGlobal('window', { WebKitPoint: class {} })
   vi.stubGlobal('navigator', { platform: 'Win32' })
   const use = createStore(crypto.randomUUID(), 'files')
   const entries = Array.from({ length: 48 }, (_, i) => [String(i), i] as const)
-  const commits = vi.spyOn(IDBTransaction.prototype, 'commit')
+  const opened = vi.spyOn(IDBDatabase.prototype, 'transaction')
+  const { put } = IDBObjectStore.prototype
+  const failure = new Error('interrupted')
+  const puts = vi.spyOn(IDBObjectStore.prototype, 'put')
   try {
     expect(preferBatchWorker()).toBe(true)
     expect((await setManySettled(entries, use)).every((x) => x.status === 'fulfilled')).toBe(true)
-    expect(commits).toHaveBeenCalledTimes(1)
-    const failure = new Error('interrupted')
-    commits.mockImplementationOnce(function (this: IDBTransaction) {
-      this.abort()
-      throw failure
+    expect(opened).toHaveBeenCalledTimes(1)
+    puts.mockImplementation(function (this: IDBObjectStore, value, key) {
+      if (key === '1') throw failure
+      return put.call(this, value, key)
     })
+    puts.mockClear()
     await expect(
       setManySettled(
         [
@@ -137,6 +140,8 @@ test('serial submission keeps one transaction, aborts late errors and never repl
         use,
       ),
     ).rejects.toBe(failure)
+    expect(puts).toHaveBeenCalledTimes(2)
+    puts.mockRestore()
     expect(await getMany(['0', '1'], use)).toEqual([0, 1])
     const result = await setManySettled(
       [
@@ -149,7 +154,8 @@ test('serial submission keeps one transaction, aborts late errors and never repl
     expect(result.map((x) => x.status)).toEqual(['fulfilled', 'rejected', 'fulfilled'])
     expect(await get('1', use)).toBe(1)
   } finally {
-    commits.mockRestore()
+    puts.mockRestore()
+    opened.mockRestore()
     vi.unstubAllGlobals()
   }
 })

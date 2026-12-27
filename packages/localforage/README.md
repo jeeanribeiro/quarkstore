@@ -34,8 +34,28 @@ try {
 - The default order is IndexedDB, WebSQL if registered externally, then localStorage. Only IndexedDB and localStorage ship as built-in drivers.
 - Default database `localforage` and store `keyvaluepairs`. Missing records read as `null`. localStorage uses the legacy key prefixes. As in localForage, the default store prefix includes other named stores under the same database when clearing localStorage. Back up before any clear or drop.
 - `getSerializer()` exposes the JSON and binary encodings. `defineDriver` accepts localForage-style driver objects with synchronous or asynchronous availability checks. Check each plugin independently.
-- Concurrent `getItem` calls on one instance may share a read transaction. Every standalone write waits for its own commit. With `batching: 'atomic'` adjacent non-Blob set and remove operations can share rollback.
-- Compatible instances may reuse the most recent live connection to the same database. Each store retains its own request queue. A single read returns at request success. Await pending operations before switching drivers. `close()` releases only the caller's handle after accepted work. Schema changes retire the shared connection and trigger a fresh check on the next operation.
+- Concurrent `getItem` calls on one instance may share a read transaction. Every read returns with its result, before the end of its transaction, also `keys`, `key`, `length` and `iterate`. Every standalone write waits for its own commit. With `batching: 'atomic'` adjacent non-Blob set and remove operations can share rollback.
+- Compatible instances may reuse the most recent live connection to the same database. Each store retains its own request queue. Instances that need new stores at the same time share one upgrade, which creates all of them. Await pending operations before switching drivers. `close()` releases only the caller's handle after accepted work. Schema changes retire the shared connection and trigger a fresh check on the next operation.
+- WebKit refuses files in a private window. `setItem` rejects there when a file is part of the value, as in `{ title, photo }`. A Blob that is the whole value is saved as text instead, as in localForage.
+
+## Values that 1.0.0 left in localStorage
+
+Version 1.0.0 could send new stores to localStorage when an app opened ten or more of them at once in one database. This version keeps every store in IndexedDB, so it does not see those values. Open the same store with each driver to copy them back:
+
+```js
+import storage from '@quarkstore/localforage'
+
+const options = { name: 'app', storeName: 'drafts' }
+const current = storage.createInstance({ ...options, driver: storage.INDEXEDDB })
+const previous = storage.createInstance({ ...options, driver: storage.LOCALSTORAGE })
+for (const key of await previous.keys()) {
+  if ((await current.getItem(key)) === null) {
+    await current.setItem(key, await previous.getItem(key))
+  }
+}
+```
+
+Values that are already in IndexedDB stay. Check the result before you delete the old ones with `previous.removeItem(key)`.
 
 ## TypeScript
 

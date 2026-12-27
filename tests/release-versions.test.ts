@@ -8,7 +8,8 @@ const readme = read('README.md')
 
 test('the release announcement, changelog and upgrade instructions match the packages', () => {
   const db = version('db')
-  const entry = read('CHANGELOG.md').split(/^## /m)[1]
+  // Changes that wait for the next release come first, without a version.
+  const entry = read('CHANGELOG.md').split(/^## (?!Unreleased\n)/m)[1]
   expect(entry.split(' · ')[0]).toBe(db)
   expect(entry.split('\n\n')[1]).toContain('Wasm moves to ' + version('wasm') + '.')
   expect(readme.match(/^> \*\*QuarkStore ([^\s*]+)/m)?.[1]).toBe(db)

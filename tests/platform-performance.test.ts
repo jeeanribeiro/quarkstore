@@ -1029,3 +1029,61 @@ test('the requests of a check that is due are not counted as gaps of the page', 
     db.close()
   }
 })
+
+test('a callback in WebKit reads the revision with its second request, or last on a slow page', async () => {
+  vi.stubGlobal('navigator', { vendor: 'Apple Computer, Inc.' })
+  const db = make()
+  const connection = await db.open()
+  const proto = IDBObjectStore.prototype
+  const requests: string[] = []
+  const spies = (['get', 'put', 'getKey'] as const).map((method) => {
+    const native = proto[method]
+    return vi.spyOn(proto, method).mockImplementation(function (
+      this: IDBObjectStore,
+      ...args: unknown[]
+    ) {
+      const request = Reflect.apply(native, this, args)
+      requests.push(this.name === '$quark' ? method + '*' : method)
+      return request
+    })
+  })
+  let time = 0,
+    gap = 0
+  spies.push(vi.spyOn(performance, 'now').mockImplementation(() => (time += gap)) as never)
+  const save = async (count: number) => {
+    requests.length = 0
+    await db.transaction(['items'], async (tx) => {
+      for (let id = 1; id <= count; id++) await tx.items.put(record(id))
+    })
+    return requests.join(' ')
+  }
+  // Another connection moves the revision, so the next prediction is wrong.
+  const elsewhere = (revision: number) =>
+    new Promise<void>((resolve) => {
+      const tx = connection.transaction('$quark', 'readwrite')
+      tx.objectStore('$quark').put(revision, 'revision')
+      tx.oncomplete = () => resolve()
+    })
+  try {
+    gap = 1
+    expect(await save(1)).toBe('put get* put*')
+    expect(await save(3)).toBe('put get* put put put*')
+    await elsewhere(10)
+    // The revision arrives with the second result. Nothing has to be predicted or corrected.
+    expect(await save(3)).toBe('put get* put put put*')
+    expect(await db.metadata('revision')).toBe(11)
+    await elsewhere(20)
+    expect(await save(1)).toBe('put get* put* put*')
+    expect(await db.metadata('revision')).toBe(21)
+    gap = 20
+    expect(await save(1)).toBe('put get* put*')
+    expect(await save(3)).toBe('put put put get* put*')
+    await elsewhere(30)
+    expect(await save(3)).toBe('put put put get* put*')
+    expect(await db.metadata('revision')).toBe(31)
+  } finally {
+    for (const spy of spies) spy.mockRestore()
+    vi.unstubAllGlobals()
+    db.close()
+  }
+})

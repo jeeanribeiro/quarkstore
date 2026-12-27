@@ -1,5 +1,30 @@
 # Changelog
 
+## Unreleased
+
+Fixes for DB and for the string-key packages. The public APIs and the formats on disk stay the same.
+
+### Data that could get lost
+
+- **Many new stores at once.** With `@quarkstore/localforage`, an app that opened ten or more new stores of one database at the same time could get some of them in localStorage. On the next visit those values were missing. The stores are now created together in one upgrade and always stay in IndexedDB. An upgrade by another tab no longer ends in `Concurrent schema changes`, also in `quarkstore-idb`. See [how to copy back the values](packages/localforage/README.md#values-that-100-left-in-localstorage) that 1.0.0 left in localStorage. ([#1](https://github.com/jeeanribeiro/quarkstore/issues/1))
+- **Files that the browser refuses.** WebKit does not store a `Blob` or a `File` in a private window. `@quarkstore/localforage`, `@quarkstore/idb-keyval`, `@quarkstore/core` and `quarkstore-idb` reported such a write as saved. It now rejects. ([#2](https://github.com/jeeanribeiro/quarkstore/issues/2))
+- **Full disk in Firefox.** `setMany`, `setManySettled` and calls grouped with `batching: 'atomic'` asked for an early commit. When one value of a batch did not fit on the disk, Firefox kept the others and reported success. A batch now leaves the commit to the browser and rolls back as a whole. Only single writes still commit early.
+- **A database that stopped answering.** In the same private windows, a DB write with a file could stay without an answer and block its table until the page was loaded again. It now rejects with the error of the browser, and the database keeps working. This covers `put`, `add`, `bulkPut`, `update`, `updateAll`, transactions, imports and restores. ([#3](https://github.com/jeeanribeiro/quarkstore/issues/3))
+
+### Fewer requests
+
+- A DB transaction with a callback no longer sends requests of its own to check that the callback is still inside the transaction, unless the callback keeps it waiting. In WebKit windows it also reads the revision later. In the WebKit build for Windows, the first save of a search index with two rows takes 82 ms instead of 125 ms. Dexie takes 79 ms there. A first `put` outside a transaction still takes about 51 ms there, against 20 ms with Dexie. ([#5](https://github.com/jeeanribeiro/quarkstore/issues/5))
+- Every read of `@quarkstore/localforage` returns with its result instead of at the end of its transaction, and four `getItem` calls at the same time share a transaction. In WebKit windows each call has its own. In that WebKit build, three reads on a new page take 20 ms instead of 36 ms, the same as in localForage. A hundred reads at once take 29% less time than in 1.0.0 in Chromium and 14% less in Firefox, and `iterate` is about as fast as in localForage. ([#6](https://github.com/jeeanribeiro/quarkstore/issues/6))
+
+### Types
+
+- CommonJS files compiled with `node16` or `nodenext` can import the types of `@quarkstore/localforage`, such as `LocalForage` and `CompatOptions`. ([#4](https://github.com/jeeanribeiro/quarkstore/issues/4))
+
+### What it costs
+
+- `setMany` of two entries takes 10% to 23% longer than in 1.0.0, and of five entries 4% to 14% longer. That is the price of the rollback on a full disk, and about the speed of idb-keyval 6.3.0. There is no difference from 100 entries on.
+- With gzip, DB grows from 11,296 to 11,789 bytes, migrations from 2,491 to 2,787, `@quarkstore/localforage` from 4,985 to 5,462, `quarkstore-idb` from 2,850 to 2,949 and `@quarkstore/core` from 2,859 to 2,937. `@quarkstore/idb-keyval` shrinks from 812 to 809.
+
 ## 2.0.0 · 2026-12-26
 
 DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.0 together. Wasm moves to 1.1.0. The two key-value packages and four compatibility adapters stay at 1.0.0. The code is the same as in 2.0.0-rc.1 and Wasm 1.1.0-rc.1. See the [upgrade guide from 1.1.0](site/release-2-0.md) for installation, checks and rollback.

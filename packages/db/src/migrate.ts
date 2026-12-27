@@ -1,4 +1,5 @@
 import type { Database, Store } from './index.js'
+import { inOrder } from './internal.js'
 type AnyStore = Store<any, string, string, boolean>
 export type Source = {
   database: string
@@ -78,9 +79,9 @@ export async function importStore<T extends object>(
         await target.db.run(
           [target.name],
           [
-            (tx, done, emit) => {
+            (tx, done, emit, fail) => {
               const store = tx.objectStore(target.name)
-              for (const row of rows) store.add(row)
+              inOrder(store, rows, (i) => store.add(rows[i]), fail)
               tx.objectStore('$quark').put(next, id)
               if (rows.length) emit({ table: target.name })
               done()

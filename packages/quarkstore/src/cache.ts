@@ -55,9 +55,12 @@ export function createCache<T = unknown>(options: CacheOptions<T> = {}) {
           fail(err)
         }
       }
-      const remove = (key: IDBValidKey, item: Item<T>) => {
+      const forget = (item: Item<T>) => {
         state.count--
         state.bytes -= item.size
+      }
+      const remove = (key: IDBValidKey, item: Item<T>) => {
+        forget(item)
         removed++
         s.delete(key)
       }
@@ -93,8 +96,14 @@ export function createCache<T = unknown>(options: CacheOptions<T> = {}) {
               s.put(item, key)
             }
           } else {
-            if (item) remove(key, item)
-            if (op === 'set' && age !== 0) {
+            const store = op === 'set' && age !== 0
+            // A new value replaces the old one without a deletion. WebKit would never end a
+            // transaction that refuses a Blob behind another request.
+            if (item) {
+              if (store) forget(item)
+              else remove(key, item)
+            }
+            if (store) {
               const size = natural(sizeOf(value!, key))
               if (maxBytes !== undefined && size > maxBytes)
                 throw new RangeError('Value exceeds maxBytes')

@@ -460,6 +460,10 @@ export declare function synchronous(value: any): void;
 export declare function storeOf(tx: IDBTransaction, table: string): IDBObjectStore;
 export declare function revisionOf(tx: IDBTransaction, fail: Fail, follow: boolean | undefined): (then: (revision: number) => void) => void;
 export declare const guard: <A extends unknown[]>(fail: Fail, work: (...args: A) => void) => (...args: A) => void;
+export declare const webkit: () => boolean;
+export declare function holdsBlob(value: any): boolean;
+export declare function quiet(store: IDBObjectStore, fail: Fail, then: () => void): void;
+export declare function inOrder(store: IDBObjectStore, values: readonly unknown[], send: (index: number) => void, fail: Fail): void;
 ```
 
 ### relations

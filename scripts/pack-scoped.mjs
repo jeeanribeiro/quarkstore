@@ -32,8 +32,16 @@ const examples = {
   localforage: {
     check:
       'if (!api.getItem || !api.createInstance().setDriver || !api.getSerializer) throw Error("Missing driver")',
-    types:
-      'const value: Promise<string | null> = api.createInstance({existingOnly: true}).getItem<string>("theme")',
+    types: `import localForage from "@quarkstore/localforage"
+      import type { CompatOptions, Driver, LocalForage, Serializer, Settings } from "@quarkstore/localforage"
+      const options: CompatOptions = {existingOnly: true, batching: "atomic"}
+      const store: LocalForage = localForage.createInstance(options)
+      const settings: Settings = store.config()
+      const driver: Promise<Driver> = store.getDriver(store.INDEXEDDB)
+      const serializer: Promise<Serializer> = store.getSerializer()
+      const websql: "webSQLStorage" = store.WEBSQL
+      const supported: boolean = api.supports(settings.name)
+      const value: Promise<string | null> = api.createInstance(options).getItem<string>("theme")`,
   },
   'idb-keyval': {
     check:
@@ -194,21 +202,18 @@ for (const id of scoped) {
       for (const ext of ['mjs', 'cjs'])
         execFileSync(process.execPath, ['extension.' + ext], { cwd: temp, stdio: 'inherit' })
     }
-    for (const args of [
-      ['test.mjs'],
-      ['test.cjs'],
-      [
-        resolve('node_modules/typescript/bin/tsc'),
-        '--noEmit',
-        '--strict',
-        '--target',
-        'es2020',
-        '--module',
-        'NodeNext',
-        'test.mts',
-        'test.cts',
-      ],
-    ])
+    const compile = (module) => [
+      resolve('node_modules/typescript/bin/tsc'),
+      '--noEmit',
+      '--strict',
+      '--target',
+      'es2020',
+      '--module',
+      module,
+      'test.mts',
+      'test.cts',
+    ]
+    for (const args of [['test.mjs'], ['test.cjs'], compile('NodeNext'), compile('Node16')])
       execFileSync(process.execPath, args, { cwd: temp, stdio: 'inherit' })
     console.log('Verified', archive, 'offline as ESM, CommonJS and TypeScript', digest)
   } finally {

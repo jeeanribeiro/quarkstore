@@ -105,7 +105,7 @@ export function make<S extends object>(
         list,
         run<void>(rw, (s) => {
           for (const k of new Set(list)) s.delete(valid(k))
-          return done
+          return () => {}
         }),
       )
     },

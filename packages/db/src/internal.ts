@@ -118,3 +118,54 @@ export const guard =
       fail(error)
     }
   }
+export const webkit = () => !!globalThis.navigator?.vendor?.startsWith('Apple')
+// A window of WebKit stores the Blobs of a value before it sends the request, and it can fail to,
+// always so in a private window. With another request on its way the transaction then never ends,
+// and the table stays blocked until the page is loaded again. The browser itself holds back
+// whatever follows a Blob, so only the requests before it matter.
+export function holdsBlob(value: any) {
+  const seen = new Set([value])
+  for (const item of seen) {
+    if (item instanceof Blob) return true
+    if (item && typeof item === 'object' && !ArrayBuffer.isView(item))
+      for (const part of item instanceof Map || item instanceof Set ? item : Object.values(item))
+        if (part && typeof part === 'object') seen.add(part)
+  }
+  return false
+}
+// Continue when no request of the transaction is on its way: two of ours in a row came back
+// without the result of another one in between, whose handler could have sent more.
+export function quiet(store: IDBObjectStore, fail: Fail, then: () => void) {
+  const tx = store.transaction
+  let own = store.getKey(0),
+    calm = false
+  const listen = guard(fail, ({ target }: Event) => {
+    if (target !== own) calm = false
+    else if (calm) {
+      tx.removeEventListener('success', listen, true)
+      then()
+    } else {
+      calm = true
+      own = store.getKey(0)
+    }
+  })
+  tx.addEventListener('success', listen, true)
+}
+// Sends one request for each value, in order.
+export function inOrder(
+  store: IDBObjectStore,
+  values: readonly unknown[],
+  send: (index: number) => void,
+  fail: Fail,
+) {
+  const apple = webkit()
+  const run = (index: number, alone?: boolean) => {
+    for (; index < values.length; index++) {
+      const file = apple && holdsBlob(values[index])
+      if (file && !alone) return quiet(store, fail, () => run(index, true))
+      send(index)
+      alone = file
+    }
+  }
+  run(0)
+}

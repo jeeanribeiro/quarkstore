@@ -395,6 +395,53 @@ test('each awaited write starts in its issuing microtask without an intervening 
   }
 })
 
+test('a callback costs no request of its own unless it keeps the transaction waiting', async () => {
+  for (const serial of [undefined, true]) {
+    const db = database(crypto.randomUUID(), { version: 1, tables: { orders, items }, serial })
+    await db.open()
+    const guard = vi.spyOn(IDBObjectStore.prototype, 'getKey')
+    // NaN only asks whether the transaction is active. IndexedDB throws before it sends anything.
+    const requests = () => guard.mock.calls.filter(([key]) => !Number.isNaN(key)).length
+    try {
+      type Scope = Parameters<Parameters<typeof db.transaction<'orders' | 'items'>>[1]>[0]
+      const save = async (tx: Scope, total: number) => {
+        const orderId = await tx.orders.add({ total })
+        await tx.items.add({ orderId, sku: 'a' })
+        return orderId
+      }
+      const ids = await db.transaction(['orders', 'items'], async (tx) => {
+        const first = await save(tx, 1)
+        const [second, row, count] = await Promise.all([
+          save(tx, 2),
+          tx.orders.get(first),
+          tx.items.where({ orderId: first }).count(),
+        ])
+        expect([row?.total, count]).toEqual([1, 1])
+        await tx.orders.update(second, { total: 3 })
+        return [first, second]
+      })
+      expect(ids).toEqual([1, 2])
+      const read = (tx: Pick<Scope, 'orders'>) => tx.orders.toArray()
+      expect(
+        await db.transaction(['orders'], async (tx) => (await read(tx as never)).map((r) => r.total), {
+          mode: 'readonly',
+        }),
+      ).toEqual([1, 3])
+      expect(requests()).toBe(0)
+      await db.transaction(['orders'], async (tx) => {
+        await tx.orders.put({ total: 4 })
+        for (let i = 0; i < 50; i++) await null
+        await tx.orders.put({ total: 5 })
+      })
+      expect(requests()).toBe(1)
+      expect(await db.metadata('revision')).toBe(2)
+    } finally {
+      guard.mockRestore()
+      db.close()
+    }
+  }
+})
+
 test('microtask waits, helpers, parallel results and a burst of queued writes stay atomic', async () => {
   const db = make()
   const ready = Promise.resolve(5)

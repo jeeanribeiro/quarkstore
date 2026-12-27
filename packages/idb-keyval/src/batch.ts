@@ -15,6 +15,20 @@ function positions(keys: readonly IDBValidKey[]) {
   return map
 }
 
+// WebKit stores the Blobs of a value before it sends the request, and in a private window it
+// refuses them. With another request on its way the transaction then never ends, and the store
+// stays blocked until the page is loaded again. Workers are not affected.
+function holdsBlob(value: any) {
+  const seen = new Set([value])
+  for (const item of seen) {
+    if (item instanceof Blob) return true
+    if (item && typeof item === 'object' && !ArrayBuffer.isView(item))
+      for (const part of item instanceof Map || item instanceof Set ? item : Object.values(item))
+        if (part && typeof part === 'object') seen.add(part)
+  }
+  return false
+}
+
 /** A successful batch commits together. Recovery writes are independent and
  * can interleave with concurrent writers. Never retry a failed commit. */
 export async function setManySettled(
@@ -44,17 +58,27 @@ export async function setManySettled(
         // A request success event keeps the transaction active. The Windows
         // WebKit window can delay each pending result by a full scheduler tick.
         const serial = preferBatchWorker()
+        const guard = globalThis.navigator?.vendor?.startsWith('Apple')
         let next = 0
-        const send = () => {
+        // `alone` means that no other request is on its way. A value with a Blob waits for that.
+        // The browser itself holds back whatever follows a Blob. Nothing commits early, because
+        // Firefox would keep the rest of a committed batch when one record fails.
+        const send = (alone: boolean) => {
           try {
-            do {
-              const [key, value] = pairs[next++]
-              const request = store.put(value, key)
-              if (serial && next < pairs.length) {
-                request.onsuccess = send
+            while (next < pairs.length) {
+              const [key, value] = pairs[next]
+              const file = !!guard && holdsBlob(value)
+              if (file && !alone) {
+                store.getKey(0).onsuccess = () => send(true)
                 return
               }
-            } while (next < pairs.length)
+              const request = store.put(value, key)
+              alone = file
+              if (++next < pairs.length && serial) {
+                request.onsuccess = () => send(true)
+                return
+              }
+            }
           } catch (error) {
             failure = error
             retry = error instanceof DOMException && error.name === 'DataCloneError'
@@ -63,18 +87,9 @@ export async function setManySettled(
             } catch {
               reject(error)
             }
-            return
-          }
-          try {
-            // With secondary indexes an early commit can suppress the failing
-            // request's error event. Let the browser complete those writes.
-            if (!store.indexNames.length) tx.commit?.()
-          } catch (error) {
-            // A failed commit is never safe to repeat, including in an IDB callback.
-            reject(error)
           }
         }
-        send()
+        send(true)
       }),
   )
   return committed ? pairs.map(() => ({ status: 'fulfilled', value: undefined })) : individual()

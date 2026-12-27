@@ -102,11 +102,11 @@ try {
 
 `existingOnly` prevents creation. It still permits writes. Check representative blobs and records with the [migration checklist](./migration#localforage). The scoped package supports IndexedDB, localStorage, serializer access and registered custom drivers. Pin the original active driver. If the original driver is localStorage, use `driver: storage.LOCALSTORAGE` without `existingOnly`. Automatic fallback can open an empty store when a driver becomes unavailable. Data never moves between drivers automatically.
 
-Concurrent `getItem` calls on the same instance can share a read transaction. Writes stay independent by default. Explicit `batching: 'atomic'` groups adjacent non-Blob writes. Native WebSQL and arbitrary plugin internals remain outside the supported API. Retain the original dependency for a WebSQL export or any unverified plugin.
+Concurrent `getItem` calls on the same instance can share a read transaction. Instances that need new stores at the same time share one upgrade. Writes stay independent by default. Explicit `batching: 'atomic'` groups adjacent non-Blob writes. Native WebSQL and arbitrary plugin internals remain outside the supported API. Retain the original dependency for a WebSQL export or any unverified plugin.
 
 ## idb-keyval
 
-Use this adapter to keep numeric, string, array and other IndexedDB keys distinct. The default store can request an early commit. Custom providers retain control over their transactions.
+Use this adapter to keep numeric, string, array and other IndexedDB keys distinct. Single writes on its own stores can request an early commit. Custom providers retain control over their transactions.
 
 The scoped package implements the 13 named functions in the [idb-keyval 6.3.0 main entry point](https://github.com/jakearchibald/idb-keyval/tree/v6.3.0). Existing custom store providers can be passed as the final argument. Check the values on the original application origin.
 
@@ -136,7 +136,7 @@ console.log(await get('draft', notes), await getMany(['b', 'a'], notes))
 
 The compact entry follows the original event-property and implicit commit model. Like the original, a synchronous exception from indexedDB.open can escape immediately. A custom provider should leave the request and transaction event properties available. Use the main entry for early commits, shared listeners, explicit AbortError normalization and the other eight operations. Give both entries the same provider if calls must share one connection. The batch helper treats compact providers as external.
 
-With esbuild targeting ES2020 and gzip level 9, get and set together use 334 bytes compared with 352 upstream. The five functions together use 419 instead of 429. The same two selections from the main entry use 509 and 575 bytes. All 31 nonempty compact selections were smaller after minification. With gzip, 18 were smaller, three tied and 10 grew by one to four bytes. Other bundlers and compressors can change these results.
+With esbuild targeting ES2020 and gzip level 9, get and set together use 334 bytes compared with 352 upstream. The five functions together use 419 instead of 429. The same two selections from the main entry use 502 and 569 bytes. All 31 nonempty compact selections were smaller after minification. With gzip, 18 were smaller, three tied and 10 grew by one to four bytes. Other bundlers and compressors can change these results.
 
 ### Optional file batches
 

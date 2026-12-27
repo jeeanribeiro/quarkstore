@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import * as kv from '../packages/idb-keyval/src/index.js'
 import * as old from 'idb-keyval'
+import { privateWindow } from './private-window.js'
 
 // Compile-time check of all named exports, including the custom store callback.
 const compatible: typeof old = kv
@@ -182,6 +183,70 @@ test('a failed read inside an update does not run the updater or trap later work
   expect(run).not.toHaveBeenCalled()
   await kv.set('ok', 'yes', use)
   expect(await old.get('ok', use)).toBe('yes')
+})
+
+test('an early commit is only for a single write, so a failure can undo a batch', async () => {
+  const use = kv.createStore(crypto.randomUUID(), 'files')
+  await use('readonly', () => undefined)
+  const commit = vi.spyOn(IDBTransaction.prototype, 'commit')
+  const commits = async (work: Promise<unknown>) => {
+    commit.mockClear()
+    expect(await work).toBeUndefined()
+    return commit.mock.calls.length
+  }
+  try {
+    expect(await commits(kv.set('a', 1, use))).toBe(1)
+    expect(await commits(kv.update('a', () => 2, use))).toBe(1)
+    expect(await commits(kv.del('a', use))).toBe(1)
+    expect(await commits(kv.clear(use))).toBe(1)
+    const pairs: [string, number][] = [
+      ['a', 1],
+      ['b', 2],
+    ]
+    expect(await commits(kv.setMany(pairs, use))).toBe(0)
+    expect(await commits(kv.delMany(['a', 'b'], use))).toBe(0)
+  } finally {
+    commit.mockRestore()
+  }
+})
+
+test('a value that the browser refuses after an early commit rejects with the reason', async () => {
+  const name = crypto.randomUUID()
+  const open = indexedDB.open(name)
+  open.onupgradeneeded = () => {
+    open.result.createObjectStore('plain')
+    open.result.createObjectStore('indexed').createIndex('slug', 'slug', { unique: true })
+  }
+  ;(await kv.promisifyRequest(open)).close()
+  const stores = ['plain', 'indexed'].map((store) => kv.createStore(name, store))
+  for (const use of stores)
+    await kv.setMany(
+      [
+        ['a', { slug: 'taken' }],
+        ['b', 'old'],
+      ],
+      use,
+    )
+  const taken = { name: 'ConstraintError' }
+  await expect(kv.set('b', { slug: 'taken' }, stores[1])).rejects.toMatchObject(taken)
+  await expect(kv.update('b', () => ({ slug: 'taken' }), stores[1])).rejects.toMatchObject(taken)
+  privateWindow()
+  const file = new Blob(['hello']),
+    refused = { name: 'UnknownError' }
+  for (const use of stores)
+    for (const value of [file, { file }, [file]]) {
+      await expect(kv.set('b', value, use)).rejects.toMatchObject(refused)
+      await expect(kv.update('b', () => value, use)).rejects.toMatchObject(refused)
+      const batch: [string, unknown][] = [
+        ['b', value],
+        ['c', 'undone'],
+      ]
+      await expect(kv.setMany(batch, use)).rejects.toMatchObject(refused)
+      expect(await kv.entries(use)).toEqual([
+        ['a', { slug: 'taken' }],
+        ['b', 'old'],
+      ])
+    }
 })
 
 test('direct createStore writes commit early while decorated providers keep ownership', async () => {

@@ -70,25 +70,28 @@ function open(slot: Slot, options: Settings, version?: number, remove = false) {
   })
 }
 
+// Another page upgraded the database first. Look at what it contains now. There is no limit to
+// these rounds because each of them is progress in that page.
+function lost(e: unknown): undefined {
+  if ((e as DOMException)?.name !== 'VersionError') throw e
+}
+
 async function ensure(slot: Slot, o: Settings) {
   const store = o.storeName ?? 'kv'
-  for (let i = 0; i < 4; i++) {
+  for (;;) {
     const db = slot.db ?? (await open(slot, o))
     const missing = !db.objectStoreNames.contains(store)
     if (missing && o.existingOnly) throw new DOMException('Missing store', 'NotFoundError')
     const version = Math.max(db.version + Number(missing), o.version || 1)
     if (version === db.version) return db
     forget(slot)
-    try {
-      await open(slot, o, version)
-    } catch (e) {
-      if ((e as DOMException)?.name !== 'VersionError') throw e
-    }
+    await open(slot, o, version).catch(lost)
   }
-  throw new Error('Concurrent schema changes')
 }
 
-// The same sentinel is returned only by writes that will enqueue no more requests.
+// Return this only after a single write that enqueues no more requests. Its transaction commits
+// early. Firefox would keep the other rows of a committed batch when one of them fails, for
+// example without enough space, so a batch returns another function.
 export const written = () => {}
 export const scanThreshold = 32
 export function valid(k: string) {
@@ -100,14 +103,9 @@ export function valid(k: string) {
 // This also works when a different tab has changed the contents of the range.
 export function readBatch(s: IDBObjectStore, keys: string[], fail: (e: unknown) => void, plan: Plan) {
   const n = keys.length
-  function points() {
-    const requests = new Array<IDBRequest>(n)
-    for (let i = 0; i < n; i++) requests[i] = s.get(valid(keys[i]))
-    return () => {
-      const rows = new Array(n)
-      for (let i = 0; i < n; i++) rows[i] = requests[i].result
-      return rows
-    }
+  const points = () => {
+    const requests = keys.map((key) => s.get(valid(key)))
+    return () => requests.map((request) => request.result)
   }
   if (n < scanThreshold) return points()
   // Fixed-width sequence IDs with widely spaced endpoints are unlikely to
@@ -137,18 +135,18 @@ export function readBatch(s: IDBObjectStore, keys: string[], fail: (e: unknown) 
     plan.skips++
     return points()
   }
-  const positions = new Map<string, number>()
+  const wanted = new Set<string>()
   let min = keys[0],
     max = min
   for (let i = 0; i < n; i++) {
     const k = valid(keys[i])
     // Separate requests retain independent structured clones for duplicates.
-    if (positions.has(k)) return points()
-    positions.set(k, i)
+    if (wanted.has(k)) return points()
+    wanted.add(k)
     if (k < min) min = k
     if (k > max) max = k
   }
-  if (gap !== undefined && min < gap && gap < max && !positions.has(gap)) {
+  if (gap !== undefined && min < gap && gap < max && !wanted.has(gap)) {
     // Periodically reconsider the range if a writer removed the skipped key.
     if (++plan.skips < 32) return points()
     plan.gap = undefined
@@ -159,7 +157,7 @@ export function readBatch(s: IDBObjectStore, keys: string[], fail: (e: unknown) 
   probe.onsuccess = () => {
     try {
       const found = probe.result as string[]
-      const skipped = found.find((k) => !positions.has(k))
+      const skipped = found.find((k) => !wanted.has(k))
       if (skipped !== undefined) {
         if (skipped.length <= 128) {
           plan.gap = skipped
@@ -172,9 +170,8 @@ export function readBatch(s: IDBObjectStore, keys: string[], fail: (e: unknown) 
       result = () => {
         const rows = values.result
         if (found.length === n && found.every((key, i) => key === keys[i])) return rows
-        const ordered = new Array(n).fill(undefined)
-        for (let i = 0; i < rows.length; i++) ordered[positions.get(found[i])!] = rows[i]
-        return ordered
+        const byKey = new Map(found.map((key, i) => [key, rows[i]]))
+        return keys.map((key) => byKey.get(key))
       }
     } catch (error) {
       fail(error)
@@ -183,118 +180,140 @@ export function readBatch(s: IDBObjectStore, keys: string[], fail: (e: unknown) 
   return () => result()
 }
 
-// Snapshot keys and references in two flat arrays, detecting strictly increasing
-// keys in the same pass. Validation stays inside the transaction.
-export function batch(pairs: readonly Put[]) {
-  const n = pairs.length,
-    keys = new Array<string>(n),
-    values = new Array<unknown>(n)
-  let ordered = true
-  for (let i = 0; i < n; i++) {
-    const k = (keys[i] = pairs[i][0])
-    values[i] = pairs[i][1]
-    if (ordered && (typeof k !== 'string' || (i && k <= keys[i - 1]))) ordered = false
+// WebKit stores the Blobs of a value before it sends the request, and in a private window it
+// refuses them. With another request on its way the transaction then never ends, and the store
+// stays blocked until the page is loaded again. Workers are not affected.
+function holdsBlob(value: any) {
+  const seen = new Set([value])
+  for (const item of seen) {
+    if (item instanceof Blob) return true
+    if (item && typeof item === 'object' && !ArrayBuffer.isView(item))
+      for (const part of item instanceof Map || item instanceof Set ? item : Object.values(item))
+        if (part && typeof part === 'object') seen.add(part)
   }
+  return false
+}
+
+type Fail = (error: unknown) => void
+// Send requests in order. A value with a Blob waits until no other request is on its way. The
+// browser itself holds back whatever follows a Blob.
+function inOrder(store: IDBObjectStore, values: unknown[], send: (i: number) => void, fail: Fail) {
+  const guard = values.length > 1 && globalThis.navigator?.vendor?.startsWith('Apple')
+  let i = 0
+  const next = (alone: unknown) => {
+    try {
+      while (i < values.length) {
+        const file = guard && holdsBlob(values[i])
+        if (file && !alone) {
+          store.getKey(0).onsuccess = next
+          return
+        }
+        send(i++)
+        alone = file
+      }
+    } catch (error) {
+      fail(error)
+    }
+  }
+  next(true)
+}
+
+// Snapshot keys and references in two flat arrays. Validation stays inside the transaction.
+export function batch(pairs: readonly Put[]) {
+  const keys = pairs.map((pair) => pair[0]),
+    values = pairs.map((pair) => pair[1])
+  const ordered = keys.every((key, i) => typeof key === 'string' && (!i || key > keys[i - 1]))
   return {
     keys,
-    put(s: IDBObjectStore) {
-      if (ordered) {
-        for (let i = 0; i < n; i++) s.put(values[i], keys[i])
-        return written
-      }
+    put(s: IDBObjectStore, fail: Fail) {
       // Don't skip values with possible clone errors, getters or indexed constraints.
-      let last: Map<string, number> | undefined
-      if (!s.indexNames.length && s.keyPath === null) {
-        last = new Map()
-        for (let i = 0; i < n; i++) last.set(keys[i], i)
-      }
-      for (let i = 0; i < n; i++) {
-        const k = valid(keys[i]),
-          v = values[i]
-        if (
-          last &&
-          last.get(k) !== i &&
-          (v === null ||
-            v === undefined ||
-            typeof v === 'number' ||
-            typeof v === 'boolean' ||
-            (typeof v === 'string' && v.length <= 65536))
-        )
-          continue
-        s.put(v, k)
-      }
-      return written
+      const last =
+        !ordered && !s.indexNames.length && s.keyPath === null
+          ? new Map(keys.map((key, i) => [key, i]))
+          : undefined
+      inOrder(
+        s,
+        values,
+        (i) => {
+          const k = valid(keys[i]),
+            v = values[i]
+          if (
+            !last ||
+            last.get(k) === i ||
+            !(
+              v === null ||
+              v === undefined ||
+              typeof v === 'number' ||
+              typeof v === 'boolean' ||
+              (typeof v === 'string' && v.length <= 65536)
+            )
+          )
+            s.put(v, k)
+        },
+        fail,
+      )
+      return keys.length > 1 ? () => {} : written
     },
   }
 }
 
+// The caller rejects every job if this throws.
 function issue(db: DB, storeName: string, { jobs, mode }: Group, plan: Plan) {
-  let tx: IDBTransaction | undefined, failure: unknown
-  const reject = (e: unknown) => {
-    for (const job of jobs) job.reject(e)
-  }
+  const tx = db.transaction(storeName, mode)
+  const store = tx.objectStore(storeName)
+  let failure: unknown, finish: () => void
   const fail = (e: unknown) => {
-    failure = e
-    if (tx) tx.abort()
-    else reject(e)
+    failure ??= e
+    tx.abort()
   }
-  try {
-    tx = db.transaction(storeName, mode)
-    tx.onabort = () => reject(failure ?? tx?.error ?? new DOMException('Aborted', 'AbortError'))
-    const store = tx.objectStore(storeName)
-    const start = ({ action }: Job) => {
-      if (typeof action === 'function') return action(store, fail)
-      store.put(action[1], valid(action[0]))
-      return written
+  const reject = () => {
+    for (const job of jobs) job.reject(failure ?? tx.error ?? new DOMException('Aborted', 'AbortError'))
+  }
+  tx.onabort = reject
+  tx.onerror = ({ target }) => {
+    failure ??= tx.error ?? (target as IDBRequest).error
+  }
+  tx.oncomplete = () => {
+    try {
+      // After commit() WebKit completes even if it refused the only value.
+      if (!failure) return finish()
+    } catch (e) {
+      failure = e
     }
-    if (jobs.length === 1) {
-      const job = jobs[0]
-      const result = start(job)
-      if (result === written) {
-        tx.oncomplete = () => job.resolve(undefined)
-        tx.commit?.()
-        return
-      }
-      tx.oncomplete = () => {
-        try {
-          job.resolve(result())
-        } catch (e) {
-          job.reject(e)
+    reject()
+  }
+  if (jobs.length > 1 && jobs.every((job) => typeof job.action !== 'function')) {
+    batch(jobs.map((job) => job.action as Put)).put(store, fail)
+    finish = () => {
+      for (const job of jobs) job.resolve(undefined)
+    }
+  } else if (jobs.length >= scanThreshold && jobs.every((job) => typeof job.readKey === 'string')) {
+    const read = readBatch(
+      store,
+      jobs.map((job) => job.readKey!),
+      fail,
+      plan,
+    )
+    finish = () => {
+      const values = read()
+      jobs.forEach((job, i) => job.resolve(values[i]))
+    }
+  } else {
+    const results: (() => unknown)[] = []
+    inOrder(
+      store,
+      jobs.map(({ action }) => typeof action !== 'function' && action[1]),
+      (i) => {
+        const { action } = jobs[i]
+        if (typeof action === 'function') results[i] = action(store, fail)
+        else {
+          store.put(action[1], valid(action[0]))
+          results[i] = written
         }
-      }
-      return
-    }
-    if (mode === 'readwrite' && jobs.every((job) => typeof job.action !== 'function')) {
-      batch(jobs.map((job) => job.action as Put)).put(store)
-      tx.oncomplete = () => {
-        for (const job of jobs) job.resolve(undefined)
-      }
-      tx.commit?.()
-      return
-    }
-    if (
-      mode === 'readonly' &&
-      jobs.length >= scanThreshold &&
-      jobs.every((job) => typeof job.readKey === 'string')
-    ) {
-      const read = readBatch(
-        store,
-        jobs.map((job) => job.readKey!),
-        fail,
-        plan,
-      )
-      tx.oncomplete = () => {
-        try {
-          const values = read()
-          jobs.forEach((job, i) => job.resolve(values[i]))
-        } catch (error) {
-          reject(error)
-        }
-      }
-      return
-    }
-    const results = jobs.map(start)
-    tx.oncomplete = () => {
+      },
+      fail,
+    )
+    finish = () =>
       jobs.forEach((job, i) => {
         try {
           job.resolve(results[i]())
@@ -302,10 +321,7 @@ function issue(db: DB, storeName: string, { jobs, mode }: Group, plan: Plan) {
           job.reject(e)
         }
       })
-    }
-    if (results.every((r) => r === written)) tx.commit?.()
-  } catch (e) {
-    fail(e)
+    if (jobs.length === 1 && results[0] === written && !failure) tx.commit?.()
   }
 }
 
@@ -407,12 +423,12 @@ export function drop(
     forget(ref)
     if (storeName !== undefined) {
       const o = { name, storeName, onBlocked: blocked, factory }
-      const db = await open(ref, o, undefined, true)
-      if (db.objectStoreNames.contains(storeName)) {
+      for (let version: number | undefined; ;) {
+        const db = await open(ref, o, version, true).catch(lost)
         forget(ref)
-        await open(ref, o, db.version + 1, true)
+        if (db && !db.objectStoreNames.contains(storeName)) break
+        version = db && db.version + 1
       }
-      forget(ref)
     } else {
       await new Promise<void>((resolve, reject) => {
         const r = (factory ?? indexedDB).deleteDatabase(name)

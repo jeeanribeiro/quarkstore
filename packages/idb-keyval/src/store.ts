@@ -4,21 +4,22 @@ export type UseStore = <T>(
   run: (store: IDBObjectStore) => T | PromiseLike<T>,
 ) => Promise<T>
 
-export const promisifyRequest = <T = undefined>(target: IDBRequest<T> | IDBTransaction): Promise<T> => {
-  return new Promise((resolve, reject) => {
-    const request = 'result' in target
-    target.addEventListener(
-      request ? 'success' : 'complete',
-      () => resolve((target as IDBRequest<T>).result),
-      { once: true },
+type Promisify = <T = undefined>(target: IDBRequest<T> | IDBTransaction) => Promise<T>
+
+// `request` is the only write of a transaction that was committed early. If the browser refuses
+// it, WebKit still completes the transaction and Firefox explains the abort only in the request.
+export const promisifyRequest: Promisify = <T>(
+  target: IDBRequest<T> | IDBTransaction,
+  request: IDBRequest | IDBTransaction = target,
+) =>
+  new Promise<T>((resolve, reject) => {
+    const single = 'result' in target
+    const fail = () => reject(request.error ?? target.error ?? new DOMException('', 'AbortError'))
+    target.addEventListener(single ? 'success' : 'complete', () =>
+      request.error ? fail() : resolve((target as IDBRequest<T>).result),
     )
-    target.addEventListener(
-      request ? 'error' : 'abort',
-      () => reject(target.error ?? new DOMException('', 'AbortError')),
-      { once: true },
-    )
+    target.addEventListener(single ? 'error' : 'abort', fail)
   })
-}
 
 export const owned = new WeakSet<UseStore>()
 

@@ -4,15 +4,22 @@ import type { Driver, Settings, CompatOptions } from './index.js'
 export const INDEXEDDB = 'asyncStorage'
 const detect = 'local-forage-detect-blob-support'
 type Mode = 'readonly' | 'readwrite'
+/** A write returns what the task resolves to after the commit. A read calls `resolve` itself. */
+type Issue = (
+  store: IDBObjectStore,
+  fail: (error: unknown) => void,
+  resolve: (value: unknown) => void,
+) => (() => unknown) | void
 type Task = {
   mode: Mode
-  issue: (store: IDBObjectStore, fail: (error: unknown) => void) => () => unknown
+  issue?: Issue
   resolve: (value: unknown) => void
   reject: (reason: unknown) => void
   prepare?: (db: IDBDatabase) => Promise<void>
   group?: boolean
+  /** Set for a point read, which has no other request. */
   key?: string
-  position?: number
+  value?: unknown
 }
 interface State extends Settings {
   db?: IDBDatabase
@@ -48,22 +55,55 @@ export function release(state?: State) {
   else if (count) owners.set(db, count - 1)
 }
 
-function open(state: State, version?: number, remove = false) {
+interface Waiter {
+  state: State
+  /** Delete the store of this state instead of connecting to it. */
+  remove?: boolean
+  removed?: boolean
+  resolve: (db?: IDBDatabase) => void
+  reject: (error: unknown) => void
+}
+
+// Instances of one database that need a connection or a schema change wait together and share
+// one upgrade. Separate upgrades would invalidate the version numbers of each other.
+const queues = new Map<string, Waiter[]>()
+
+function wait(state: State, remove?: boolean) {
+  return new Promise<IDBDatabase | undefined>((resolve, reject) => {
+    const waiter = { state, remove, resolve, reject }
+    const queue = queues.get(state.name)
+    if (queue) queue.push(waiter)
+    else {
+      const started = [waiter]
+      queues.set(state.name, started)
+      void serve(state.name, started)
+    }
+  })
+}
+
+function open(name: string, queue: Waiter[], version?: number) {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(state.name, version)
-    request.onblocked = () => state.onBlocked?.(state.name)
+    const request = indexedDB.open(name, version)
+    request.onblocked = () => {
+      for (const { state } of queue) state.onBlocked?.(name)
+    }
     request.onerror = () => reject(request.error)
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = ({ oldVersion }) => {
       const db = request.result
-      const exists = db.objectStoreNames.contains(state.storeName)
-      if (remove) {
-        if (exists) db.deleteObjectStore(state.storeName)
-        else if (db.version === 1) request.transaction!.abort()
-      } else if (state.existingOnly) request.transaction!.abort()
-      else if (!exists) {
-        db.createObjectStore(state.storeName)
-        if (!db.objectStoreNames.contains(detect)) db.createObjectStore(detect)
-      }
+      const has = (store: string) => db.objectStoreNames.contains(store)
+      // Removals go first. An instance that waits for the same store gets an empty one.
+      for (const waiter of queue)
+        if (waiter.remove && !waiter.removed) {
+          waiter.removed = true
+          if (has(waiter.state.storeName)) db.deleteObjectStore(waiter.state.storeName)
+        }
+      for (const { state, remove } of queue)
+        if (!remove && !state.existingOnly && !has(state.storeName)) {
+          db.createObjectStore(state.storeName)
+          if (!has(detect)) db.createObjectStore(detect)
+        }
+      // A probe or a removal does not leave a new database behind.
+      if (!oldVersion && !db.objectStoreNames.length) request.transaction!.abort()
     }
     request.onsuccess = () => {
       const db = request.result
@@ -73,64 +113,71 @@ function open(state: State, version?: number, remove = false) {
   })
 }
 
-async function connect(state: State) {
+async function serve(name: string, queue: Waiter[]) {
+  let version: number | undefined
+  while (queue.length) {
+    const requested = version
+    version = undefined
+    try {
+      const db = await open(name, queue, requested)
+      const pending = ({ state, remove, removed }: Waiter) =>
+        !removed && db.objectStoreNames.contains(state.storeName) === !!remove
+      const next = Math.max(
+        db.version + Number(queue.some((w) => (w.remove || !w.state.existingOnly) && pending(w))),
+        ...queue.map(({ state, remove }) => (remove || state.existingOnly ? 1 : state.version)),
+      )
+      // Nobody receives a connection that the upgrade for another instance would close.
+      if (next > db.version) {
+        db.close()
+        version = next
+        continue
+      }
+      for (const waiter of queue) {
+        if (waiter.remove) waiter.resolve()
+        else if (pending(waiter) || waiter.state.version > db.version)
+          waiter.reject(new DOMException('Missing store or incompatible version', 'NotFoundError'))
+        else waiter.resolve(acquire(waiter.state, db))
+      }
+      queue.length = 0
+      if (!owners.has(db)) db.close()
+    } catch (error) {
+      // An implementation of IndexedDB other than the native one can fail without an error.
+      const reason = (error as DOMException | undefined)?.name
+      // Another page upgraded the database first. There is no limit to these rounds because
+      // each of them is progress elsewhere, and giving up would send records to another driver.
+      if (reason === 'VersionError') continue
+      const absent = reason === 'AbortError' && requested === undefined
+      for (const waiter of queue.splice(0))
+        if (waiter.remove && absent) waiter.resolve()
+        else waiter.reject(error)
+    }
+  }
+  queues.delete(name)
+}
+
+function connect(state: State) {
   const shared = recent.get(indexedDB)?.deref()
-  if (
-    shared &&
+  return shared &&
     owners.has(shared) &&
     shared.name === state.name &&
     shared.version >= state.version &&
     shared.objectStoreNames.contains(state.storeName)
-  )
-    return acquire(state, shared)
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const db = await open(state)
-    const missing = !db.objectStoreNames.contains(state.storeName)
-    const version = Math.max(db.version + Number(missing), state.version)
-    if (version === db.version) return acquire(state, db)
-    db.close()
-    if (state.existingOnly)
-      throw new DOMException('Missing store or incompatible version', 'NotFoundError')
-    try {
-      const upgraded = await open(state, version)
-      if (upgraded.objectStoreNames.contains(state.storeName)) return acquire(state, upgraded)
-      upgraded.close()
-    } catch (error) {
-      if ((error as DOMException).name !== 'VersionError') throw error
-    }
-  }
-  throw new Error('Concurrent schema changes')
+    ? acquire(state, shared)
+    : (wait(state) as Promise<IDBDatabase>)
 }
 
 async function drop(current: State, opts: CompatOptions = {}) {
   const name = opts.name ?? current.name
   const storeName = opts.storeName ?? (opts.name === undefined ? current.storeName : undefined)
   if (name === current.name) release(current)
-  if (storeName === undefined) {
-    return new Promise<void>((resolve, reject) => {
+  if (storeName !== undefined) await wait({ ...current, name, storeName }, true)
+  else
+    await new Promise<void>((resolve, reject) => {
       const request = indexedDB.deleteDatabase(name)
       request.onblocked = () => current.onBlocked?.(name)
       request.onsuccess = () => resolve()
       request.onerror = () => reject(request.error)
     })
-  }
-  const target = { ...current, name, storeName }
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const db = await open(target, undefined, true).catch((e) => {
-      if (e.name !== 'AbortError') throw e
-    })
-    if (!db) return
-    db.close()
-    if (!db.objectStoreNames.contains(storeName)) return
-    try {
-      const upgraded = await open(target, db.version + 1, true)
-      upgraded.close()
-      if (!upgraded.objectStoreNames.contains(storeName)) return
-    } catch (e) {
-      if ((e as DOMException).name !== 'VersionError') throw e
-    }
-  }
-  throw new Error('Concurrent schema changes')
 }
 
 function supportsBlob(db: IDBDatabase) {
@@ -155,6 +202,22 @@ function decode(value: any) {
   if (value?.__local_forage_encoded_blob && typeof value.data === 'string')
     return new Blob([stringToBuffer(value.data)], { type: value.type })
   return value ?? null
+}
+
+const webkit = () => !!globalThis.navigator?.vendor?.startsWith('Apple')
+
+// WebKit stores the Blobs of a value before it sends the request, and in a private window it
+// refuses them. With another request on its way the transaction then never ends, and the store
+// stays blocked until the page is loaded again. Workers are not affected.
+function holdsBlob(value: any) {
+  const seen = new Set([value])
+  for (const item of seen) {
+    if (item instanceof Blob) return true
+    if (item && typeof item === 'object' && !ArrayBuffer.isView(item))
+      for (const part of item instanceof Map || item instanceof Set ? item : Object.values(item))
+        if (part && typeof part === 'object') seen.add(part)
+  }
+  return false
 }
 
 // Many point requests in a single transaction can serialize across IPC. Read
@@ -183,6 +246,16 @@ function planRange(state: State, group: Task[]) {
   return { keys, range: IDBKeyRange.bound(low, high) }
 }
 
+// A readonly transaction cannot undo anything, so no read waits for it to complete.
+function settle(task: Task, value: unknown) {
+  try {
+    task.resolve(decode(value))
+  } catch (error) {
+    task.reject(error)
+  }
+}
+
+/** Resolve to false if the reads have to be repeated one by one. */
 function readRange(
   state: State,
   group: Task[],
@@ -192,44 +265,43 @@ function readRange(
   return new Promise<boolean>((resolve, reject) => {
     const s = tx.objectStore(state.storeName)
     const probe = s.getAllKeys(range, keys.size + 1)
-    let values: IDBRequest | undefined
     tx.onabort = () => reject(tx.error ?? new DOMException('Aborted', 'AbortError'))
+    // One record that the browser cannot read must not fail the others.
+    tx.onerror = (event) => {
+      event.preventDefault()
+      resolve(false)
+    }
     probe.onsuccess = () => {
       try {
-        const skipped = probe.result.find((key) => !keys.has(key as string))
+        const found = probe.result
+        const skipped = found.find((key) => !keys.has(key as string))
         if (skipped !== undefined) {
           state.skips = 0
           state.gap = typeof skipped === 'string' && skipped.length <= 128 ? skipped : undefined
-          return
+          return resolve(false)
         }
-        values = s.getAll(range, keys.size)
+        const values = s.getAll(range, keys.size)
+        values.onsuccess = () => {
+          const position = new Map(found.map((key, i) => [key, i]))
+          // Keep callback resolution in caller order, even for an unordered request.
+          for (const task of group) settle(task, values.result[position.get(task.key!)!])
+          resolve(true)
+        }
       } catch (error) {
         reject(error)
         tx.abort()
       }
     }
-    tx.oncomplete = () => {
-      if (!values) return resolve(false)
-      const data = values.result
-      // Keep callback resolution in caller order, even for an unordered request.
-      const found = probe.result
-      for (let i = 0; i < found.length; i++) keys.get(found[i] as string)!.position = i
-      for (const task of group) {
-        try {
-          task.resolve(task.position === undefined ? null : decode(data[task.position]))
-        } catch (error) {
-          task.reject(error)
-        }
-      }
-      resolve(true)
-    }
   })
 }
 
-// Submit these before crossing a write or a store deletion barrier.
+// Submit these before crossing a write or a store deletion barrier. Four reads in a transaction
+// are close to the best size in both Chromium and Firefox. WebKit for Windows hands out one
+// result of a transaction per frame, so WebKit gets separate transactions as in localForage.
 function splitReads(state: State, group: Task[]) {
   const split: Task[][] = []
-  for (let i = 0; i < group.length; i += 2) split.push(group.slice(i, i + 2))
+  const size = webkit() ? 1 : 4
+  for (let i = 0; i < group.length; i += size) split.push(group.slice(i, i + size))
   state.work = [...split, ...state.work]
 }
 
@@ -249,12 +321,12 @@ async function drain(state: State) {
       continue
     }
     const first = group[0]
+    const reads = first.key !== undefined
     try {
       let db = state.db && owners.has(state.db) ? state.db : await connect(state)
       if (first.prepare) await first.prepare(db)
-      const reads = first.key !== undefined && group.length > 2
       const plan = reads && planRange(state, group)
-      if (reads && !plan) {
+      if (reads && !plan && group.length > 1 && (group.length > 4 || webkit())) {
         splitReads(state, group)
         continue
       }
@@ -271,32 +343,42 @@ async function drain(state: State) {
         if (!(await readRange(state, group, tx, plan))) splitReads(state, group)
         continue
       }
+      if (reads) {
+        const store = tx.objectStore(state.storeName)
+        for (const task of group) {
+          const request = store.get(task.key!)
+          request.onsuccess = () => settle(task, request.result)
+          // Each read fails alone, as with a transaction of its own.
+          request.onerror = (event) => {
+            event.preventDefault()
+            task.reject(tx.error ?? request.error)
+          }
+        }
+        continue
+      }
       let failure: unknown
       const fail = (error: unknown) => {
-        failure = error
+        failure ??= error
         tx.abort()
       }
-      tx.onabort = () => {
+      const reject = () => {
         const error = failure ?? tx.error ?? new DOMException('Aborted', 'AbortError')
         for (const task of group) task.reject(error)
       }
+      tx.onabort = reject
       try {
         const store = tx.objectStore(state.storeName)
-        // Match localForage for a single getItem. No write or second request
-        // can fail after this read, so it need not block on the complete event.
-        if (first.key !== undefined && group.length === 1) {
-          const request = store.get(first.key)
-          request.onsuccess = () => {
-            try {
-              first.resolve(decode(request.result))
-            } catch (error) {
-              first.reject(error)
-            }
-          }
+        if (first.mode === 'readonly') {
+          first.issue!(store, fail, first.resolve)
           continue
         }
-        const finish = group.map((task) => task.issue(store, fail))
-        tx.oncomplete = () =>
+        const finish: (() => unknown)[] = []
+        tx.onerror = ({ target }) => {
+          failure ??= tx.error ?? (target as IDBRequest).error
+        }
+        tx.oncomplete = () => {
+          // After commit() WebKit completes even if it refused the only value.
+          if (failure) return reject()
           group.forEach((task, i) => {
             try {
               task.resolve(finish[i]())
@@ -304,7 +386,32 @@ async function drain(state: State) {
               task.reject(e)
             }
           })
-        if (first.mode === 'readwrite') tx.commit?.()
+        }
+        // A value with a Blob waits until no other request is on its way. The browser itself
+        // holds back whatever follows a Blob.
+        const guard = group.length > 1 && webkit()
+        const send = (alone: boolean) => {
+          while (finish.length < group.length) {
+            const task = group[finish.length]
+            const file = guard && holdsBlob(task.value)
+            if (file && !alone) {
+              store.getKey(0).onsuccess = () => {
+                try {
+                  send(true)
+                } catch (error) {
+                  fail(error)
+                }
+              }
+              return
+            }
+            finish.push(task.issue!(store, fail, task.resolve)!)
+            alone = file
+          }
+        }
+        send(true)
+        // Firefox keeps the other writes of a committed group when one of them fails, for
+        // example without enough space. Only a single write can do without the rollback.
+        if (group.length === 1) tx.commit?.()
       } catch (e) {
         fail(e)
       }
@@ -315,18 +422,11 @@ async function drain(state: State) {
   state.running = false
 }
 
-function run(
-  state: State,
-  mode: Mode,
-  issue: Task['issue'],
-  prepare?: Task['prepare'],
-  group = false,
-  key?: string,
-) {
+function run(state: State, mode: Mode, issue?: Issue, options: Partial<Task> = {}) {
   return new Promise((resolve, reject) => {
-    const task = { mode, issue, resolve, reject, prepare, group, key }
+    const task: Task = { ...options, mode, issue, resolve, reject }
     const last = state.work.at(-1)
-    if (group && Array.isArray(last) && last[0].group && last[0].mode === mode) last.push(task)
+    if (task.group && Array.isArray(last) && last[0].group && last[0].mode === mode) last.push(task)
     else state.work.push([task])
     schedule(state)
   })
@@ -351,18 +451,7 @@ export const idb: Driver = {
     }
   },
   getItem(key: string) {
-    key = String(key)
-    return run(
-      this._dbInfo,
-      'readonly',
-      (s) => {
-        const request = s.get(key)
-        return () => decode(request.result)
-      },
-      undefined,
-      true,
-      key,
-    )
+    return run(this._dbInfo, 'readonly', undefined, { group: true, key: String(key) })
   },
   setItem(key: string, value: any) {
     const state: State = this._dbInfo
@@ -386,8 +475,7 @@ export const idb: Driver = {
         s.put(stored, String(key))
         return () => value ?? null
       },
-      prepare,
-      !prepare && state.batching === 'atomic',
+      { prepare, value, group: !prepare && state.batching === 'atomic' },
     )
   },
   removeItem(key: string) {
@@ -398,8 +486,7 @@ export const idb: Driver = {
         s.delete(String(key))
         return done
       },
-      undefined,
-      this._dbInfo.batching === 'atomic',
+      { group: this._dbInfo.batching === 'atomic' },
     )
   },
   clear() {
@@ -409,52 +496,48 @@ export const idb: Driver = {
     })
   },
   length() {
-    return run(this._dbInfo, 'readonly', (s) => {
+    return run(this._dbInfo, 'readonly', (s, _, resolve) => {
       const r = s.count()
-      return () => r.result
+      r.onsuccess = () => resolve(r.result)
     })
   },
   keys() {
-    return run(this._dbInfo, 'readonly', (s) => {
+    return run(this._dbInfo, 'readonly', (s, _, resolve) => {
       const r = s.getAllKeys()
-      return () => r.result
+      r.onsuccess = () => resolve(r.result)
     })
   },
   key(index: number) {
-    return run(this._dbInfo, 'readonly', (s, fail) => {
-      let key: IDBValidKey | null = null
-      if (index >= 0) {
-        const r = s.openKeyCursor()
-        r.onsuccess = () => {
-          try {
-            if (index && r.result) {
-              r.result.advance(index)
-              index = 0
-            } else key = r.result?.key ?? null
-          } catch (e) {
-            fail(e)
-          }
-        }
-      }
-      return () => key
-    })
-  },
-  iterate(callback: Function) {
-    return run(this._dbInfo, 'readonly', (s, fail) => {
-      let n = 0,
-        result: unknown
-      const r = s.openCursor()
+    return run(this._dbInfo, 'readonly', (s, fail, resolve) => {
+      if (!(index >= 0)) return resolve(null)
+      const r = s.openKeyCursor()
       r.onsuccess = () => {
         try {
-          const cursor = r.result
-          if (!cursor) return
-          result = callback(decode(cursor.value), String(cursor.key), ++n)
-          if (result === undefined) cursor.continue()
+          if (index && r.result) {
+            r.result.advance(index)
+            index = 0
+          } else resolve(r.result?.key ?? null)
         } catch (e) {
           fail(e)
         }
       }
-      return () => result
+    })
+  },
+  iterate(callback: Function) {
+    return run(this._dbInfo, 'readonly', (s, fail, resolve) => {
+      let n = 0
+      const r = s.openCursor()
+      r.onsuccess = () => {
+        try {
+          const cursor = r.result
+          if (!cursor) return resolve(undefined)
+          const result = callback(decode(cursor.value), String(cursor.key), ++n)
+          if (result === undefined) cursor.continue()
+          else resolve(result)
+        } catch (e) {
+          fail(e)
+        }
+      }
     })
   },
   dropInstance(options: CompatOptions = {}) {

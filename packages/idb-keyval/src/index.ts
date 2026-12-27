@@ -13,20 +13,24 @@ export function getMany<T = any>(
   return use('readonly', (store) => Promise.all(keys.map((key) => promisifyRequest(store.get(key)))))
 }
 
-type Write = (store: IDBObjectStore, current: any) => void
+type Write = (store: IDBObjectStore, current: any) => IDBRequest | void
+type Settle = (tx: IDBTransaction, request: IDBRequest | void) => Promise<void>
+// A submit function that returns its request has nothing else to send. Only that transaction is
+// committed early. Firefox would keep the other records of a committed batch when one of them
+// fails, for example without enough space.
 function write(use: UseStore, submit: Write, read?: (store: IDBObjectStore) => IDBRequest) {
   return use('readwrite', async (store) => {
     const tx = store.transaction
+    let request
     // Only update awaits an IDB request. Never wait for a user promise in a transaction.
     try {
-      submit(store, read && (await promisifyRequest(read(store))))
-      // Early commit on indexed stores can hide a failing unique key behind AbortError.
-      if (owned.has(use) && !store.indexNames.length) tx.commit?.()
+      request = submit(store, read && (await promisifyRequest(read(store))))
+      if (request && owned.has(use)) tx.commit?.()
     } catch (error) {
       tx.abort()
       throw error
     }
-    return promisifyRequest(tx)
+    return (promisifyRequest as Settle)(tx, request)
   })
 }
 

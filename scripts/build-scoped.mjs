@@ -3,6 +3,7 @@ import { minify } from 'terser'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
+import ts from 'typescript'
 import { metadata } from './packages.mjs'
 
 // Core shares source with RC4. The migration packages implement their own driver contracts.
@@ -17,6 +18,42 @@ for (const id of ['idb-keyval', 'localforage'])
   execFileSync(process.execPath, ['node_modules/typescript/bin/tsc', '-p', 'packages/' + id], {
     stdio: 'inherit',
   })
+
+// require('@quarkstore/localforage') returns the instance itself. A constant cannot export types,
+// so they live in a namespace of the same name. It repeats the declarations, because a CommonJS
+// file cannot import those of the ES module, and it leaves out what only the ES module exports.
+function instanceTypes(source) {
+  const { statements } = ts.createSourceFile('index.d.ts', source, ts.ScriptTarget.ES2020, true)
+  const signatures = new Map(
+    statements
+      .filter(ts.isFunctionDeclaration)
+      .map(({ name, parameters, type }) => [
+        name.text,
+        `(${parameters.map((p) => p.getText()).join(', ')}) => ${type.getText()}`,
+      ]),
+  )
+  const types = statements.flatMap((node) => {
+    if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) return node.getText()
+    if (!ts.isClassDeclaration(node)) return []
+    const members = node.members
+      .filter(
+        (m) =>
+          !ts.isConstructorDeclaration(m) &&
+          !m.modifiers?.some(({ kind }) => kind === ts.SyntaxKind.PrivateKeyword),
+      )
+      .map((m) => {
+        const text = m.getText().replace(/typeof (\w+)/, (_, name) => signatures.get(name))
+        return ts.isPropertyDeclaration(m) ? text.replace(' = ', ': ') : text
+      })
+    return `export interface ${node.name.text} {\n    ${members.join('\n    ')}\n}`
+  })
+  return `declare namespace localForage {
+${types.join('\n').replace(/^/gm, '    ')}
+}
+declare const localForage: localForage.LocalForage;
+export = localForage;
+`
+}
 
 const sizes = {}
 for (const id of Object.keys(specs)) {
@@ -71,11 +108,7 @@ for (const id of Object.keys(specs)) {
       const type = readFileSync(root + '/dist/' + name + '.d.ts', 'utf8')
       const file = out + (name === entry ? 'index' : name) + (commonJS ? '.d.cts' : '.d.ts')
       if (direct) {
-        if (name === entry)
-          writeFileSync(
-            file,
-            "declare const instance: typeof import('./index.js').default\nexport = instance\n",
-          )
+        if (name === entry) writeFileSync(file, instanceTypes(type))
       } else if (commonJS || root !== dir) {
         writeFileSync(file, commonJS ? type.replaceAll(".js'", ".cjs'") : type)
       }
@@ -113,11 +146,11 @@ for (const id of Object.keys(specs)) {
   const size = (sizes[pkg.name] = await measure(pkg.name))
   const { gzip } = size
   if (id === 'idb-keyval') {
-    // The main entry guards early commit on indexed stores (+15 gzip bytes).
+    // The main entry also rejects a value that the browser refuses after it took the request.
     // Keep the smaller compact selections below their pinned upstream equivalents.
     for (const [imports, ceiling] of [
-      ['get,set', 509],
-      ['get,set,getMany,setMany,createStore', 575],
+      ['get,set', 502],
+      ['get,set,getMany,setMany,createStore', 569],
     ]) {
       const compact = pkg.name + '/compact'
       for (const name of [id, pkg.name, compact])

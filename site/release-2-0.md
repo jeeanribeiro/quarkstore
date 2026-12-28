@@ -2,7 +2,7 @@
 
 December 27, 2026 · [Changelog](https://github.com/jeeanribeiro/quarkstore/blob/main/CHANGELOG.md) · [2.0.0 release](https://github.com/jeeanribeiro/quarkstore/releases/tag/v2.0.0) · [2.0.0 verification](https://github.com/jeeanribeiro/quarkstore/blob/main/VERIFICATION.md#platform-200)
 
-Read related rows and totals in one call, keep them up to date on screen and sync with the Postgres database you already have. 2.0.1 fixes a file that could block a table in private windows.
+Read related rows and totals in one call, keep them up to date on screen and sync with the Postgres database you already have. 2.0.1 fixes a file that could block a table in private windows and live results that stayed behind after a slow read.
 
 **On 2.0.0?** [Install 2.0.1](#upgrade-from-2-0-0). Your code and the data on devices stay as they are.
 
@@ -30,6 +30,7 @@ npm install @quarkstore/db@2.0.1 @quarkstore/reactive@2.0.1 @quarkstore/react@2.
 ```
 
 - **Files in private windows.** WebKit, the engine of Safari, does not store a `Blob` or a `File` in a private window. On 2.0.0 such a write could stay without an answer and block its table until the page was loaded again. It now rejects and the database keeps working. Handle the error where your app saves files. [Read how the database sends files](./platform/db#files-and-callbacks-in-webkit).
+- **Live results after a slow read.** On 2.0.0, a live query waited for as long as its last read took before it read the next change, such as an edit in another tab. If the browser suspended the page during that read, the wait could last minutes. It is now one second at most.
 - **Transactions with a callback** send fewer requests. In WebKit for Windows, saving two rows in one took 82 ms instead of 125 ms.
 - **DB grows by 0.5 KB** after minification and gzip. See the [sizes](#bundle-sizes).
 
@@ -148,7 +149,7 @@ Back up the server again before switching versions. A test on one SQLite file fo
 
 These checks ran on December 27, 2026, on Windows 11 with Node 24.13.
 
-- With coverage enabled, 713 tests passed in the unit suite, including 615 in the platform suite.
+- With coverage enabled, 714 tests passed in the unit suite, including 616 in the platform suite.
 - 252 browser tests passed across Chromium 151, Firefox 153 and WebKit 26.5. Three more were skipped in Firefox or WebKit, which cannot set up their conditions. The installed Chrome 159 and Edge 159 also passed the 85 tests that Chromium runs.
 - The published packages and the new ones opened the same databases in Chromium, Firefox and WebKit, first in turns and then in two tabs at once. They read the same values and lost no edit. This covers DB 2.0.0 and 2.0.1, and Core, `quarkstore-idb` and the localForage and idb-keyval adapters 1.0.0 and 1.0.1.
 - The test suites of localForage and idb-keyval passed in the three browsers.
@@ -184,14 +185,14 @@ These are bytes after esbuild minification and gzip. DB counts `database` and `t
 | Bundle | 1.1.0 | 2.0.1 |
 | --- | ---: | ---: |
 | DB | 6,921 | 11,789 |
-| DB + live | 8,428 | 13,922 |
+| DB + live | 8,428 | 13,926 |
 | DB + related rows | – | 14,980 |
 | DB + totals | – | 13,755 |
-| DB + live, related rows and totals | – | 18,554 |
+| DB + live, related rows and totals | – | 18,559 |
 | Sync client | 7,083 | 11,635 |
-| React | 1,956 | 2,597 |
-| Vue | 2,035 | 2,603 |
-| Svelte | 1,981 | 2,549 |
+| React | 1,956 | 2,607 |
+| Vue | 2,035 | 2,613 |
+| Svelte | 1,981 | 2,558 |
 | DevTools | 1,858 | 2,104 |
 
 Removing one declaration at a time attributed about 1.3 KB of DB to the query engine (`anyOf`, `startsWith`, multi-entry indexes, primary key range seeks, all `between()` conditions, `updateAll` and `deleteAll`). Awaited transactions accounted for about 0.3 KB. Checking a page before chaining its requests, with the `serial` option and its diagnostic, took another 0.37 KB. Reopening a connection that the browser closed, naming a value that cannot be stored and isolating listeners took 0.36 KB together. Conditions in JavaScript with batched reads, the replaced version of each row in notifications and schema errors that say what to change took 1.2 KB together. The rest went to index options, validation messages and cross-tab notifications. In 2.0.1, sending files alone in WebKit windows and leaving out requests in callbacks took 0.5 KB.

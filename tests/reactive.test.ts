@@ -37,6 +37,20 @@ const open = () =>
     tables: { tasks: table<{ id: number }>().primaryKey('id') },
   })
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+// Another tab commits a row. This one only gets a message.
+const remote = async (db: ReturnType<typeof open>, channel: BroadcastChannel, id: number) => {
+  await db.run(
+    ['tasks'],
+    [
+      (tx, next) => {
+        tx.objectStore('tasks').put({ id })
+        tx.objectStore('$quark').put(id, 'revision')
+        next()
+      },
+    ],
+  )
+  channel.postMessage({ sender: 'tab', revision: id, external: true, changes: [{ table: 'tasks' }] })
+}
 test('commits that outpace the read neither cancel it nor stack up more reads', async () => {
   const db = open(),
     q = db.tasks.limit(5),
@@ -112,24 +126,41 @@ test('a local edit never appears ahead of an earlier commit that is still waitin
   const channel = new BroadcastChannel('quark:' + db.name)
   try {
     await vi.waitFor(() => expect(seen).toEqual([[]]), { interval: 1 })
-    // Another tab commits a row while the live query still pauses after its first read.
-    await db.run(
-      ['tasks'],
-      [
-        (tx, next) => {
-          tx.objectStore('tasks').put({ id: 1 })
-          tx.objectStore('$quark').put(1, 'revision')
-          next()
-        },
-      ],
-    )
-    channel.postMessage({ sender: 'tab', revision: 1, external: true, changes: [{ table: 'tasks' }] })
+    // The live query still pauses after its first read.
+    await remote(db, channel, 1)
     await pause(5)
     await db.tasks.put({ id: 2 })
     expect(await db.metadata('revision')).toBe(2)
     await vi.waitFor(() => expect(seen.at(-1)).toEqual([1, 2]), { timeout: 2000 })
     expect(seen.filter((ids) => ids.includes(2) && !ids.includes(1))).toEqual([])
   } finally {
+    channel.close()
+    sub.unsubscribe()
+    db.close()
+  }
+})
+test('a page suspended for minutes during a read shows later changes within a second', async () => {
+  const db = open(),
+    q = db.tasks.limit(5),
+    read = q.toArray.bind(q)
+  const channel = new BroadcastChannel('quark:' + db.name)
+  vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] })
+  vi.spyOn(q, 'toArray').mockImplementationOnce(async (signal) => {
+    const rows = await read(signal)
+    await remote(db, channel, 1)
+    vi.advanceTimersByTime(600000)
+    return rows
+  })
+  const seen: number[][] = []
+  const sub = live(q).subscribe((rows) => seen.push(rows.map((row) => row.id)))
+  try {
+    await vi.waitFor(() => expect(seen).toEqual([[]]), { interval: 1 })
+    // An edit on this page also waits, because it comes after the one of the other tab.
+    await db.tasks.put({ id: 2 })
+    await vi.advanceTimersByTimeAsync(1000)
+    await vi.waitFor(() => expect(seen).toEqual([[], [1, 2]]), { interval: 1 })
+  } finally {
+    vi.useRealTimers()
     channel.close()
     sub.unsubscribe()
     db.close()

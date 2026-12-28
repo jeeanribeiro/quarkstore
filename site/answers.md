@@ -6,7 +6,7 @@ QuarkStore is a family of JavaScript and TypeScript packages for storing data in
 
 ## What changed in 2.0.1?
 
-A write with a file no longer blocks a table when WebKit refuses the file, as it does in private windows. The write rejects and the database keeps working. The string-key packages fix values that could get lost, in [version 1.0.1](https://github.com/jeeanribeiro/quarkstore/blob/main/CHANGELOG.md#101--2026-12-27).
+A write with a file no longer blocks a table when WebKit refuses the file, as it does in private windows. The write rejects and the database keeps working. Live results no longer stay behind after a slow read, for example when the browser suspended the page. The string-key packages fix values that could get lost, in [version 1.0.1](https://github.com/jeeanribeiro/quarkstore/blob/main/CHANGELOG.md#101--2026-12-27).
 
 2.0 brought the new features. Queries can include related rows and compute sums and groups, also live. Sync has a Postgres server and rules for who reads and writes each row. Returning `undefined` from an `update()` callback now keeps the row. Return `null` to delete it. DB applies every range filter. Sync uploads untracked rows at startup and can ask for review after a lost push reply. [Read the upgrade guide](./release-2-0.md).
 
@@ -48,7 +48,7 @@ Specific operating systems, private modes and quotas vary. The optional bindings
 
 ## How large is QuarkStore DB?
 
-DB 2.0.1 measures 11,789 bytes after esbuild minification and gzip, or 13,922 bytes with live queries. [Related rows](./platform/db#related-rows) add 3.2 KB and [totals](./platform/db#counts-sums-and-groups) 2.0 KB to an app that imports them. The DB has no runtime dependencies. Wasm, UI adapters, the sync client and DevTools are separate imports. [Compare bundle sizes](./db-benchmarks).
+DB 2.0.1 measures 11,789 bytes after esbuild minification and gzip, or 13,926 bytes with live queries. [Related rows](./platform/db#related-rows) add 3.2 KB and [totals](./platform/db#counts-sums-and-groups) 2.0 KB to an app that imports them. The DB has no runtime dependencies. Wasm, UI adapters, the sync client and DevTools are separate imports. [Compare bundle sizes](./db-benchmarks).
 
 ## Is it faster than Dexie?
 

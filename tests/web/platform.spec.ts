@@ -92,6 +92,8 @@ test('Svelte store reflects a change from another page', async ({ page, context 
   await expect(second.getByPlaceholder('New task')).toBeVisible()
   await page.getByPlaceholder('New task').fill('Across tabs')
   await page.getByText('Add task').click()
+  // Shown here once it is stored. A slow disk must not count against the other page.
+  await expect(page.getByLabel('Task title')).toHaveValue('Across tabs')
   await expect(second.getByLabel('Task title')).toHaveValue('Across tabs')
   await second.getByText('Delete').click()
   await expect(page.locator('article')).toHaveCount(0)

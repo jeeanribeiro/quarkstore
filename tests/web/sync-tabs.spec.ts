@@ -66,7 +66,14 @@ async function fixture() {
                 pushes.push(...JSON.parse(String(init.body)).operations)
                 if (drop) throw Error('Lost reply')
               }
-              return response
+              if (!url.includes('action=events')) return response
+              const heard = new TransformStream({
+                transform(chunk, to) {
+                  Object.assign(window, { listening: true })
+                  to.enqueue(chunk)
+                },
+              })
+              return new Response(response.body!.pipeThrough(heard), response)
             },
           })
           Object.assign(window, { db, sync, pushes })
@@ -104,6 +111,10 @@ test('six pages start on HTTP/1.1, share one stream and take over after the owne
     await expect
       .poll(() => app.streams.size === 1 && ![...app.streams.values()].includes(owner))
       .toBe(true)
+    // WebKit for Windows can keep a message until the next one if it arrives right behind the
+    // headers of the response, also in a page without Sync. Wait for the first message.
+    const [next] = app.streams.values()
+    await expect.poll(() => pages[next].evaluate(() => (window as any).listening)).toBe(true)
     const response = await request.post(app.url('push'), {
       headers: { authorization: 'Bearer alice' },
       data: {

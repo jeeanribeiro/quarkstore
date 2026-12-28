@@ -153,7 +153,8 @@ class Channel {
       if (this.controller === request) {
         this.controller = undefined
         const now = performance.now()
-        if (full) this.rest = now + (now - start)
+        // A page that the browser suspended during the read would otherwise wait as long again.
+        if (full) this.rest = now + Math.min(now - start, 1000)
         const waiting = this.waiting.splice(0)
         // The next read includes the commits that waited for this one.
         if (this.missed) this.invalidate()

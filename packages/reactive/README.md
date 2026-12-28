@@ -86,7 +86,7 @@ Queries with the same table, conditions, functions and values share one result. 
 
 A write on this page that the result does not include costs nothing. Totals inside related rows follow the column for totals. A summary of a query with a `limit` is always read again. With live totals on the page, a small write also reads the rows that it replaces, because the total needs their old values.
 
-A commit does not restart a read that is already running. The query publishes that result and then reads once more. Before the next read it waits for as long as the last one took, because a read blocks writes to the same table. Frequent commits from another tab are combined this way, and the last one is always shown. Call `refresh()` to read immediately. An external writer should call `db.refresh('tasks')` after its transaction completes.
+A commit does not restart a read that is already running. The query publishes that result and then reads once more. Before the next read it waits for as long as the last one took, up to one second, because a read blocks writes to the same table. Frequent commits from another tab are combined this way, and the last one is always shown. Call `refresh()` to read immediately. An external writer should call `db.refresh('tasks')` after its transaction completes.
 
 ## Errors and subscribers
 

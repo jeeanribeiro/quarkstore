@@ -1,0 +1,142 @@
+{
+  "date": "2026-12-28",
+  "device": "iPhone",
+  "system": "iOS 16.7",
+  "browser": "Safari 16.6.2",
+  "inputs": {
+    "@quarkstore/db": {
+      "changes.js": "c86975dd0c464b5451046f2a292eaeaf2aff0e0e748b61e97604debbb1335135",
+      "index.js": "27a94b04da2e7799fe5dab72211e5f1b562261955eb3a45cc1acb8a90d386b31",
+      "internal.js": "4df53974a55e7ed3c1ca0cea6e423e9faf3be250fe9b22c7f7398aab3c9a2c4d",
+      "relations.js": "499c120e5c4dba8daf9ee15ceaca5a7d582f1d26ad442810bde361208f2f46dc",
+      "summary.js": "0666bffe9b965269292a14edef5ba8661ddc5141a4aeaa5749c5f6e60e87f50b"
+    },
+    "@quarkstore/reactive": {
+      "index.js": "50ef8e4ed96e29d693f9fc2435986fceafac32f962563b1bdc6e0f2af5701e2b"
+    },
+    "@quarkstore/core": {
+      "index.js": "096c375e91627e48b8b4c4cdbc4bf2b2f4638ac50584a1e7fb7bb7fd8b6cb416"
+    },
+    "@quarkstore/localforage": {
+      "index.js": "2ac3fc846af7090f14fda0b976a91b31f695e4129ff7f94c628b95c2325cab45"
+    },
+    "@quarkstore/idb-keyval": {
+      "index.js": "43dff842874894e0c74c015de885eff91a47e3bedf66021f2a63bcd096614d6e",
+      "store.js": "a2471199fc06781db5d9cf7edb95a33fbd370717756209c74574ae17c2dde3e3"
+    },
+    "quarkstore-idb": {
+      "engine.js": "e6fbd5ee0e3a4aa5a7989e491adb24213bc58247e7e771545bf703605817ce78",
+      "index.js": "1d9ccaaff852f117894278c3c70aed02df97c6e1666ecdd512ef46053824f501",
+      "store.js": "07e7b052171e4c3d6aaedab30a814b8e96111155238c1cf7071cfecc9237bd45"
+    }
+  },
+  "normalWindow": {
+    "storesFiles": true,
+    "otherApp": {
+      "rows": 5000,
+      "suspendedMs": 29604,
+      "2.0.1": {
+        "readMs": 29025,
+        "shownMs": 1036,
+        "errors": []
+      },
+      "2.0.0": {
+        "readMs": 29062,
+        "shownMs": 29066,
+        "errors": []
+      }
+    },
+    "twentyNewStores": {
+      "1.0.1": {
+        "failedWrites": 0,
+        "missing": 0,
+        "inLocalStorage": 0
+      },
+      "1.0.0": {
+        "failedWrites": 0,
+        "missing": 8,
+        "inLocalStorage": 11
+      }
+    },
+    "databaseWritesWithFile": {
+      "2.0.1": {
+        "put": "ok",
+        "update": "ok",
+        "bulkPut": "ok",
+        "updateAll": "ok",
+        "queued": "ok",
+        "awaited": "ok",
+        "put watched": "ok",
+        "update watched": "ok",
+        "bulkPut watched": "ok",
+        "updateAll watched": "ok",
+        "queued watched": "ok",
+        "awaited watched": "ok",
+        "put watched serial false": "ok",
+        "update watched serial false": "ok",
+        "bulkPut watched serial false": "ok",
+        "updateAll watched serial false": "ok",
+        "queued watched serial false": "ok",
+        "awaited watched serial false": "ok",
+        "put watched serial true": "ok",
+        "update watched serial true": "ok",
+        "bulkPut watched serial true": "ok",
+        "updateAll watched serial true": "ok",
+        "queued watched serial true": "ok",
+        "awaited watched serial true": "ok"
+      },
+      "2.0.0": {
+        "put": "ok",
+        "update": "ok",
+        "bulkPut": "ok",
+        "updateAll": "ok",
+        "queued": "ok",
+        "awaited": "ok",
+        "put watched": "ok",
+        "update watched": "ok",
+        "bulkPut watched": "ok",
+        "updateAll watched": "ok",
+        "queued watched": "ok",
+        "awaited watched": "ok",
+        "put watched serial false": "ok",
+        "update watched serial false": "ok",
+        "bulkPut watched serial false": "ok",
+        "updateAll watched serial false": "ok",
+        "queued watched serial false": "ok",
+        "awaited watched serial false": "ok",
+        "put watched serial true": "ok",
+        "update watched serial true": "ok",
+        "bulkPut watched serial true": "ok",
+        "updateAll watched serial true": "ok",
+        "queued watched serial true": "ok",
+        "awaited watched serial true": "ok"
+      }
+    },
+    "keyWritesWithFile": {
+      "1.0.1": {
+        "localForage setItem": "ok",
+        "localForage group": "ok",
+        "core set": "ok",
+        "core setMany": "ok",
+        "quarkstore-idb set": "ok",
+        "idb-keyval set": "ok",
+        "idb-keyval setMany": "ok"
+      },
+      "1.0.0": {
+        "localForage setItem": "ok",
+        "localForage group": "ok",
+        "core set": "ok",
+        "core setMany": "ok",
+        "quarkstore-idb set": "ok",
+        "idb-keyval set": "ok",
+        "idb-keyval setMany": "ok"
+      }
+    },
+    "messagesBehindHeaders": {
+      "samples": 603,
+      "heldBack": 0,
+      "medianMs": 2,
+      "worstMs": 213
+    }
+  }
+}

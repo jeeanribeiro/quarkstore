@@ -369,6 +369,8 @@ test('without an index all results share one pass over the related table', async
   }
   const spies = [IDBObjectStore.prototype, IDBIndex.prototype].map((it) => vi.spyOn(it, 'getAll'))
   const reads = () => spies.flatMap((spy) => spy.mock.calls.splice(0).map(([, count]) => count))
+  // Batches grow only while they arrive quickly. A slow machine must not add reads here.
+  const clock = vi.spyOn(performance, 'now').mockReturnValue(0)
   try {
     let found = 0
     for (const [name, relation] of Object.entries(relations)) {
@@ -408,6 +410,7 @@ test('without an index all results share one pass over the related table', async
       ]),
     )
   } finally {
+    clock.mockRestore()
     for (const spy of spies) spy.mockRestore()
     db.close()
   }

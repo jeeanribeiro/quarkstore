@@ -7,7 +7,7 @@ import Applications from './.vitepress/theme/Applications.vue'
 
 Choose one storage API. Most new apps need just **DB** or **Core**.
 
-[QuarkStore 2.0.1](./release-2-0.md) updates DB, Reactive, React, Vue, Svelte, Sync and DevTools. Core, `quarkstore-idb` and the localForage and idb-keyval adapters move to [1.0.1](https://github.com/jeeanribeiro/quarkstore/blob/main/CHANGELOG.md#101--2026-12-27), which fixes values that could get lost. Wasm stays at 1.1.0 and the idb and Dexie adapters at 1.0.0.
+[QuarkStore 2.0.1](./release-2-0.md) updates DB, Reactive, React, Vue, Svelte, Sync and DevTools. Core, `quarkstore-idb` and the localForage and idb-keyval adapters move to [1.0.1](https://github.com/jeeanribeiro/quarkstore/blob/main/CHANGELOG.md#101--2026-12-28), which fixes values that could get lost. Wasm stays at 1.1.0 and the idb and Dexie adapters at 1.0.0.
 
 <div class="storage-choices">
   <a href="./db"><strong>Find records by a field</strong><span>Show open tasks or sort notes by date.</span><code>@quarkstore/db</code></a>

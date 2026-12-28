@@ -34,7 +34,7 @@ npm install @quarkstore/db@2.0.1 @quarkstore/reactive@2.0.1 @quarkstore/react@2.
 - **Transactions with a callback** send fewer requests. In WebKit for Windows, saving two rows in one took 82 ms instead of 125 ms.
 - **DB grows by 0.5 KB** after minification and gzip. See the [sizes](#bundle-sizes).
 
-Core, `quarkstore-idb` and the localForage and idb-keyval adapters have fixes of their own in 1.0.1. If you use one of them, [read what could get lost](https://github.com/jeeanribeiro/quarkstore/blob/main/CHANGELOG.md#101--2026-12-27) in 1.0.0 and how to copy back values that the localForage adapter left in localStorage.
+Core, `quarkstore-idb` and the localForage and idb-keyval adapters have fixes of their own in 1.0.1. If you use one of them, [read what could get lost](https://github.com/jeeanribeiro/quarkstore/blob/main/CHANGELOG.md#101--2026-12-28) in 1.0.0 and how to copy back values that the localForage adapter left in localStorage.
 
 To return to 2.0.0, restore the previous manifest and lockfile and run `npm ci`.
 
@@ -154,6 +154,7 @@ These checks ran on December 27, 2026, on Windows 11 with Node 24.13.
 - The published packages and the new ones opened the same databases in Chromium, Firefox and WebKit, first in turns and then in two tabs at once. They read the same values and lost no edit. This covers DB 2.0.0 and 2.0.1, and Core, `quarkstore-idb` and the localForage and idb-keyval adapters 1.0.0 and 1.0.1.
 - The test suites of localForage and idb-keyval passed in the three browsers.
 - In a [comparison with 2.0.0](https://github.com/jeeanribeiro/quarkstore/tree/main/bench/evidence/2026-12-27#db-201-compared-with-200), 2.0.1 took as long in Chromium, Firefox, Chrome and Edge. In a WebKit window, a transaction that reads two rows and saves both took 77 ms instead of 111 ms.
+- On December 28, an iPhone with Safari 16.6 [ran 2.0.1 next to 2.0.0](https://github.com/jeeanribeiro/quarkstore/tree/main/bench/evidence/2026-12-28) in a normal window. The page spent 30 seconds in the background during a read. The next edit then showed after 1.0 s instead of 29.1 s. Twenty new localForage stores opened at once kept every value with 1.0.1. With 1.0.0, 8 were missing.
 
 ### 2.0.0
 
@@ -172,7 +173,7 @@ The checks on this computer ran on Windows 11 with Node 24.13.
 
 ### Coverage limits and further verification
 
-- **Browsers and devices.** The tests have not run in Safari on a Mac. Playwright’s WebKit ran on Windows here, and CI also runs it on macOS and Linux. The phones ran 2.0.0, not 2.0.1, with 21 checks and one comparison. They did not run the rest of the suite or Sync timings.
+- **Browsers and devices.** The tests have not run in Safari on a Mac. Playwright’s WebKit ran on Windows here, and CI also runs it on macOS and Linux. Both phones ran 2.0.0 with 21 checks and one comparison. Of 2.0.1, the iPhone ran only the checks of its fixes, not yet in a private window, and the Android phone ran nothing. Neither ran the rest of the suite or Sync timings.
 - **Applications.** All data in these tests is synthetic. Reports from applications in use would help most.
 - **CI and Docker.** For 2.0.1, check the [workflow runs](https://github.com/jeeanribeiro/quarkstore/actions/workflows/ci.yml) for the exact commit under review. The [run on the 2.0.0 release commit](https://github.com/jeeanribeiro/quarkstore/actions/runs/52003815042) passed on Linux, Windows and macOS, each with the 681 unit tests and the 241 browser tests. Its Linux job also builds and starts the Sync Docker image.
 - **Benchmarks.** The benchmark pages keep the measurements for the versions they name. Local Sync timings depend on the engine, operating system and workload.

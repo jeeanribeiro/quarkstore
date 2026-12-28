@@ -1,11 +1,11 @@
 # Changelog
 
-## 2.0.1 · 2026-12-27
+## 2.0.1 · 2026-12-28
 
-DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.1 together. DB and Reactive have new code. The other five depend on exact versions of them. `@quarkstore/core`, `@quarkstore/localforage`, `@quarkstore/idb-keyval` and `quarkstore-idb` have fixes of their own in [1.0.1](#101--2026-12-27). Wasm stays at 1.1.0 and the idb and Dexie adapters at 1.0.0. The public APIs and the formats on disk stay the same. See the [upgrade guide](site/release-2-0.md) for installation.
+DB, Reactive, React, Vue, Svelte, Sync and DevTools move to 2.0.1 together. DB and Reactive have new code. The other five depend on exact versions of them. `@quarkstore/core`, `@quarkstore/localforage`, `@quarkstore/idb-keyval` and `quarkstore-idb` have fixes of their own in [1.0.1](#101--2026-12-28). Wasm stays at 1.1.0 and the idb and Dexie adapters at 1.0.0. The public APIs and the formats on disk stay the same. See the [upgrade guide](site/release-2-0.md) for installation.
 
 - **A database that stopped answering.** WebKit does not store a `Blob` or a `File` in a private window. A DB write with a file could stay without an answer there and block its table until the page was loaded again. It now rejects with the error of the browser, and the database keeps working. This covers `put`, `add`, `bulkPut`, `update`, `updateAll`, transactions, imports and restores. ([#3](https://github.com/jeeanribeiro/quarkstore/issues/3))
-- **Live results that stayed behind.** After a slow read, a live query waited for as long again before it read the next change, such as an edit in another tab. If the browser suspended the page during that read, for example because someone switched to another app, it waited for as long as the page had been away. Edits on the page itself did not show during the wait either. It now waits for one second at most.
+- **Live results that stayed behind.** After a slow read, a live query waited for as long again before it read the next change, such as an edit in another tab. If the browser suspended the page during that read, for example because someone switched to another app, it waited for as long as the page had been away. Edits on the page itself did not show during the wait either. It now waits for one second at most. On an iPhone that spent 30 seconds in another app, the next edit [showed after 1.0 s instead of 29.1 s](bench/evidence/2026-12-28/README.md).
 - **Fewer requests in transactions.** A transaction with a callback no longer sends requests of its own to check that the callback is still inside the transaction, unless the callback keeps it waiting. In WebKit windows it also reads the revision later. In the WebKit build for Windows, the first save of a search index with two rows takes 82 ms instead of 125 ms. Dexie takes 79 ms there. A first `put` outside a transaction still takes about 51 ms there, against 20 ms with Dexie. In Chromium, Firefox, Chrome and Edge, 2.0.1 [takes as long as 2.0.0](bench/evidence/2026-12-27/README.md#db-201-compared-with-200). ([#5](https://github.com/jeeanribeiro/quarkstore/issues/5))
 - **Size.** With gzip, DB grows from 11,296 to 11,789 bytes and the migration entry from 2,491 to 2,787.
 
@@ -121,13 +121,13 @@ This release updates DB, Reactive, Sync, React, Vue, Svelte and DevTools togethe
 - DB: prefer the index that matches a query exactly over a longer one. This finds rows that lack the other fields. Without `orderBy`, such a query can return its rows in a different order than before. `explain()` adds `requires`, the fields that a row needs to be found.
 - Live queries: publish a running read before starting another. Frequent commits from another tab no longer hold back updates, and the query pauses between reads so that the other tab can write.
 
-## 1.0.1 · 2026-12-27
+## 1.0.1 · 2026-12-28
 
 Fixes for `@quarkstore/core`, `@quarkstore/localforage`, `@quarkstore/idb-keyval` and `quarkstore-idb`. The public APIs and the formats on disk stay the same.
 
 ### Data that could get lost
 
-- **Many new stores at once.** With `@quarkstore/localforage`, an app that opened ten or more new stores of one database at the same time could get some of them in localStorage. On the next visit those values were missing. The stores are now created together in one upgrade and always stay in IndexedDB. An upgrade by another tab no longer ends in `Concurrent schema changes`, also in `quarkstore-idb`. See [how to copy back the values](https://github.com/jeeanribeiro/quarkstore/blob/main/packages/localforage/README.md#values-that-100-left-in-localstorage) that 1.0.0 left in localStorage. ([#1](https://github.com/jeeanribeiro/quarkstore/issues/1))
+- **Many new stores at once.** With `@quarkstore/localforage`, an app that opened ten or more new stores of one database at the same time could get some of them in localStorage. On the next visit those values were missing. An iPhone lost 8 of 20 values this way. The stores are now created together in one upgrade and always stay in IndexedDB. An upgrade by another tab no longer ends in `Concurrent schema changes`, also in `quarkstore-idb`. See [how to copy back the values](https://github.com/jeeanribeiro/quarkstore/blob/main/packages/localforage/README.md#values-that-100-left-in-localstorage) that 1.0.0 left in localStorage. ([#1](https://github.com/jeeanribeiro/quarkstore/issues/1))
 - **Files that the browser refuses.** WebKit does not store a `Blob` or a `File` in a private window. `@quarkstore/localforage`, `@quarkstore/idb-keyval`, `@quarkstore/core` and `quarkstore-idb` reported such a write as saved. It now rejects. ([#2](https://github.com/jeeanribeiro/quarkstore/issues/2))
 - **Full disk in Firefox.** `setMany`, `setManySettled` and calls grouped with `batching: 'atomic'` asked for an early commit. When one value of a batch did not fit on the disk, Firefox kept the others and reported success. A batch now leaves the commit to the browser and rolls back as a whole. Only single writes still commit early.
 

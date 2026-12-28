@@ -109,14 +109,14 @@
   },
   "TanStack DB": {
     "esbuild": {
-      "min": 10505,
-      "gzip": 4875,
-      "brotli": 4471
+      "min": 10517,
+      "gzip": 4882,
+      "brotli": 4483
     },
     "rollup": {
-      "min": 10508,
-      "gzip": 4604,
-      "brotli": 4227
+      "min": 10520,
+      "gzip": 4611,
+      "brotli": 4236
     }
   },
   "Sync client": {

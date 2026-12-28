@@ -20,8 +20,8 @@ async function load(page: Page) {
   await page.goto('./studio/vanilla.html')
   await page.addScriptTag({ content: (await bundled).outputFiles[0].text })
 }
-// The 50 newest open tasks. `read()` counts the rows that IndexedDB has delivered to this page.
-async function open(page: Page, name: string) {
+// `read()` counts the rows that the page has got from this database. It also has one of its own.
+async function connect(page: Page, name: string) {
   await load(page)
   await page.evaluate(async (name) => {
     let rows = 0
@@ -30,20 +30,29 @@ async function open(page: Page, name: string) {
         const native = prototype[method]
         if (!native) continue
         prototype[method] = function (...args: unknown[]) {
-          const request = native.apply(this, args)
-          if (this.name !== '$quark')
+          const request = native.apply(this, args),
+            store = this.objectStore ?? this
+          if (store.name !== '$quark' && store.transaction.db.name === name)
             request.addEventListener('success', () => {
               rows += Array.isArray(request.result) ? request.result.length : +!!request.result
             })
           return request
         }
       }
-    const { database, table, eq, ...tan } = (window as any).Tan
+    const { database, table } = (window as any).Tan
     const db = database(name, {
       version: 1,
       tables: { tasks: table().primaryKey('id').index(['status', 'updated']) },
     })
     await db.open()
+    Object.assign(window, { db, read: () => rows })
+  }, name)
+}
+// The 50 newest open tasks.
+async function list(page: Page) {
+  await page.evaluate(() => {
+    const { db, Tan } = window as any,
+      { eq, ...tan } = Tan
     const tasks = tan.createCollection(tan.quarkStoreCollectionOptions({ table: db.tasks }))
     const newest = tan.createLiveQueryCollection((q: any) =>
       q
@@ -53,8 +62,12 @@ async function open(page: Page, name: string) {
         .limit(50),
     )
     newest.subscribeChanges(() => {})
-    Object.assign(window, { db, tasks, newest, read: () => rows })
-  }, name)
+    Object.assign(window, { tasks, newest })
+  })
+}
+async function open(page: Page, name: string) {
+  await connect(page, name)
+  await list(page)
 }
 const shown = (page: Page): Promise<Task[]> =>
   page.evaluate(() =>
@@ -85,9 +98,9 @@ test('one page of 100,000 rows reads only that page', async ({ playwright, brows
   const name = 'tanstack-' + crypto.randomUUID(),
     size = 100_000
   // The library creates the table and a worker fills it. On a page, WebKit for Windows would take
-  // minutes.
-  await open(page, name)
-  await close(page)
+  // minutes. The page keeps its connection meanwhile. Firefox gives up on opening a database that is
+  // still busy after ten seconds, and so many new rows can keep a slow disk busy for longer.
+  await connect(page, name)
   await page.evaluate(
     ({ name, size }) => {
       const work = (name: string, size: number) => {
@@ -129,7 +142,7 @@ test('one page of 100,000 rows reads only that page', async ({ playwright, brows
     .map(({ id }) => id)
   const state = () =>
     page.evaluate(() => ({ held: (window as any).tasks.size, read: (window as any).read() }))
-  await open(page, name)
+  await list(page)
   await page.evaluate(() => (window as any).newest.preload())
   expect((await shown(page)).map(({ id }) => id)).toEqual(expected.slice(0, 50))
   // One more row tells whether another page follows.

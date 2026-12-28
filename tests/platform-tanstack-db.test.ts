@@ -1561,6 +1561,26 @@ describe('a request', () => {
     expect(timers.mock.calls.find(([{ name }]) => name === 'refresh')![1]).toBeGreaterThan(20)
   })
 
+  it('pauses for a second at most, also if the browser has suspended the page while it read', async () => {
+    const { db, run, reads, hold } = await start()
+    await run.loadSubset({ where: open() })
+    const go = hold()
+    db.refresh('tasks')
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledTimes(2))
+    db.refresh('tasks')
+    const now = performance.now.bind(performance)
+    vi.spyOn(performance, 'now').mockImplementation(() => now() + 600_000)
+    const timers = vi.spyOn(globalThis, 'setTimeout')
+    go()
+    const wait = await vi.waitFor(() => {
+      const timer = timers.mock.calls.find(([{ name }]) => name === 'refresh')
+      expect(timer).toBeDefined()
+      return timer![1]
+    })
+    expect(wait).toBeGreaterThan(900)
+    expect(wait).toBeLessThanOrEqual(1000)
+  })
+
   it('that has ended is not read again', async () => {
     const { db, run, reads } = await start()
     const request = { where: open() }

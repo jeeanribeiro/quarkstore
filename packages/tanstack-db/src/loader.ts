@@ -225,7 +225,8 @@ export function follow(table: Table, nullable: Nullable, loose: Set<Key>, sync: 
     return source
   }
 
-  // A read also holds up writers. Wait for as long as the last one took before the next.
+  // A read also holds up writers. Wait for as long as the last one took before the next, up to a
+  // second.
   function schedule() {
     if (timer !== undefined || refreshing || !ready || closed) return
     timer = setTimeout(refresh, Math.max(0, rest - performance.now()))
@@ -244,7 +245,8 @@ export function follow(table: Table, nullable: Nullable, loose: Set<Key>, sync: 
       error = reason
     }
     const now = performance.now()
-    rest = now + (now - start)
+    // A page that the browser suspended during the read would otherwise wait as long again.
+    rest = now + Math.min(now - start, 1000)
     refreshing = false
     if (error) report(error)
     else if (some(outdated)) schedule()
